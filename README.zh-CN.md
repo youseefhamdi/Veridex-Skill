@@ -65,4 +65,4 @@ python3 examples/check_criticism.py
 
 ## 来源与许可
 
-此独立版本改编自 ProReviewer 原始技能，并保留原版权声明。 [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [MIT](LICENSE)
+此独立版本改编自 ProReviewer 原始技能，并保留原版权声明。 [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [上游 MIT 许可声明](veridex/THIRD_PARTY_NOTICES.txt)

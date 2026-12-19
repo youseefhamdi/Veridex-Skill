@@ -65,4 +65,4 @@ Puedes traducir las guías, informar de errores reproducibles o añadir pruebas 
 
 ## Autoría y licencia
 
-Esta versión independiente adapta la habilidad original de ProReviewer y conserva su aviso de derechos de autor. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [MIT](LICENSE)
+Esta versión independiente adapta la habilidad original de ProReviewer y conserva su aviso de derechos de autor. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [Aviso MIT original](veridex/THIRD_PARTY_NOTICES.txt)

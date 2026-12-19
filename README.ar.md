@@ -65,4 +65,4 @@ python3 examples/check_criticism.py
 
 ## المصدر والترخيص
 
-هذه نسخة مستقلة مطوّرة من مهارة ProReviewer الأصلية، مع الحفاظ على إشعار حقوق النشر. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [MIT](LICENSE)
+هذه نسخة مستقلة مطوّرة من مهارة ProReviewer الأصلية، مع الحفاظ على إشعار حقوق النشر. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [نص ترخيص MIT الأصلي](veridex/THIRD_PARTY_NOTICES.txt)

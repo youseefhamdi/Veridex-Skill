@@ -46,7 +46,7 @@ def archive(files):
 def build():
     files = {p.name:p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.suffix in (".py",".md",".json")}
     shared = {name:(SOURCE/name).read_bytes()
-              for name in ("LICENSE","agents/openai.yaml","assets/veridex.svg")}
+              for name in ("LICENSE","THIRD_PARTY_NOTICES.txt","agents/openai.yaml","assets/veridex.svg")}
     if shared["LICENSE"] != (ROOT/"LICENSE").read_bytes():
         raise ValueError("Refresh the bundled skill license")
     (ROOT/"veridex.zip").write_bytes(archive({"veridex/"+k:v for k,v in (files | shared).items()}))
