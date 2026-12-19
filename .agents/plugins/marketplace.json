@@ -1,0 +1,20 @@
+{
+  "name": "veridex-community",
+  "interface": {
+    "displayName": "Veridex Community"
+  },
+  "plugins": [
+    {
+      "name": "veridex",
+      "source": {
+        "source": "local",
+        "path": "./plugins/veridex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Scientific Research"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "veridex",
+  "version": "1.0.0",
+  "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
+  "author": {
+    "name": "youseefhamdi"
+  },
+  "homepage": "https://github.com/youseefhamdi/Veridex-Skill",
+  "license": "Apache-2.0",
+  "keywords": [
+    "peer-review",
+    "research",
+    "manuscripts",
+    "statistics"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Veridex",
+        "shortDescription": "Review scientific manuscripts",
+        "longDescription": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools. Requires Python 3.10+, Pydantic 2 and PyMuPDF. Use only with manuscripts you are authorized to share with your assistant.",
+        "category": "Scientific Research",
+        "websiteURL": "https://github.com/youseefhamdi/Veridex-Skill",
+        "supportURL": "https://github.com/youseefhamdi/Veridex-Skill/issues",
+        "defaultPrompt": [
+          "Check the reported statistics in this public paper against its tables.",
+          "Trace this reviewer objection to passages that support or contradict it."
+        ],
+        "brandColor": "#B17D49",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}

@@ -49,6 +49,13 @@ def build():
               for name in ("LICENSE","THIRD_PARTY_NOTICES.txt","agents/openai.yaml","assets/veridex.svg")}
     if shared["LICENSE"] != (ROOT/"LICENSE").read_bytes():
         raise ValueError("Refresh the bundled skill license")
+    # Both marketplace clients cache the plugin directory in isolation.
+    # Mirror only the same public files that ship in the editable archive.
+    plugin = ROOT / "plugins" / "veridex"
+    for name, data in (files | shared).items():
+        target = plugin / "skills" / "veridex" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
     (ROOT/"veridex.zip").write_bytes(archive({"veridex/"+k:v for k,v in (files | shared).items()}))
     files["review_entry.py"] = files.pop("review_cli.py")
     compact = {"review_cli.py":LAUNCHER.encode(), "journals.json":files.pop("journals.json"),

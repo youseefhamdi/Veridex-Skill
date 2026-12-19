@@ -6,6 +6,36 @@
 
 **追溯论文中的证据，核实审稿人的质疑。** Veridex 是一款面向 AI 助手的论文审阅技能，支持 PDF、LaTeX 和 Markdown。它将审阅意见与原文、表格和插图关联，并把待核实的问题记录在 `review_log.json` 中。
 
+## 快速安装
+
+任选一种安装方式。请先在助手的 Python 3.10 或更高版本环境中安装一次依赖项。运行下方本地示例需要克隆仓库。
+
+```bash
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+**npx · [Agent Skills](https://skills.sh/)**
+
+```bash
+npx skills add youseefhamdi/Veridex-Skill --skill veridex
+```
+
+### 插件市场
+
+**Codex**
+
+```bash
+codex plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+codex plugin add veridex@veridex-community
+```
+
+**Claude Code** · `/veridex:veridex`
+
+```bash
+claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+claude plugin install veridex@veridex-community
+```
+
 ## 30 秒看懂审阅过程
 
 [![观看有声视频 · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
@@ -18,7 +48,7 @@
 
 ![30 秒看懂审阅过程](docs/veridex-notes.svg)
 
-## 在 macOS 或 Linux 上为 Codex 安装
+## 手动安装与示例
 
 请在助手可以访问的环境中使用 Python 3.10 或更高版本。以下命令适用于首次安装。使用 Claude Code 时，请将最后两条命令中的目标目录改为 `~/.claude/skills/`。
 

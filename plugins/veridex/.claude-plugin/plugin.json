@@ -1,0 +1,17 @@
+{
+  "name": "veridex",
+  "version": "1.0.0",
+  "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
+  "author": {
+    "name": "youseefhamdi"
+  },
+  "homepage": "https://github.com/youseefhamdi/Veridex-Skill",
+  "license": "Apache-2.0",
+  "keywords": [
+    "peer-review",
+    "research",
+    "manuscripts",
+    "statistics"
+  ],
+  "icon": "./assets/icon.png"
+}

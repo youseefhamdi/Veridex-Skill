@@ -1,0 +1,15 @@
+{
+  "name": "veridex-community",
+  "owner": {
+    "name": "youseefhamdi"
+  },
+  "plugins": [
+    {
+      "name": "veridex",
+      "source": "./plugins/veridex",
+      "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
+      "category": "research"
+    }
+  ],
+  "description": "Veridex tools for evidence-based scientific review."
+}

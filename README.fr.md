@@ -6,6 +6,36 @@
 
 **Retrouvez les sources d’une affirmation et vérifiez le bien-fondé d’une objection.** Veridex aide les assistants IA à relire des manuscrits en PDF, LaTeX et Markdown. Il relie les observations aux passages, tableaux et figures, puis consigne les questions ouvertes dans `review_log.json`.
 
+## Installation rapide
+
+Choisissez une seule méthode. Installez les dépendances une fois dans l’environnement de l’assistant avec Python 3.10 ou une version ultérieure. Les exemples locaux nécessitent une copie du dépôt.
+
+```bash
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+**npx · [Agent Skills](https://skills.sh/)**
+
+```bash
+npx skills add youseefhamdi/Veridex-Skill --skill veridex
+```
+
+### Catalogues de plugins
+
+**Codex**
+
+```bash
+codex plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+codex plugin add veridex@veridex-community
+```
+
+**Claude Code** · `/veridex:veridex`
+
+```bash
+claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+claude plugin install veridex@veridex-community
+```
+
 ## Une relecture en 30 secondes
 
 [![Voir la vidéo avec le son · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
@@ -18,7 +48,7 @@ Pour un test bilatéral, *t*(50) = 0,83 donne *p* ≈ 0,41. L’article indique 
 
 ![Une relecture en 30 secondes](docs/veridex-notes.svg)
 
-## Installer dans Codex sous macOS ou Linux
+## Installation manuelle et exemples
 
 Utilisez Python 3.10 ou une version ultérieure dans un environnement accessible à l’assistant. Ces commandes supposent une première installation. Pour Claude Code, remplacez la destination des deux dernières commandes par `~/.claude/skills/`.
 

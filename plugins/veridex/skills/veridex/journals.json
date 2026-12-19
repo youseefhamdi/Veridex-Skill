@@ -1,0 +1,117 @@
+{
+  "tdsc": {
+    "publisher": "IEEE",
+    "name": "IEEE Transactions on Dependable and Secure Computing",
+    "url": "https://www.computer.org/digital-library/journals/tq/cfp-dependable-secure-computing",
+    "fit": "Which dependability or security property is studied, and for which system?",
+    "contribution": "What changes relative to the closest reliability or security model? State the assumptions that bound the guarantee.",
+    "validation": "Do workloads, failure assumptions, uncertainty and performance costs justify the claimed system-level benefit?"
+  },
+  "tifs": {
+    "publisher": "IEEE",
+    "name": "IEEE Transactions on Information Forensics and Security",
+    "url": "https://signalprocessingsociety.org/publications-resources/ieee-transactions-information-forensics-and-security",
+    "fit": "Identify the information security, forensics or biometric inference problem and its intended use.",
+    "contribution": "What new information or analytical principle explains the advance over competing methods?",
+    "validation": "Check provenance, subject or device separation, operating points, error rates and transfer across acquisition settings where applicable."
+  },
+  "tkde": {
+    "publisher": "IEEE",
+    "name": "IEEE Transactions on Knowledge and Data Engineering",
+    "url": "https://www.computer.org/digital-library/journals/tk/cfp-ieee-transactions-on-knowledge-data-engineering",
+    "fit": "Which knowledge or data engineering operation does the work improve?",
+    "contribution": "What is new in the data model, algorithm or system compared with established alternatives?",
+    "validation": "Check workload diversity, scale, update costs, correctness and the trade-off between quality and resource use."
+  },
+  "tpami": {
+    "publisher": "IEEE",
+    "name": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+    "url": "https://www.computer.org/digital-library/journals/tp/cfp-ieee-pattern-analysis-machine-intelligence",
+    "fit": "Which problem in pattern analysis, vision or machine intelligence is advanced?",
+    "contribution": "Separate the methodological insight from gains due to pretraining, data volume or compute.",
+    "validation": "Compare matched training budgets, ablations, generalization, uncertainty and representative failure cases."
+  },
+  "tse": {
+    "publisher": "IEEE",
+    "name": "IEEE Transactions on Software Engineering",
+    "url": "https://www.computer.org/digital-library/journals/ts/cfp-ieee-transactions-on-software-engineering",
+    "fit": "Which software engineering activity or development outcome is studied?",
+    "contribution": "What principle or empirical finding extends existing software engineering knowledge?",
+    "validation": "Check project and participant selection, construct validity, confounding and generalization beyond the sampled projects."
+  },
+  "access": {
+    "publisher": "IEEE",
+    "name": "IEEE Access",
+    "url": "https://ieeeaccess.ieee.org/about/",
+    "recommendations": ["accept", "reject"],
+    "fit": "Which IEEE technical audience can use the result?",
+    "contribution": "Describe the original technical result or synthesis and its practical significance.",
+    "validation": "Do the methods and supporting data justify publication in the current form under a binary decision?"
+  },
+  "eswa": {
+    "publisher": "Elsevier",
+    "name": "Expert Systems with Applications",
+    "url": "https://www.sciencedirect.com/journal/expert-systems-with-applications/about/aims-and-scope",
+    "fit": "Identify the real decision task, users and application constraints for the intelligent system.",
+    "contribution": "Which design choice adds value beyond applying an existing model to another dataset?",
+    "validation": "Compare to domain practice and competitive baselines. Check decision costs, data splits and robustness under deployment conditions."
+  },
+  "cs": {
+    "publisher": "Elsevier",
+    "name": "Computers & Security",
+    "aliases": ["C&S", "Computers and Security", "COSE"],
+    "url": "https://www.sciencedirect.com/journal/computers-and-security/about/aims-and-scope",
+    "fit": "Identify the IT security decision, stakeholders and organizational context.",
+    "contribution": "Which conclusion changes security practice, management or scientific understanding?",
+    "validation": "Check the representativeness of the evidence, operational constraints, human factors and costs of incorrect decisions."
+  },
+  "jisa": {
+    "publisher": "Elsevier",
+    "name": "Journal of Information Security and Applications",
+    "url": "https://www.sciencedirect.com/journal/journal-of-information-security-and-applications",
+    "fit": "What applied information security problem motivates the work, and who encounters it?",
+    "contribution": "How does the proposed approach bridge a demonstrated gap between research and practice?",
+    "validation": "Check implementation assumptions, evidence from relevant settings, resource constraints and limits to adoption."
+  },
+  "kbs": {
+    "publisher": "Elsevier",
+    "name": "Knowledge-Based Systems",
+    "url": "https://www.sciencedirect.com/journal/knowledge-based-systems/about/aims-and-scope",
+    "fit": "Which knowledge-based or AI capability supports inference, learning or decision making?",
+    "contribution": "Identify the new representation, reasoning principle or learning mechanism and distinguish it from component reuse.",
+    "validation": "Check whether controlled comparisons isolate the mechanism and whether conclusions transfer across tasks or knowledge sources."
+  },
+  "ins": {
+    "publisher": "Elsevier",
+    "name": "Information Sciences",
+    "url": "https://www.sciencedirect.com/journal/information-sciences/about/aims-and-scope",
+    "fit": "Which information processing or knowledge problem does the paper address?",
+    "contribution": "State the conceptual advance and how it changes what can be inferred or computed.",
+    "validation": "Check assumptions, derivations, sensitivity and comparisons with the closest analytical or computational alternatives."
+  },
+  "tops": {
+    "publisher": "ACM",
+    "name": "ACM Transactions on Privacy and Security",
+    "url": "https://dl.acm.org/journal/tops",
+    "fit": "Which privacy or security property, stakeholders and data boundaries define the contribution?",
+    "contribution": "What is new relative to the closest guarantee or empirical result? Separate formal guarantees from observed outcomes.",
+    "validation": "Evaluate the consistency of assumptions, proofs or empirical design, privacy implications and stated limits of applicability."
+  },
+  "tosem": {
+    "publisher": "ACM",
+    "name": "ACM Transactions on Software Engineering and Methodology",
+    "url": "https://dl.acm.org/journal/tosem",
+    "fit": "Identify the software engineering method and the developer or organizational task it addresses.",
+    "contribution": "Does the proposed methodology provide reusable insight beyond the implementation?",
+    "validation": "Examine methodology selection, replication materials, study validity and evidence across development contexts."
+  },
+  "csur": {
+    "publisher": "ACM",
+    "name": "ACM Computing Surveys",
+    "aliases": ["ACM Surveys"],
+    "url": "https://dl.acm.org/journal/csur",
+    "fit": "Define the survey or tutorial audience, subject boundary and time window.",
+    "contribution": "Which taxonomy or synthesis advances understanding beyond existing surveys?",
+    "validation": "Check corpus coverage, selection bias, source attribution and whether the synthesis reconciles conflicting findings."
+  }
+}

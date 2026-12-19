@@ -6,6 +6,36 @@
 
 **Trace a claim to its evidence. Check whether a reviewer’s objection holds up.** Veridex is a skill for AI assistants that reads PDF, LaTeX and Markdown manuscripts. It links review notes to passages, tables and figures and records open questions in `review_log.json`.
 
+## Quick install
+
+Choose one installation method. Install the Python dependencies once in the assistant’s environment (Python 3.10+). The local examples below require a repository checkout.
+
+```bash
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+**npx · [Agent Skills](https://skills.sh/)**
+
+```bash
+npx skills add youseefhamdi/Veridex-Skill --skill veridex
+```
+
+### Plugin marketplaces
+
+**Codex**
+
+```bash
+codex plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+codex plugin add veridex@veridex-community
+```
+
+**Claude Code** · `/veridex:veridex`
+
+```bash
+claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+claude plugin install veridex@veridex-community
+```
+
 ## A review in 30 seconds
 
 [![Watch with sound · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
@@ -18,7 +48,7 @@ The reported two-sided *t*(50) = 0.83 implies *p* ≈ .41. The paper reports .00
 
 ![A review in 30 seconds](docs/veridex-notes.svg)
 
-## Install in Codex on macOS or Linux
+## Manual installation and examples
 
 Use Python 3.10+ in an environment your assistant can access. These commands assume a first installation. For Claude Code, use `~/.claude/skills/` as the destination instead.
 

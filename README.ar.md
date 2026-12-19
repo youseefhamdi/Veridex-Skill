@@ -6,6 +6,36 @@
 
 **تتبّع الدليل وراء كل ادعاء، واختبر مدى صحة اعتراض المراجع.** تساعد مهارة Veridex مساعدك الذكي على مراجعة ملفات PDF وLaTeX وMarkdown. تربط الملاحظات بالنصوص والجداول والأشكال، وتسجّل الأسئلة المفتوحة في ملف `review_log.json`.
 
+## التثبيت السريع
+
+اختر طريقة تثبيت واحدة. ثبّت مكتبات Python مرة واحدة في بيئة المساعد باستخدام الإصدار 3.10 أو أحدث. تحتاج الأمثلة المحلية أدناه إلى نسخة من المستودع.
+
+```bash
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+**npx · [Agent Skills](https://skills.sh/)**
+
+```bash
+npx skills add youseefhamdi/Veridex-Skill --skill veridex
+```
+
+### متاجر الإضافات
+
+**Codex**
+
+```bash
+codex plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+codex plugin add veridex@veridex-community
+```
+
+**Claude Code** · `/veridex:veridex`
+
+```bash
+claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
+claude plugin install veridex@veridex-community
+```
+
 ## مراجعة في ٣٠ ثانية
 
 [![شاهد الفيديو بالصوت](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
@@ -18,7 +48,7 @@
 
 ![مراجعة في ٣٠ ثانية](docs/veridex-notes.svg)
 
-## التثبيت في Codex على macOS أو Linux
+## التثبيت اليدوي والأمثلة
 
 استخدم Python بإصدار 3.10 أو أحدث في بيئة يستطيع المساعد الوصول إليها. الأوامر التالية للتثبيت الأول. لمستخدمي Claude Code، استبدل مسار التثبيت في الأمرين الأخيرين بـ `~/.claude/skills/`.
 

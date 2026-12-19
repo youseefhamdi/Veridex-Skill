@@ -14,3 +14,7 @@ python3 package_skill.py
 ```
 
 Include updated ZIPs when the skill changes. Keep veridex/LICENSE identical to LICENSE. Describe which checks you ran and any remaining uncertainty in your pull request.
+
+## Plugin distribution
+
+Edit the source in `veridex/`. Run `python3 package_skill.py` to refresh the ZIPs and the standalone skill under `plugins/veridex/skills/`. Remove obsolete files from the mirror when deleting or renaming source files. Run the tests before committing. Keep the portable and Claude plugin versions in sync and increment them when shipping changes so clients refresh their caches.
