@@ -1,0 +1,6 @@
+interface:
+  display_name: "Veridex"
+  short_description: "Check paper claims, figures, citations and evidence"
+  brand_color: "#007B91"
+  icon_large: "./assets/veridex.svg"
+  default_prompt: "Use $veridex to review this manuscript and trace each finding to its evidence."

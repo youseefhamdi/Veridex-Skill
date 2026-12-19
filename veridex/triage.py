@@ -1,0 +1,155 @@
+"""Local rhetorical cues and counterevidence retrieval. All matches require review."""
+import re
+
+RELATION = re.compile(
+    r"\b(?:caus\w+|affect\w*|influenc\w*|promot\w*|prevent\w*|inhibit\w*|induc\w*|"
+    r"regulat\w*|enhanc\w*|lead[s]? to|result[s]? in|depend\w* on|enable\w*|"
+    r"associat\w* with|correlat\w*|impact\w*|contribut\w*|predict\w*|"
+    r"suggest\w*|indicate\w*|demonstrat\w*|reveal\w*|confirm\w*|show[s]? that|"
+    r"essential|important|critical|necessary|sufficient|responsible|"
+    r"higher|lower|greater|less|better|worse|superior|more likely)\b|"
+    r"يؤدي إلى|يرتبط|يسبب|تشير النتائج|تؤثر|يؤثر|导致|表明|相关", re.I)
+MODAL = re.compile(r"\b(?:may|can|could|might|must|likely|potentially|generally|typically|often|usually)\b",re.I)
+GENERAL = re.compile(r"\b(?:is|are|has|have|plays?|remains?|requires?|provides?|serves?|represents?|occurs?|exhibits?|includes?|contains?)\b",re.I)
+MEASURE = re.compile(r"\d\s*(?:%|×|mg|mm|ms\b)|\bp\s*[<>=]|\b(?:fig(?:ure)?|table)\.?\s*\d|\d\.\d",re.I)
+METHOD = re.compile(r"\b(?:were|was)\s+(?:used|collected|prepared|measured|calculated|performed|obtained|determined|conducted|recorded|incubated|stored)\b",re.I)
+
+
+def role(text):
+    if text.rstrip().endswith(("?", "؟")) or METHOD.search(text):
+        return "procedure"
+    if MEASURE.search(text):
+        return "measurement"
+    if RELATION.search(text):
+        return "relation"
+    if MODAL.search(text):
+        return "qualified"
+    if GENERAL.search(text) and len(text.split()) >= 6:
+        return "generalization"
+    return "signal"
+
+
+ABSENCE = re.compile(r"\b(?:no|lacks?|lacking|missing|absence of|omit(?:s|ted)?|without|"
+                     r"(?:do|does|did|is|are|was|were) not|fails? to|never)\b|لم يذكر|لا توجد|未报告",re.I)
+TOPICS = {
+    "uncertainty": r"confidence intervals?|\bCI\b|error bars?|uncertainty|فواصل الثقة",
+    "ablation": r"ablation\w*|component removal|leave[- ]one[- ]out|removing (?:the )?component",
+    "code": r"source code|\bcode\b|github\.com|implementation repository",
+    "baseline": r"baselines?|reference models?|comparators?",
+    "sample": r"sample size|number of participants|\bn\s*=\s*\d+",
+    "seed": r"random seeds?|\bseeds?\b",
+    "ethics": r"ethics approval|institutional review board|\bIRB\b",
+    "limitations": r"limitations?|failure cases?",
+    "split": r"data splits?|train(?:ing)?[- /]test|held[- ]out",
+}
+PATTERNS = {k:re.compile(v,re.I) for k,v in TOPICS.items()}
+
+
+def topics(text):
+    return {k for k,p in PATTERNS.items() if p.search(text)}
+
+
+def counters(assertion, lines):
+    if not ABSENCE.search(assertion):
+        return []
+    target = topics(assertion)
+    if not target:
+        return []
+    found = []
+    for i,line in enumerate(lines,1):
+        if re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
+            break
+        for sentence in re.split(r"(?<=[.!?])\s+",line):
+            common = topics(sentence) & target
+            if common and not ABSENCE.search(sentence):
+                found.append(dict(line=i,quote=sentence[:400],topics=sorted(common)))
+                if len(found)==5:
+                    return found
+    return found
+
+
+def priority(assertion, hits, conflict=False):
+    return 6*bool(hits) + 5*conflict + 2*bool(ABSENCE.search(assertion))
+
+
+PROFILES = {
+    "clinical": (r"\b(?:patient\w*|clinical|randomized trial|mortality|placebo)\b",
+                 "Check allocation, attrition, harms, endpoint timing and absolute denominators."),
+    "ml": (r"\b(?:training|classifier|benchmark|neural|accuracy|dataset|transformer)\b",
+           "Trace held-out tuning, duplicate families, baseline parity, seeds and compute."),
+    "biology": (r"\b(?:assay|cells?|gene\w*|protein\w*|mice)\b",
+                "Separate biological and technical replicates, batch effects and controls."),
+    "causal": (r"\b(?:causal\w*|confound\w*|treatment effect|instrumental variable)\b",
+               "Identify estimand, exchangeability, overlap, time order and sensitivity."),
+    "theory": (r"\b(?:proof|theorem|lemma|convergence)\b|∀|∃",
+               "Check quantifier order, boundary examples and dependence on assumptions."),
+}
+
+
+def graph(log):
+    edges, tensions = [], []
+    for claim in log.claims:
+        key = claim.id
+        signs = set()
+        data = log.audit.get("dossiers",{}).get(key,{}).get("record",{})
+        for kind, rows in (("sections",data.get("sections",[])),("clauses",data.get("clauses",[])),
+                           ("literature",log.audit.get("literature",{}).get(key,[]))):
+            for n,row in enumerate(rows,1):
+                if row.get("superseded"):
+                    continue
+                rel = row.get("relation","context")
+                signs.add(rel)
+                edges.append(dict(node=f"{key}/{kind}/{n}",relation=rel,claim=key,
+                                  provenance={k:row[k] for k in ("line","quote","section","source","version","url","arxiv","passage","text") if k in row}))
+        for name,row in log.audit.get("science",{}).get(key,{}).items():
+            signs.add(row["status"])
+            edges.append(dict(node=f"{key}/science/{name}",claim=key,relation=row["status"],provenance=row["evidence"]))
+        if "conflict" in signs or {"supports","contradicts"} <= signs:
+            tensions.append(key)
+    return dict(source=log.audit["source"],claims={c.id:c.text for c in log.claims},edges=edges,tensions=tensions)
+
+
+def calibration(sentence):
+    # Aggregate sentence counts on the two SciClaim validation papers, title removed.
+    # Only for single screened English sentences. Never a probability of correctness.
+    if not re.fullmatch(r"[\x00-\x7f]*",sentence) or not re.search(r"[a-zA-Z]",sentence):
+        return None
+    bucket = role(sentence)
+    positives, count = {"relation":(53,88), "qualified":(16,27), "generalization":(26,79),
+                        "signal":(8,32), "procedure":(0,8), "measurement":(15,88)}[bucket]
+    if count < 20:
+        return None
+    return dict(bucket=bucket, claims=positives, screened=count,
+                reference_rate=round((positives+1)/(count+2),4))
+
+
+def packet(log, point):
+    from audit import fingerprint, points
+    item = dict(points(log)).get(point)
+    if not item or not point.startswith(("W","RQ")):
+        raise ValueError("Choose a current weakness or question")
+    return dict(item=fingerprint([log.audit["source"],item.model_dump()]),
+                source=log.audit["source"], assertion=item.text)
+
+
+def adjudicate(log, point, ballots, lines):
+    from audit import quoted_span, required
+    task = packet(log,point)
+    if not isinstance(ballots,list) or len(ballots)!=2:
+        raise ValueError("Supply exactly two blinded ballots")
+    reviewers = set()
+    for vote in ballots:
+        if not isinstance(vote,dict) or vote.get("item") != task["item"]:
+            raise ValueError("Unmatched ballot")
+        if vote.get("verdict") not in ("sustain","withdraw","uncertain"):
+            raise ValueError("Unknown adjudication")
+        if not all(isinstance(vote.get(k),str) and vote[k].strip() for k in ("reviewer","reason","quote")):
+            raise ValueError("Need reviewer pseudonym, reason and quote")
+        if type(vote.get("line")) is not int:
+            raise ValueError("Supply an evidence line")
+        quoted_span(lines,vote["line"],vote["quote"])
+        reviewers.add(vote["reviewer"].strip().casefold())
+    if len(reviewers)!=2:
+        raise ValueError("Require distinct reviewers")
+    return dict(item=task["item"], sustained=all(v["verdict"]=="sustain" for v in ballots),
+                votes=ballots)

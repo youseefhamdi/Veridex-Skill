@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Veridex • Evidence explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1120px;padding:clamp(16px,4vw,48px);background:#071011;color:#f5ecdc;font:18px/1.55 system-ui,sans-serif}
+header{padding:32px 0;border-bottom:1px solid #7b6248;background:radial-gradient(ellipse at right top,#33281f,transparent 65%)}
+h1,h2,summary{font:normal 34px/1.15 Georgia,serif;color:#fff1d9;margin:14px 0}
+h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.035em}
+p{margin:12px 0}small{color:#efc28c;font-size:14px;letter-spacing:2px}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}
+button{border:1px solid #756348;color:inherit;font:inherit;cursor:pointer;background:#101b1b;padding:12px 20px;border-radius:4px}
+button:hover{border-color:#efc28c}button[aria-pressed=true]{background:#efc28c;color:#121616}
+button:focus-visible,summary:focus-visible{outline:3px solid #ffda9f;outline-offset:4px}
+article{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+section{padding:24px;background:#111e1e;min-width:0}
+#reason{display:block;color:#efc28c;font:22px/1.4 monospace;margin:17px 0;overflow-wrap:anywhere}
+dl{margin:10px 0}dt,footer{color:#c1cac5;font-size:16px}dd{font-size:21px;margin:0 0 12px;overflow-wrap:anywhere}
+aside{margin:22px 0 34px;padding:12px 22px;border-left:3px solid #dca868}
+summary{cursor:pointer;font-size:26px}svg{width:100%;height:auto}footer{margin-top:24px}
+@media(max-width:680px){article{grid-template-columns:1fr}section{padding:18px}nav{gap:7px}button{font-size:16px;padding:10px}}
+</style>
+<header><small>VERIDEX &nbsp; / &nbsp; EVIDENCE EXPLORER</small><h1>Can this objection stand?</h1><p>A reviewer disputes the primary response rate of 32%. Change the evidence behind the objection.</p></header>
+<nav aria-label="Recorded test cases"><button>1. No citation</button><button>2. Wrong calculation</button><button>3. Correct calculation</button></nav>
+<div aria-live="polite">
+<article><section><small>01 &nbsp; / &nbsp; REVIEWER INPUT</small><h2>“The 32% rate is wrong.”</h2><p id="lines"></p><code id="reason"></code><p>Table 1 lists 32 of 100 enrolled students and 32 of 78 students assessed.</p></section>
+<section><small>02 &nbsp; / &nbsp; VERIFIER OUTPUT</small><dl><dt>Evidence check</dt><dd id="gate"></dd><dt>Suggestion about the manuscript claim</dt><dd id="suggestion"></dd><dt>Verifier verdict</dt><dd id="verdict"></dd></dl></section></article>
+<aside><small>03 &nbsp; / &nbsp; INTERPRETATION</small><p id="why"></p></aside></div>
+<details><summary>Open the system architecture</summary><svg xmlns="http://www.w3.org/2000/svg" width="1080" height="872" viewBox="0 0 1080 872" role="img" aria-labelledby="title desc">
+<title id="title">How Veridex checks a review</title><desc id="desc">The manuscript feeds both paths. Local checks compare results. A reviewer objection is checked against the manuscript and optional host citations. The human reviewer records the decision.</desc>
+<defs>
+<radialGradient id="lamp" cx=".87" cy="0" r=".94"><stop stop-color="#483322"/><stop offset=".39" stop-color="#162222"/><stop offset="1" stop-color="#061012"/></radialGradient>
+<linearGradient id="metal" x2="1" y2=".2"><stop stop-color="#97613b"/><stop offset=".52" stop-color="#ffe3ae"/><stop offset="1" stop-color="#cd8d54"/></linearGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#ffd197"/><stop offset="1" stop-color="#a0582b"/></linearGradient>
+</defs>
+<rect width="1080" height="872" fill="url(#lamp)"/>
+<text x="48" y="60" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#efc28c" text-anchor="start" letter-spacing="3">01   /   SYSTEM ARCHITECTURE</text>
+<text x="1032" y="61" font-family="Georgia, 'Times New Roman', serif" font-size="33" fill="#fff1d9" text-anchor="end" letter-spacing="0">Veridex</text>
+<path d="M48 88H1032" fill="none" stroke="#836948" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="47" y="164" font-family="Georgia, 'Times New Roman', serif" font-size="54" fill="#fff1d9" text-anchor="start" letter-spacing="-1">How Veridex checks a review</text>
+<path d="M540 224V628" fill="none" stroke="#42514d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(274 255)">
+<path d="M-30 -32H12L30 -14V35H-30ZM12 -32V-14H30M-17 -5H16M-17 7H16M-17 19H5M-39 -22V44H20" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M274 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(806 255)">
+<path d="M-37 -28H37V20H-7L-25 36V20H-37ZM-23 -12H22M-23 2H10" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M806 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="274" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Manuscript</text>
+<text x="274" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Numbered source lines</text>
+<text x="274" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Local checks</text>
+<text x="274" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Compare sections and units.</text>
+<text x="274" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Recalculate the statistics.</text>
+<text x="274" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Flag discrepancies.</text>
+<text x="806" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer objection</text>
+<text x="806" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Claim to test against the paper</text>
+<text x="806" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Evidence search</text>
+<text x="806" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Find support and counterevidence.</text>
+<text x="806" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Check optional host citations,</text>
+<text x="806" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">calculations and logic.</text>
+<path d="M274 665v22Q274 701 288 701H792Q806 701 806 687V665M540 701V734m-8 -9 8 9 8 -9" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="540" y="788" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer decision</text>
+<text x="540" y="836" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Check the sources and record unresolved questions in review_log.json.</text>
+</svg>
+
+</details>
+<footer>Recorded results from three fixed proposals on the synthetic response study. This page works offline and switches between saved outputs. Reproduce them in the repository with <code>python examples/check_criticism.py</code>.</footer>
+<script>
+const cases=[
+  {
+    "lines": [],
+    "reason": "The abstract says 41%.",
+    "gate": "missing source",
+    "suggestion": "insufficient",
+    "verdict": "insufficient"
+  },
+  {
+    "lines": [
+      21,
+      22
+    ],
+    "reason": "32/100*100=41",
+    "gate": "calculation failed or ungrounded",
+    "suggestion": "insufficient",
+    "verdict": "insufficient"
+  },
+  {
+    "lines": [
+      21
+    ],
+    "reason": "32/100*100=32",
+    "gate": "advisory",
+    "suggestion": "contradicted",
+    "verdict": "insufficient"
+  }
+]
+;
+const notes=["A claim about the abstract needs a source line. The verifier withholds the criticism.","The reviewer supplied real lines, but 32 divided by 100 is 32%. The calculation fails, so the objection has insufficient support.","The arithmetic supports the paper. The fixed proposal still calls it a contradiction. The checker leaves that suggestion visible as advice while withholding a verdict. A reviewer must resolve the mismatch."];
+const buttons=[...document.querySelectorAll('button')];
+function choose(i){
+ const row=cases[i];
+ for(const k of ['gate','suggestion','verdict','reason'])document.getElementById(k).textContent=row[k];
+ document.getElementById('lines').textContent=row.lines.length?'Source lines '+row.lines.join(', '):'No source lines supplied';
+ document.getElementById('why').textContent=notes[i];
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+}
+buttons.forEach((b,i)=>b.onclick=()=>choose(i));choose(1)
+</script></html>

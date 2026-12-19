@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="872" viewBox="0 0 1080 872" role="img" aria-labelledby="title desc">
+<title id="title">How Veridex checks a review</title><desc id="desc">The manuscript feeds both paths. Local checks compare results. A reviewer objection is checked against the manuscript and optional host citations. The human reviewer records the decision.</desc>
+<defs>
+<radialGradient id="lamp" cx=".87" cy="0" r=".94"><stop stop-color="#483322"/><stop offset=".39" stop-color="#162222"/><stop offset="1" stop-color="#061012"/></radialGradient>
+<linearGradient id="metal" x2="1" y2=".2"><stop stop-color="#97613b"/><stop offset=".52" stop-color="#ffe3ae"/><stop offset="1" stop-color="#cd8d54"/></linearGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#ffd197"/><stop offset="1" stop-color="#a0582b"/></linearGradient>
+</defs>
+<rect width="1080" height="872" fill="url(#lamp)"/>
+<text x="48" y="60" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#efc28c" text-anchor="start" letter-spacing="3">01   /   SYSTEM ARCHITECTURE</text>
+<text x="1032" y="61" font-family="Georgia, 'Times New Roman', serif" font-size="33" fill="#fff1d9" text-anchor="end" letter-spacing="0">Veridex</text>
+<path d="M48 88H1032" fill="none" stroke="#836948" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="47" y="164" font-family="Georgia, 'Times New Roman', serif" font-size="54" fill="#fff1d9" text-anchor="start" letter-spacing="-1">How Veridex checks a review</text>
+<path d="M540 224V628" fill="none" stroke="#42514d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(274 255)">
+<path d="M-30 -32H12L30 -14V35H-30ZM12 -32V-14H30M-17 -5H16M-17 7H16M-17 19H5M-39 -22V44H20" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M274 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(806 255)">
+<path d="M-37 -28H37V20H-7L-25 36V20H-37ZM-23 -12H22M-23 2H10" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M806 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="274" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Manuscript</text>
+<text x="274" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Numbered source lines</text>
+<text x="274" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Local checks</text>
+<text x="274" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Compare sections and units.</text>
+<text x="274" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Recalculate the statistics.</text>
+<text x="274" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Flag discrepancies.</text>
+<text x="806" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer objection</text>
+<text x="806" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Claim to test against the paper</text>
+<text x="806" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Evidence search</text>
+<text x="806" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Find support and counterevidence.</text>
+<text x="806" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Check optional host citations,</text>
+<text x="806" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">calculations and logic.</text>
+<path d="M274 665v22Q274 701 288 701H792Q806 701 806 687V665M540 701V734m-8 -9 8 9 8 -9" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="540" y="788" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer decision</text>
+<text x="540" y="836" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Check the sources and record unresolved questions in review_log.json.</text>
+</svg>

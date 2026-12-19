@@ -1,0 +1,158 @@
+"""Offline candidate generation. Nothing here is a scientific verdict."""
+import re
+from triage import role, calibration
+from precision import abstract_score, body_claim
+from discourse_weights import THRESHOLD
+from collections import defaultdict
+
+SIGNAL = re.compile(
+    r"\b(?:we (?:show|prove|introduce|present|propose|demonstrate|establish)|"
+    r"for (?:every|all|any)|there exists?|theorem|lemma|corollary|implies|guarantees?|"
+    r"(?:fig(?:ure)?|table|equation|eq)\.?\s*\d+[a-z]?|"
+    r"first|novel|outperform\w*|surpass\w*|state.of.the.art|improv\w*|"
+    r"reduc\w*|increase\w*|decrease\w*|achiev\w*|faster|speedup|fell|"
+    r"accuracy|latency|costs?|efficiency|twice|replications?|independent|selection|robust\w*|significant\w*)\b|"
+    r"∀|∃|\\(?:forall|exists|(?:auto|c|C)?ref)\b|\d\s*[%×]|首次|我们提出|提高|降低|准确率|显著|优于", re.I)
+TOKEN = re.compile(r"\b[\w-]{3,}\b|\d+(?:\.\d+)?[%×x]?", re.I)
+TEX = re.compile(r"\\(?:begin\{(?:figure|table)\*?\}|documentclass|label\{|(?:auto|eq|c|C)?ref\{|TODO\b)")
+COMMAND = re.compile(r"\\(label|(?:auto|eq|c|C)?ref|begin|end)\s*\{([^{}]+)\}|"
+                     r"\\(caption|captionof|TODO|todo)\b|\?\?|\bTBD\b")
+LITERAL = re.compile(r"\\begin\{(verbatim\*?|lstlisting|minted)\}|\\end\{(verbatim\*?|lstlisting|minted)\}"
+                     r"|\\verb\*?([^\w\s])(.*?)\3|(?<!\\)%.*")
+
+
+def clean(lines):
+    block = None
+    for line in lines:
+        start, parts = 0, []
+        for match in LITERAL.finditer(line):
+            if not block:
+                parts.append(line[start:match.start()])
+                block = match[1]
+            elif match[2] == block:
+                block = None
+            start = match.end()
+        yield "".join(parts) + (line[start:] if not block else "")
+
+
+def lint(lines):
+    labels, refs, floats = defaultdict(list), defaultdict(list), []
+    warnings = []
+    def warn(line, issue):
+        warnings.append(dict(line=line, issue=issue))
+    for i, line in enumerate(lines, 1):
+        for m in COMMAND.finditer(line):
+            cmd, value = m[1] or m[3], (m[2] or "").strip()
+            if cmd in ("begin", "end"):
+                if value.rstrip("*") in ("figure","table"):
+                    if cmd == "begin":
+                        floats.append([i, False, False])
+                    elif floats:
+                        first, caption, label = floats.pop()
+                        if not caption:
+                            warn(first, "missing caption")
+                        if not label:
+                            warn(first, "missing label")
+            elif cmd in ("caption","captionof"):
+                if floats:
+                    floats[-1][1] = True
+            elif cmd == "label":
+                labels[value].append(i)
+                if floats:
+                    floats[-1][2] = True
+            elif cmd and cmd.endswith("ref"):
+                for key in value.split(","):
+                    refs[key.strip()].append(i)
+            else:
+                warn(i, "possible placeholder")
+    for key, locations in labels.items():
+        if len(locations) > 1:
+            warn(locations[1], "duplicate label " + key)
+        if key.startswith(("fig:", "tab:")) and key not in refs:
+            warn(locations[0], "no reference found for " + key)
+    for key, locations in refs.items():
+        if key not in labels:
+            warn(locations[0], "unresolved reference " + key)
+    return warnings
+
+
+BOUNDARY = re.compile(
+    r"(?<=[。！？；؟])|(?<!fig\.)(?<!eq\.)(?<=[.!?;])\s+|"
+    r"\s+(?:and|but)\s+(?=(?:we |also |reduce|increase|improve|lower|achieve))", re.I)
+BIB = re.compile(r"(?:references|bibliography|参考文献|المراجع)", re.I)
+APPENDIX = re.compile(r"(?:appendix|appendices|supplement(?:ary)?(?: materials?)?|附录|ملحق)(?:\b|[A-Z0-9])", re.I)
+EXTRA = re.compile(r"\b(?:test|holdout)\b.{0,70}\b(?:select\w*|tun\w*|checkpoint)\b|"
+                   r"\b(?:select\w*|tun\w*|checkpoint)\b.{0,70}\b(?:test|holdout)\b|"
+                   r"الدقة|تحسن|انخفض|نقترح|نثبت|زمن الاستجابة|نسبة الخطأ|成本|延迟", re.I)
+
+
+def spans(line, *, all_chunks=False):
+    start = 0
+    for end, following in [(m.start(), m.end()) for m in BOUNDARY.finditer(line)] + [(len(line), len(line))]:
+        chunk = line[start:end]
+        if chunk.strip() and (all_chunks or SIGNAL.search(chunk) or EXTRA.search(chunk) or role(chunk) in ("relation","qualified","generalization")):
+            yield start + len(chunk) - len(chunk.lstrip()), start + len(chunk.rstrip())
+        start = following
+
+
+def scan(log, lines, *, reference=True, abstract=False):
+    from hashlib import sha256
+    source = log.audit.get("source") or sha256("\n".join(lines).encode()).hexdigest()
+    tex = any(TEX.search(line) for line in lines)
+    cleaned = list(clean(lines)) if tex else lines
+    terms = {c.id: set(TOKEN.findall(c.text.casefold())) for c in log.claims}
+    anchors = defaultdict(list)
+    for key, data in log.audit.get("dossiers", {}).items():
+        for section in data["record"]["sections"]:
+            if "line" in section:
+                anchors[section["line"]].append((key, section["quote"].splitlines()[0].strip()))
+    candidates, secondary = [], []
+    # Abstract mode requires sentence boundaries, never infer them from wrapped PDF lines.
+    abstract = abstract or log.audit.get("profile",{}).get("abstract",False)
+    order = {i:j for j,i in enumerate(i for i,line in enumerate(cleaned,1) if line.strip())}
+    bibliography = False
+    for i, line in enumerate(cleaned, 1):
+        header = re.sub(r"^\s*(?:#+\s*|\\(?:section|chapter)\*?\{)", "", line).strip(" }\t")
+        if BIB.fullmatch(header):
+            bibliography = True
+            continue
+        if APPENDIX.match(header) or header == r"\appendix":
+            bibliography = False
+        if bibliography:
+            continue
+        # Conservatively avoid exact links if TeX cleaning shifted the visible columns.
+        previous = set(spans(line))
+        if abstract and line.strip():
+            use = abstract_score(line,order[i],len(order)) >= THRESHOLD
+            chunks = sorted(previous) or [(len(line)-len(line.lstrip()),len(line.rstrip()))]
+        else:
+            chunks = list(spans(line,all_chunks=True))
+        for start, end in chunks:
+            excerpt = line[start:end]
+            known = (start,end) in previous
+            if not abstract:
+                use = body_claim(excerpt,known)
+            if not use and not known:
+                continue
+            exact, partial = set(), set()
+            for key, quote in anchors[i]:
+                if (quote and lines[i-1][start:end] == excerpt and quote in excerpt
+                        and lines[i-1].count(quote) == 1):
+                    exact.add(key)
+                else:
+                    partial.add(key)
+            uid = sha256(f"{source}/{i}/{start}/{end}/{excerpt}".encode()).hexdigest()[:24]
+            tokens = set(TOKEN.findall(excerpt.casefold()))
+            queue = candidates if use else secondary
+            queue.append(dict(id=uid, role=role(excerpt),
+                                   reference=calibration(line) if reference and line.strip()==excerpt else None, line=i, start=start, end=end, excerpt=excerpt[:400],
+                                   anchored_claims=sorted(exact), same_line_only=sorted(partial-exact),
+                                   exclusion=log.audit.get("screen_exclusions", {}).get(uid),
+                                   possible_links=[k for k, words in terms.items() if tokens & words]))
+    from science import normal_pairs
+    return dict(candidates=candidates, secondary=secondary,
+                priority=[r["id"] for r in candidates if r["role"] in ("relation","qualified") and not r["exclusion"]],
+                normal_pairs=[dict(line=i,quote=m.group()) for i,line in enumerate(cleaned,1)
+                              for m in normal_pairs(line)], latex=lint(cleaned) if tex else [],
+                unanchored_lines=sorted({r["line"] for r in candidates + secondary
+                                         if not r["anchored_claims"] and not r["exclusion"]}))
