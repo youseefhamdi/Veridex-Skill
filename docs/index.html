@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veridex — Agentic peer review for scientific papers</title>
+<meta name="description" content="Trace research claims to tables and figures, check calculations and challenge reviewer objections. Try a worked example and install Veridex for your AI agent.">
+<meta name="theme-color" content="#071011">
+<meta property="og:title" content="Veridex — Check the paper. Challenge the review.">
+<meta property="og:description" content="An open-source skill for scientific peer review. Explore a study where 32% and 41% are both right.">
+<meta property="og:image" content="https://youseefhamdi.github.io/Veridex-Skill/veridex-cinema.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="image" href="nib.png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-8-8 8 8 8-8"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.25.8-.57v-2.2c-3.26.7-3.95-1.4-3.95-1.4-.53-1.36-1.3-1.72-1.3-1.72-1.07-.73.08-.72.08-.72 1.18.08 1.8 1.21 1.8 1.21 1.05 1.8 2.75 1.28 3.42.98.11-.76.42-1.28.76-1.57-2.6-.3-5.33-1.3-5.33-5.79 0-1.28.46-2.33 1.21-3.15-.12-.29-.52-1.49.12-3.11 0 0 .99-.32 3.22 1.2a11.1 11.1 0 0 1 5.86 0c2.24-1.52 3.22-1.2 3.22-1.2.64 1.62.24 2.82.12 3.11.76.82 1.21 1.87 1.21 3.15 0 4.5-2.74 5.49-5.35 5.78.42.36.8 1.08.8 2.17v3.26c0 .32.21.68.81.57A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+<header id="top">
+<div class="wrap bar">
+<a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">Veridex</a>
+<nav id="navigation" aria-label="Main">
+<a href="#example">Sample review</a><a href="#workflow">How it works</a><a href="#install">Install</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md">Docs <svg class="icon"><use href="#external"/></svg></a>
+</nav>
+<a class="repo" href="https://github.com/youseefhamdi/Veridex-Skill"><svg class="icon"><use href="#github"/></svg>GitHub <svg class="icon"><use href="#external"/></svg></a>
+<button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+</div></header>
+<main id="main">
+<section class="hero"><div class="wrap">
+<p class="eyebrow">Open-source scientific review</p>
+<h1>Check the paper.<br><em>Challenge the review.</em></h1>
+<p class="lede">Give your AI agent the skills to trace claims to evidence, recalculate results and test a reviewer’s objections.</p>
+<div class="actions"><a class="primary" href="#install">Install Veridex <svg class="icon"><use href="#down"/></svg></a>
+<button id="watch"><span class="play">▶</span>Watch demo <small>0:30</small></button></div>
+</div></section>
+<div class="partners"><div class="wrap">
+<span class="mono">Works with</span>
+<div class="agents"><span>Codex</span><span>Claude Code</span><span>OpenCode</span><span>Hermes Agent</span><span>Pi</span></div>
+</div></div>
+<section class="wrap section" id="example">
+<p class="eyebrow">Interactive sample · Fictional study</p>
+<h2>Follow the <em>evidence.</em></h2>
+<div class="switch" role="group" aria-label="Inspect a finding">
+<button aria-pressed="true" data-case="rate">01 &nbsp; Response rates</button>
+<button aria-pressed="false" data-case="test">02 &nbsp; Statistical test</button>
+<button aria-pressed="false" data-case="review">03 &nbsp; Reviewer objection</button>
+</div>
+<article id="rate" class="case">
+<div class="figure">
+<div class="mono">Table 1 &nbsp; / &nbsp; Response at week four</div>
+<div id="dots" aria-hidden="true"></div>
+<div class="equation" id="fraction" aria-live="polite">32 / 100 = 32%</div>
+<div class="options" role="group" aria-label="Choose denominator"><button aria-pressed="true" data-n="100">All enrolled</button><button aria-pressed="false" data-n="78">Assessed only</button></div>
+</div>
+<div class="comment"><h3>32% or 41%?</h3><p>The abstract says 41%. The results say 32%. Switch groups in Table 1 and watch what happens to the same 32 responders.</p>
+<p id="rate-note" aria-live="polite">The primary analysis includes all 100 students. The 22 who missed the assessment count as nonresponders.</p>
+<aside><b>Suggested edit</b>At week four, 32 of 100 enrolled students responded (32%), or 41% of the 78 assessed.</aside></div>
+</article>
+<article id="test" class="case" hidden>
+<div class="figure"><div class="mono">Two-sided t test &nbsp; / &nbsp; 50 df</div>
+<svg id="curve" viewBox="0 0 500 218" role="img" aria-label="Student t distribution. The two tails beyond plus and minus 0.83 have a combined area of about 0.41."><path id="tails" fill="#dda565"/><path id="density" stroke="#ffedcf" fill="none" stroke-width="2"/><path d="M10 180H490" stroke="#a9a598"/><g font-size="16" fill="#ebd7b6" text-anchor="middle"><text x="190" y="207">−0.83</text><text x="310" y="207">+0.83</text></g></svg>
+<div class="equation">p ≈ .41</div></div>
+<div class="comment"><h3>Does the p-value fit?</h3><p>The paper reports <i>t</i>(50) = 0.83 and <i>p</i> = .002. The shaded tails show the probability implied by the test statistic.</p><p>Even allowing for rounding, the two-sided p-value is between .4077 and .4133.</p><aside><b>Question for the authors</b>Can you confirm that the statistic, degrees of freedom and p-value come from the same comparison?</aside></div>
+</article>
+<article id="review" class="case" hidden>
+<div class="figure"><div class="mono">Simulated objection</div><blockquote>“The 32% result must be wrong.”</blockquote>
+<label for="proof">Evidence offered by the reviewer</label>
+<select id="proof"><option>No citation</option><option>Table 1 with incorrect arithmetic</option><option selected>Table 1 with correct arithmetic</option></select>
+<div class="calculation" id="math"></div></div>
+<div class="comment"><h3>Can the objection stand?</h3><p>Change the reviewer’s evidence to explore three recorded checks. The verifier keeps its verdict separate from the model’s suggestion.</p>
+<div aria-live="polite"><div class="verdict">Model suggestion <b id="proposal"></b></div><div class="verdict">Verifier verdict <b>Insufficient</b></div><aside id="explain"></aside></div></div>
+</article>
+<div class="sources"><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/response-study.md">Read the paper ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the sample review ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/tree/main/examples">Inspect the raw checks ↗</a></div>
+</section>
+<section id="workflow"><div class="wrap section split"><div>
+<p class="eyebrow">How it works</p><h2>From a claim<br>to a <em>review.</em></h2>
+<p>Use a PDF, LaTeX project or Markdown draft with your existing AI assistant.</p></div>
+<div class="steps">
+<details open><summary>Trace the claim</summary><p>The agent follows a statement in the abstract to the relevant methods, figure panels and table cells. Each unanswered question guides the next check.</p></details>
+<details><summary>Check the calculation</summary><p>Local Python tools check arithmetic, units and reported statistics. For figures, the agent needs image access to inspect axes, legends and panels.</p></details>
+<details><summary>Challenge the objection</summary><p>Before keeping a criticism, the agent looks for counterevidence in the manuscript. You can also ask it to compare revisions or draft a cited reply to a reviewer.</p></details>
+<details><summary>Inspect the report</summary><p>Read the final review in <code>review.md</code> and trace its claims, open questions and evidence in <code>review_log.json</code>. You make the final judgment.</p></details>
+</div></div></section>
+<section id="install" class="wrap section split"><div>
+<p class="eyebrow">Get started</p><h2>Install <em>Veridex.</em></h2>
+<p>Use Python 3.10+ in an environment your agent can access. The skills installer also needs Node.js and npx.</p>
+<a class="textlink" href="https://github.com/youseefhamdi/Veridex-Skill#install">Manual setup &amp; plugin marketplaces ↗</a>
+<div class="guides" role="group" aria-label="Installation guides in five languages">
+<a lang="en" href="https://github.com/youseefhamdi/Veridex-Skill#install">English</a>
+<a lang="ar" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/README.ar.md#install">العربية</a>
+<a lang="es" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/README.es.md#install">Español</a>
+<a lang="fr" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/README.fr.md#install">Français</a>
+<a lang="zh-CN" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/README.zh-CN.md#install">简体中文</a>
+</div>
+</div>
+<div class="setup">
+<label for="agent">Choose your agent</label>
+<select id="agent"><option value="codex">Codex</option><option value="claude-code">Claude Code</option><option value="opencode">OpenCode</option><option value="hermes-agent">Hermes Agent</option><option value="pi">Pi</option></select>
+<div class="snippet"><code id="command">python3 -m pip install "pydantic&gt;=2,&lt;3" "pymupdf&gt;=1.24"
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex</code><button data-copy="command"><svg class="icon"><use href="#copy"/></svg><span>Copy commands</span></button></div>
+<p>Start a fresh session. Save the <a href="https://raw.githubusercontent.com/youseefhamdi/Veridex-Skill/main/examples/response-study.md">sample paper</a> as <code>response-study.md</code> in your workspace and try this prompt.</p>
+<div class="snippet"><code id="prompt">Use the veridex skill to review response-study.md. Check both rates against Table 1, cite the evidence and recompute the two-sided p-value.</code><button data-copy="prompt"><svg class="icon"><use href="#copy"/></svg><span>Copy prompt</span></button></div>
+</div></section>
+</main>
+<footer><div class="wrap bar"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">Veridex</a>
+<a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/LICENSE">Apache 2.0</a><a href="https://skills.sh/youseefhamdi/veridex-skill/veridex">skills.sh</a><a href="https://github.com/youseefhamdi/Veridex-Skill/issues">Support ↗</a><a href="https://github.com/UKPLab/arxiv2026-ProReviewer">Based on ProReviewer ↗</a></div></footer>
+<dialog aria-label="Veridex demo"><div class="moviebar"><span>Veridex · 30 seconds</span><button id="close" aria-label="Close film">×</button></div><video controls playsinline preload="none" aria-label="Synthetic case study with music and on-screen text" src="veridex-cinema.mp4"></video><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the text version ↗</a></dialog>
+</body></html>
