@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="492" viewBox="0 0 1200 492" role="img" aria-labelledby="title desc">
+<title id="title">One claim, two denominators</title>
+<desc id="desc">The agent follows the response rate from the abstract and results to Table 1. The same 32 responders are divided by 100 enrolled and 78 assessed. Both rates are valid.</desc>
+<defs>
+ <radialGradient id="desk" cx=".77" cy=".38" r=".7"><stop stop-color="#795137"/><stop offset=".54" stop-color="#222827"/><stop offset="1" stop-color="#061112"/></radialGradient>
+ <linearGradient id="paper" x2="1" y2=".3"><stop stop-color="#9f8b6c"/><stop offset=".27" stop-color="#f1dfbd"/><stop offset=".69" stop-color="#fff0d4"/><stop offset="1" stop-color="#c3a17a"/></linearGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop offset=".67" stop-color="#041010" stop-opacity="0"/><stop offset="1" stop-color="#041010" stop-opacity=".95"/></linearGradient>
+ <pattern id="fibers" width="17" height="23" patternUnits="userSpaceOnUse"><path d="M3 1l4 2m3 8l4 -1M4 19h3" stroke="#72451f" stroke-width=".7" opacity=".22"/></pattern>
+</defs>
+<style>
+.serif{font-family:Georgia,'Times New Roman',serif}
+.ui{font-family:Arial,Helvetica,sans-serif}
+.ink{fill:none;stroke:#8a251c;stroke-width:3.2;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+.ink{stroke-dasharray:1;animation:mark 8s ease-in-out infinite}
+.second{animation-delay:.6s}
+@keyframes mark{0%,6%{stroke-dashoffset:1}26%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+}
+</style>
+<rect width="1200" height="492" fill="url(#desk)"/>
+<g transform="translate(591 55) rotate(-5 270 224)">
+<rect x="-15" y="12" width="555" height="570" fill="#030604" opacity=".64" transform="rotate(9 270 224)"/>
+<rect x="-21" y="3" width="552" height="550" fill="#a68b68" transform="rotate(8 270 224)"/>
+<rect x="-8" y="4" width="555" height="550" fill="#514737" transform="rotate(-2 270 224)"/>
+<rect width="555" height="550" fill="url(#paper)"/>
+<rect width="555" height="550" fill="url(#fibers)"/>
+<g fill="#2a2119" class="serif">
+<text x="39" y="62" font-size="19" letter-spacing="3" class="ui">TABLE 1    /    WEEK FOUR</text>
+<path d="M39 86H516M39 149H516M39 305H516" stroke="#695643" stroke-width="1.5"/>
+<g font-size="25" font-style="italic"><text x="39" y="127">Population</text><text x="229" y="127">Responders</text><text x="431" y="127">Rate</text></g>
+<g font-size="32"><text x="39" y="205">Enrolled</text><text x="233" y="205">32 / 100</text><text x="428" y="205">32%</text>
+<text x="39" y="273">Assessed</text><text x="233" y="273">32 / 78</text><text x="428" y="273">41%</text></g>
+<path class="ink" pathLength="1" d="M496 171C447 154 397 183 417 209S535 214 508 181Q495 168 467 169"/>
+<path class="ink second" pathLength="1" d="M499 239C457 223 397 247 415 273S523 282 512 253Q504 234 462 237"/>
+<g stroke="#87745c" opacity=".46" stroke-width="4"><path d="M39 352H510M39 369H486M39 386H512M39 403H280M39 443H513M39 460H481"/></g>
+</g></g>
+<rect width="1200" height="492" fill="url(#edge)"/>
+<g transform="translate(53 0)">
+<text x="0" y="69" fill="#f0c18a" font-size="19" class="ui" letter-spacing="3">VERIDEX   /   EVIDENCE LOG</text>
+<text x="0" y="152" font-size="56" fill="#fff1d8" class="serif">Which rate is right?</text>
+<path d="M9 207V355" stroke="#977853" stroke-width="2"/>
+<g fill="#e7b77f"><circle cx="9" cy="208" r="6"/><circle cx="9" cy="281" r="6"/><circle cx="9" cy="354" r="6"/></g>
+<g class="ui" font-size="27" fill="#f1eee6">
+<text x="34" y="217">Abstract</text><text x="367" y="217">41%</text>
+<text x="34" y="290">Results</text><text x="367" y="290">32%</text>
+<text x="34" y="363">Table 1</text><text x="192" y="363">Same 32 responders</text>
+</g>
+<text x="0" y="445" font-size="34" font-style="italic" class="serif" fill="#f2c689">Both. Name the population.</text>
+</g></svg>

@@ -2,9 +2,42 @@
 
 [English](README.md) · **العربية** · [Español](README.es.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md)
 
-# Veridex
+# مراجعة الأوراق العلمية باستخدام وكيل ذكي
 
-**تتبّع الدليل وراء كل ادعاء، واختبر مدى صحة اعتراض المراجع.** تساعد مهارة Veridex مساعدك الذكي على مراجعة ملفات PDF وLaTeX وMarkdown. تربط الملاحظات بالنصوص والجداول والأشكال، وتسجّل الأسئلة المفتوحة في ملف `review_log.json`.
+أعطِ **Veridex** مسوّدة بصيغة PDF أو LaTeX أو Markdown. يتتبّع مساعدك الذكي الادعاء من الملخّص إلى البيانات، ويعيد الحساب، ثم يبحث عن دليل قد يدحض اعتراضه.
+
+**[شاهد العرض في ٣٠ ثانية](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[اقرأ نموذج المراجعة](examples/sample-review.md)** · **[التثبيت](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+
+[![يذكر الملخّص ٤١٪ والنتائج ٣٢٪. أيهما خطأ؟](docs/evidence-trail.svg)](examples/sample-review.md)
+
+**يعتقد المراجع أن نسبة ٣٢٪ خاطئة.** في [الدراسة الافتراضية](examples/response-study.md) يجد الوكيل ٣٢ مستجيبًا في صفّي الجدول الأول. يتغيّر المقام من ١٠٠ طالب مسجّل إلى ٧٨ أكملوا التقييم. النسبتان صحيحتان، ويحتاج الملخّص إلى تحديد المجموعة.
+
+**تبقى مسألة أخرى مفتوحة.** تذكر الدراسة `t(50) = 0.83` و`p = .002`، بينما يعطي الاختبار ثنائي الطرف `p ≈ .41`. يكشف الوكيل التعارض ويطلب مخرجات التحليل الأصلية لتحديد الرقم الذي يحتاج إلى تصحيح.
+
+[اقرأ نموذج المراجعة](examples/sample-review.md) · [افحص النتائج الخام](examples/checks.json) · [Table 1](examples/response-study.md#results)
+
+## كيف يختار الوكيل خطوته التالية؟
+
+كل سؤال مفتوح يوجّه القراءة. عند اختلاف النسب يرجع الوكيل إلى تعريف العيّنة في المنهجية. وعند فحص شكل يراجع اللوحة والمحاور والتعليق. قبل كتابة التقرير، يعيد فتح المصادر ويحاول دحض كل انتقاد.
+
+| المهمة | طلب يمكنك توجيهه إلى Veridex |
+| --- | --- |
+| **قبل التقديم** | اربط الادعاء الأساسي بخلايا الجدول وتحقّق من الوحدات وحجم العيّنة وعدم اليقين. |
+| **الرد على المراجع** | ابحث عن أقوى دليل يؤيّد الاعتراض وآخر ينفيه، واقترح ردًا موثّقًا. |
+| **بعد التعديل** | قارن النسختين. ما الطلبات التي عولجت وما الذي ما زال يحتاج إلى بيانات؟ |
+
+بعد المراجعة، اقرأ التقرير في **`review.md`** وتتبّع الأدلة والأسئلة المفتوحة في **`review_log.json`**. تسجّل الجلسات العامة الخطوات أيضًا في **`steps.md`**.
+
+<details>
+<summary><strong>كيف تتم المراجعة</strong></summary>
+
+![كيف تتم المراجعة](docs/veridex-architecture.svg)
+
+[تعليمات المهارة](veridex/SKILL.md) · [بروتوكول المساعد](veridex/HOST.md) · [دليل الأدلة](veridex/EVIDENCE.md) · [الفحوص العلمية](veridex/SCIENCE.md)
+
+</details>
+
+<a name="install"></a>
 
 ## التثبيت السريع
 
@@ -12,15 +45,11 @@
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
-```
-
-**npx · [Agent Skills](https://skills.sh/)**
-
-```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
-### متاجر الإضافات
+<details>
+<summary><strong>متاجر الإضافات · Codex / Claude Code</strong></summary>
 
 **Codex**
 
@@ -36,19 +65,10 @@ claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
 claude plugin install veridex@veridex-community
 ```
 
-## مراجعة في ٣٠ ثانية
+</details>
 
-[![شاهد الفيديو بالصوت](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
-
-[شاهد الفيديو بالصوت](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [اقرأ الدراسة الافتراضية](examples/response-study.md) · [نزّل المثال التفاعلي](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
-
-**هل نسبة الاستجابة ٣٢٪ أم ٤١٪؟** استجاب ٣٢ طالبًا. يشمل التحليل الأساسي جميع المسجّلين وعددهم ١٠٠، بينما يشمل التحليل الثانوي ٧٨ طالبًا أكملوا التقييم. يحتاج الملخّص إلى تحديد المجموعة المقصودة.
-
-في الاختبار ثنائي الطرف، تعطي الإحصائية `t(50) = 0.83` قيمة `p ≈ .41`، بينما تذكر الدراسة `.002`. اطلب المخرجات الأصلية قبل تحديد الرقم الذي يحتاج إلى تصحيح.
-
-![مراجعة في ٣٠ ثانية](docs/veridex-notes.svg)
-
-## التثبيت اليدوي والأمثلة
+<details>
+<summary><strong>التثبيت اليدوي والأمثلة</strong></summary>
 
 استخدم Python بإصدار 3.10 أو أحدث في بيئة يستطيع المساعد الوصول إليها. الأوامر التالية للتثبيت الأول. لمستخدمي Claude Code، استبدل مسار التثبيت في الأمرين الأخيرين بـ `~/.claude/skills/`.
 
@@ -60,15 +80,26 @@ mkdir -p "$HOME/.agents/skills"
 cp -R veridex "$HOME/.agents/skills/"
 ```
 
-افتح جلسة جديدة داخل المستودع والصق الطلب التالي. تستخدم المهارة حساب المساعد المسجّل دخوله. يحتاج المساعد إلى صلاحية تشغيل الأوامر وقراءة الملفات، وإلى إمكانية عرض الصور لفحص الأشكال.
-
-```text
-استخدم $veridex لمراجعة examples/response-study.md بالعربية. تحقّق من النسبتين في الجدول الأول، وأعد حساب القيمة الاحتمالية للاختبار ثنائي الطرف، واذكر أسطر الدليل واقترح تعديلًا.
-```
-
 [ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex.zip) · [Compact ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex-compact.zip)
 
-## جرّب الفحوص محليًا دون نموذج ذكاء اصطناعي
+</details>
+
+## جرّب المهارة على الدراسة المتاحة للجميع
+
+[![شاهد الفيديو بالصوت](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
+
+[شاهد الفيديو بالصوت](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [اقرأ الدراسة الافتراضية](examples/response-study.md) · [نزّل المثال التفاعلي](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+
+افتح جلسة جديدة في المستودع بعد استنساخه. إن ثبّتّ المهارة عبر npx، يمكنك حفظ [الدراسة](examples/response-study.md) في مساحة العمل وتعديل المسار في الطلب.
+
+```text
+استخدم $veridex لمراجعة examples/response-study.md بالعربية.
+راجع النسبتين في الجدول الأول وأعد حساب القيمة الاحتمالية للاختبار ثنائي الطرف.
+اقتبس الدليل واقترح تعديلًا وسؤالًا للمؤلفين.
+```
+
+<details>
+<summary><strong>جرّب الفحوص محليًا دون نموذج ذكاء اصطناعي</strong></summary>
 
 ```bash
 python3 veridex/review_cli.py reason_batch --input examples/response-check.jsonl
@@ -77,15 +108,25 @@ python3 examples/check_criticism.py
 
 يكشف الأمر الأول اختلافين في مقتطف قصير. يختبر الثاني ثلاثة اعتراضات محددة مسبقًا. في الحالات الثلاث تكون الأدلة غير كافية لإثبات الاعتراض (`insufficient`)، حتى عندما يقترح النموذج وجود تناقض (`contradicted`). الحساب الصحيح هنا يدعم الدراسة.
 
-## قبل مشاركة مخطوطة
+[افحص النتائج الخام](examples/checks.json) · [check_criticism.py → JSON](examples/objections.json)
 
-ابدأ بالمثال الافتراضي. قبل فتح بحث غير منشور أو مكلّف بمراجعته، تحقّق من الإذن وسياسة جهة النشر وشروط الاحتفاظ بالبيانات. قد يصل النص إلى مزوّد المساعد. خيار `--confidential` لا يشفّر الملفات ولا يمنع إرسال النص عبر المساعد. احفظ المخطوطة والسجلات وتقرير `review.md` في مكان خاص. القرار النهائي للمراجع البشري.
+</details>
 
-## كيف تتم المراجعة
+<details>
+<summary><strong>شاهد المجموعتين وطرفي التوزيع</strong></summary>
 
-![كيف تتم المراجعة](docs/veridex-architecture.svg)
+![مراجعة في ٣٠ ثانية](docs/veridex-notes.svg)
 
-[تعليمات المهارة](veridex/SKILL.md) · [بروتوكول المساعد](veridex/HOST.md) · [دليل الأدلة](veridex/EVIDENCE.md) · [الفحوص العلمية](veridex/SCIENCE.md)
+**هل نسبة الاستجابة ٣٢٪ أم ٤١٪؟** استجاب ٣٢ طالبًا. يشمل التحليل الأساسي جميع المسجّلين وعددهم ١٠٠، بينما يشمل التحليل الثانوي ٧٨ طالبًا أكملوا التقييم. يحتاج الملخّص إلى تحديد المجموعة المقصودة.
+
+في الاختبار ثنائي الطرف، تعطي الإحصائية `t(50) = 0.83` قيمة `p ≈ .41`، بينما تذكر الدراسة `.002`. اطلب المخرجات الأصلية قبل تحديد الرقم الذي يحتاج إلى تصحيح.
+
+</details>
+
+> [!IMPORTANT]
+> **قبل مشاركة مخطوطة**
+>
+> ابدأ بالمثال الافتراضي. قبل فتح بحث غير منشور أو مكلّف بمراجعته، تحقّق من الإذن وسياسة جهة النشر وشروط الاحتفاظ بالبيانات. قد يصل النص إلى مزوّد المساعد. خيار `--confidential` لا يشفّر الملفات ولا يمنع إرسال النص عبر المساعد. احفظ المخطوطة والسجلات وتقرير `review.md` في مكان خاص. القرار النهائي للمراجع البشري.
 
 ## شارك في التطوير
 

@@ -1,0 +1,28 @@
+[
+  {
+    "lines": [],
+    "reason": "The abstract says 41%.",
+    "gate": "missing source",
+    "suggestion": "insufficient",
+    "verdict": "insufficient"
+  },
+  {
+    "lines": [
+      21,
+      22
+    ],
+    "reason": "32/100*100=41",
+    "gate": "calculation failed or ungrounded",
+    "suggestion": "insufficient",
+    "verdict": "insufficient"
+  },
+  {
+    "lines": [
+      21
+    ],
+    "reason": "32/100*100=32",
+    "gate": "advisory",
+    "suggestion": "contradicted",
+    "verdict": "insufficient"
+  }
+]

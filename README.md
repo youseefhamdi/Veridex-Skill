@@ -2,9 +2,42 @@
 
 **English** · [العربية](README.ar.md) · [Español](README.es.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md)
 
-# Veridex
+# Agentic peer review for scientific papers
 
-**Trace a claim to its evidence. Check whether a reviewer’s objection holds up.** Veridex is a skill for AI assistants that reads PDF, LaTeX and Markdown manuscripts. It links review notes to passages, tables and figures and records open questions in `review_log.json`.
+**Veridex turns your AI assistant into a scientific reviewer.** It traces claims to tables and figures, reruns calculations and challenges its own objections before drafting a report. Works with PDF, LaTeX and Markdown.
+
+**[Watch the 30-second demo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Read the sample review](examples/sample-review.md)** · **[Install](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+
+[![The abstract says 41%. The results say 32%. Which number is wrong?](docs/evidence-trail.svg)](examples/sample-review.md)
+
+**A reviewer wants to reject the 32% result.** In this [fictional study](examples/response-study.md), the agent finds 32 responders in both rows of Table 1. The denominator changes from 100 enrolled students to 78 who completed the assessment. Keep both rates. Ask the authors to name the group in the abstract.
+
+**A second finding stays open.** The paper reports *t*(50) = 0.83 and *p* = .002. A two-sided test gives *p* ≈ .41. The agent can flag the mismatch, but only the original analysis can tell the authors which number to correct.
+
+[Read the sample review](examples/sample-review.md) · [Inspect the raw checks](examples/checks.json) · [Table 1](examples/response-study.md#results)
+
+## What the agent does next
+
+Each open question determines what the agent reads next. A disputed percentage sends it to the study population in Methods. A claim about a figure sends it to the panel, axis labels and caption. Before drafting the report, it reopens the cited evidence and tries to disprove each criticism.
+
+| Research task | A request to give Veridex |
+| --- | --- |
+| **Before submission** | Trace the main claim to the exact table cells. Check units, sample sizes and uncertainty. |
+| **Reviewer response** | Find the strongest evidence for and against the reviewer’s objection. Draft a reply with citations. |
+| **Revision check** | Compare both drafts. Which requests are resolved, and which still need data? |
+
+A completed review gives you **`review.md`** to read and **`review_log.json`** to inspect the claims, evidence and unresolved questions. Public sessions also record the investigation in **`steps.md`**.
+
+<details>
+<summary><strong>How the review works</strong></summary>
+
+![How the review works](docs/veridex-architecture.svg)
+
+[Skill instructions](veridex/SKILL.md) · [Host protocol](veridex/HOST.md) · [Evidence guide](veridex/EVIDENCE.md) · [Scientific checks](veridex/SCIENCE.md)
+
+</details>
+
+<a name="install"></a>
 
 ## Quick install
 
@@ -12,15 +45,11 @@ Choose one installation method. Install the Python dependencies once in the assi
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
-```
-
-**npx · [Agent Skills](https://skills.sh/)**
-
-```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
-### Plugin marketplaces
+<details>
+<summary><strong>Plugin marketplaces · Codex / Claude Code</strong></summary>
 
 **Codex**
 
@@ -36,19 +65,10 @@ claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
 claude plugin install veridex@veridex-community
 ```
 
-## A review in 30 seconds
+</details>
 
-[![Watch with sound · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
-
-[Watch with sound · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Read the synthetic study](examples/response-study.md) · [Download the interactive example](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
-
-**Is the response rate 32% or 41%?** Both figures use the same 32 responders. The primary analysis covers all 100 enrolled students. The secondary analysis covers 78 who completed the assessment. The abstract needs to name the group.
-
-The reported two-sided *t*(50) = 0.83 implies *p* ≈ .41. The paper reports .002. Ask for the original output before deciding which value to correct.
-
-![A review in 30 seconds](docs/veridex-notes.svg)
-
-## Manual installation and examples
+<details>
+<summary><strong>Manual installation and examples</strong></summary>
 
 Use Python 3.10+ in an environment your assistant can access. These commands assume a first installation. For Claude Code, use `~/.claude/skills/` as the destination instead.
 
@@ -60,15 +80,26 @@ mkdir -p "$HOME/.agents/skills"
 cp -R veridex "$HOME/.agents/skills/"
 ```
 
-Start a new session in the cloned repository and paste this request. The standard workflow uses your signed-in assistant. It needs shell and file access. For figures, use a host that can inspect images.
-
-```text
-Use $veridex to review examples/response-study.md. Check both rates against Table 1, recompute the two-sided p-value, cite the source lines and suggest an edit.
-```
-
 [ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex.zip) · [Compact ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex-compact.zip)
 
-## Try the checks without a model
+</details>
+
+## Try it on the public sample
+
+[![Watch with sound · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
+
+[Watch with sound · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Read the synthetic study](examples/response-study.md) · [Download the interactive example](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+
+Open a fresh session in the cloned repository. If you installed with npx, you can also save the [sample paper](examples/response-study.md) in your workspace and adjust the path in this prompt.
+
+```text
+Use $veridex to review examples/response-study.md.
+Check both rates against Table 1 and recompute the two-sided p-value.
+Quote the evidence. Suggest one edit and one question for the authors.
+```
+
+<details>
+<summary><strong>Try the checks without a model</strong></summary>
 
 ```bash
 python3 veridex/review_cli.py reason_batch --input examples/response-check.jsonl
@@ -77,15 +108,25 @@ python3 examples/check_criticism.py
 
 The first command flags two discrepancies in a short excerpt. The second tests three fixed objections. All three verdicts are `insufficient`, even when the model suggestion is `contradicted`. A correct calculation can support the paper while undermining the objection.
 
-## Before sharing a manuscript
+[Inspect the raw checks](examples/checks.json) · [check_criticism.py → JSON](examples/objections.json)
 
-Use the synthetic sample first. For unpublished or assigned work, confirm the venue’s policy, permission and provider retention terms before opening files. The host may receive the text. `--confidential` does not encrypt files or prevent host transmission. Keep the manuscript, logs and `review.md` private. A human reviewer makes the final decision.
+</details>
 
-## How the review works
+<details>
+<summary><strong>See the denominators and the two tails of the test</strong></summary>
 
-![How the review works](docs/veridex-architecture.svg)
+![A review in 30 seconds](docs/veridex-notes.svg)
 
-[Skill instructions](veridex/SKILL.md) · [Host protocol](veridex/HOST.md) · [Evidence guide](veridex/EVIDENCE.md) · [Scientific checks](veridex/SCIENCE.md)
+**Is the response rate 32% or 41%?** Both figures use the same 32 responders. The primary analysis covers all 100 enrolled students. The secondary analysis covers 78 who completed the assessment. The abstract needs to name the group.
+
+The reported two-sided *t*(50) = 0.83 implies *p* ≈ .41. The paper reports .002. Ask for the original output before deciding which value to correct.
+
+</details>
+
+> [!IMPORTANT]
+> **Before sharing a manuscript**
+>
+> Use the synthetic sample first. For unpublished or assigned work, confirm the venue’s policy, permission and provider retention terms before opening files. The host may receive the text. `--confidential` does not encrypt files or prevent host transmission. Keep the manuscript, logs and `review.md` private. A human reviewer makes the final decision.
 
 ## Contribute
 

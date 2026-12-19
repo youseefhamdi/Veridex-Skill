@@ -2,9 +2,42 @@
 
 [English](README.md) · [العربية](README.ar.md) · [Español](README.es.md) · [Français](README.fr.md) · **简体中文**
 
-# Veridex
+# 用 AI 智能体审阅科学论文
 
-**追溯论文中的证据，核实审稿人的质疑。** Veridex 是一款面向 AI 助手的论文审阅技能，支持 PDF、LaTeX 和 Markdown。它将审阅意见与原文、表格和插图关联，并把待核实的问题记录在 `review_log.json` 中。
+将 PDF、LaTeX 项目或 Markdown 草稿交给 **Veridex**。你的 AI 助手会从摘要中的论断追溯到原始数据，重新计算结果，并主动寻找能推翻自身质疑的证据。
+
+**[观看 30 秒演示](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[阅读审阅示例](examples/sample-review.md)** · **[安装](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+
+[![摘要写的是 41%，结果却是 32%。哪个数字错了？](docs/evidence-trail.svg)](examples/sample-review.md)
+
+**审稿人质疑 32% 这个数字。** 在这篇[虚构论文](examples/response-study.md)中，智能体发现表 1 的两行都记录了同样的 32 名响应者。分母分别是全部 100 名入组学生和完成评估的 78 人。两个比例都成立，摘要需要说明采用的是哪个群体。
+
+**另一个问题仍待核实。** 论文报告 *t*(50) = 0.83、*p* = 0.002，而双侧检验得到 *p* ≈ 0.41。智能体能发现矛盾，但要确定应更正哪个数字，还需要原始统计输出。
+
+[阅读审阅示例](examples/sample-review.md) · [查看原始核验结果](examples/checks.json) · [Table 1](examples/response-study.md#results)
+
+## 智能体如何决定下一步
+
+每个待解问题都会引导下一次查阅。比例不一致时，智能体会回到方法部分核对研究人群。遇到关于插图的论断，它会检查分图、坐标轴和图注。撰写报告前，它会重新查阅证据，尝试推翻每一条批评。
+
+| 研究任务 | 给 Veridex 的指令 |
+| --- | --- |
+| **投稿前** | 将核心论断追溯到表格中的具体单元格。检查单位、样本量和不确定性。 |
+| **回复审稿人** | 找出支持和反驳质疑的最有力证据，附上引文并起草回复。 |
+| **修订后** | 比较两个版本。哪些要求已满足？哪些还需要更多数据？ |
+
+审阅报告保存在 **`review.md`**，证据与待解问题记录在 **`review_log.json`**。公开会话还会将调查步骤写入 **`steps.md`**。
+
+<details>
+<summary><strong>审阅流程</strong></summary>
+
+![审阅流程](docs/veridex-architecture.svg)
+
+[技能说明](veridex/SKILL.md) · [助手协议](veridex/HOST.md) · [证据指南](veridex/EVIDENCE.md) · [科学核验](veridex/SCIENCE.md)
+
+</details>
+
+<a name="install"></a>
 
 ## 快速安装
 
@@ -12,15 +45,11 @@
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
-```
-
-**npx · [Agent Skills](https://skills.sh/)**
-
-```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
-### 插件市场
+<details>
+<summary><strong>插件市场 · Codex / Claude Code</strong></summary>
 
 **Codex**
 
@@ -36,19 +65,10 @@ claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
 claude plugin install veridex@veridex-community
 ```
 
-## 30 秒看懂审阅过程
+</details>
 
-[![观看有声视频 · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
-
-[观看有声视频 · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [阅读虚构研究](examples/response-study.md) · [下载交互示例](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
-
-**响应率是 32% 还是 41%？** 两个数字对应的是同样的 32 名学生。主要分析纳入全部 100 名入组学生，次要分析只纳入完成评估的 78 人。摘要需要说明采用了哪一组作为分母。
-
-双侧检验中，*t*(50) = 0.83 对应的 *p* 值约为 0.41，而论文报告的是 0.002。应先索取原始统计输出，再判断需要更正哪个数值。
-
-![30 秒看懂审阅过程](docs/veridex-notes.svg)
-
-## 手动安装与示例
+<details>
+<summary><strong>手动安装与示例</strong></summary>
 
 请在助手可以访问的环境中使用 Python 3.10 或更高版本。以下命令适用于首次安装。使用 Claude Code 时，请将最后两条命令中的目标目录改为 `~/.claude/skills/`。
 
@@ -60,15 +80,26 @@ mkdir -p "$HOME/.agents/skills"
 cp -R veridex "$HOME/.agents/skills/"
 ```
 
-在克隆的仓库中开启新会话，粘贴以下提示词。默认流程使用已登录的助手，需要终端和文件访问权限。检查插图还需要助手具备图像查看能力。
-
-```text
-请使用 $veridex 用中文审阅 examples/response-study.md。对照表 1 核实两个响应率，重新计算双侧检验的 p 值，引用原文行号并提出修改建议。
-```
-
 [ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex.zip) · [Compact ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex-compact.zip)
 
-## 无需模型的本地测试
+</details>
+
+## 用公开示例试一试
+
+[![观看有声视频 · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
+
+[观看有声视频 · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [阅读虚构研究](examples/response-study.md) · [下载交互示例](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+
+在克隆的仓库中开启新会话。如果通过 npx 安装，也可以将[示例论文](examples/response-study.md)保存到工作区，并在提示词中修改文件路径。
+
+```text
+请使用 $veridex 用中文审阅 examples/response-study.md。
+对照表 1 核实两个响应率，重新计算双侧检验的 p 值。
+引用原文，提出一项修改建议和一个需要作者回答的问题。
+```
+
+<details>
+<summary><strong>无需模型的本地测试</strong></summary>
 
 ```bash
 python3 veridex/review_cli.py reason_batch --input examples/response-check.jsonl
@@ -77,15 +108,25 @@ python3 examples/check_criticism.py
 
 第一条命令会在摘录中发现两处差异。第二条命令检验三条预设的审稿意见。即使模型建议标记为 `contradicted`，三次核验的结论都是 `insufficient`。本例中，正确的计算支持论文的结论。
 
-## 分享稿件之前
+[查看原始核验结果](examples/checks.json) · [check_criticism.py → JSON](examples/objections.json)
 
-请先使用虚构示例。打开未发表的论文或受托审阅的稿件之前，确认授权、出版方的规定及数据保留条款。助手提供商可能收到稿件内容。`--confidential` 不会加密文件，也无法阻止助手传输内容。请妥善保管稿件、日志及 `review.md`。最终判断由审稿人作出。
+</details>
 
-## 审阅流程
+<details>
+<summary><strong>查看两组分母及双侧检验的尾部区域</strong></summary>
 
-![审阅流程](docs/veridex-architecture.svg)
+![30 秒看懂审阅过程](docs/veridex-notes.svg)
 
-[技能说明](veridex/SKILL.md) · [助手协议](veridex/HOST.md) · [证据指南](veridex/EVIDENCE.md) · [科学核验](veridex/SCIENCE.md)
+**响应率是 32% 还是 41%？** 两个数字对应的是同样的 32 名学生。主要分析纳入全部 100 名入组学生，次要分析只纳入完成评估的 78 人。摘要需要说明采用了哪一组作为分母。
+
+双侧检验中，*t*(50) = 0.83 对应的 *p* 值约为 0.41，而论文报告的是 0.002。应先索取原始统计输出，再判断需要更正哪个数值。
+
+</details>
+
+> [!IMPORTANT]
+> **分享稿件之前**
+>
+> 请先使用虚构示例。打开未发表的论文或受托审阅的稿件之前，确认授权、出版方的规定及数据保留条款。助手提供商可能收到稿件内容。`--confidential` 不会加密文件，也无法阻止助手传输内容。请妥善保管稿件、日志及 `review.md`。最终判断由审稿人作出。
 
 ## 参与贡献
 

@@ -2,9 +2,42 @@
 
 [English](README.md) · [العربية](README.ar.md) · **Español** · [Français](README.fr.md) · [简体中文](README.zh-CN.md)
 
-# Veridex
+# Revisión de artículos científicos con agentes de IA
 
-**Rastrea cada afirmación hasta su fuente y comprueba las objeciones de los revisores.** Veridex es una habilidad para asistentes de IA que leen artículos en PDF, LaTeX y Markdown. Vincula los comentarios con pasajes, tablas y figuras, y registra las preguntas pendientes en `review_log.json`.
+Entrega a **Veridex** un PDF, un proyecto LaTeX o un borrador en Markdown. Tu asistente rastrea una afirmación desde el resumen hasta los datos, repite los cálculos y busca pruebas que puedan refutar su propia crítica.
+
+**[Ver el vídeo de 30 segundos](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Leer la revisión de ejemplo](examples/sample-review.md)** · **[Instalar](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+
+[![El resumen indica un 41 % y los resultados un 32 %. ¿Cuál es incorrecto?](docs/evidence-trail.svg)](examples/sample-review.md)
+
+**Un revisor cuestiona el 32 %.** En el [estudio ficticio](examples/response-study.md), el agente encuentra a los mismos 32 estudiantes en ambas filas de la tabla 1. El denominador cambia de 100 inscritos a 78 evaluados. Ambas tasas son correctas. Hay que precisar la población en el resumen.
+
+**Queda una duda.** El artículo indica *t*(50) = 0,83 y *p* = 0,002. La prueba bilateral da *p* ≈ 0,41. El agente detecta la discrepancia y solicita los resultados originales para aclarar qué cifra corregir.
+
+[Leer la revisión de ejemplo](examples/sample-review.md) · [Ver resultados sin procesar](examples/checks.json) · [Table 1](examples/response-study.md#results)
+
+## Cómo elige el agente el siguiente paso
+
+Cada pregunta pendiente guía la lectura. Una diferencia entre tasas lleva al agente a consultar la población en Métodos. Para una figura, examina el panel, los ejes y el pie. Antes de redactar el informe, vuelve a las fuentes e intenta refutar cada crítica.
+
+| Tarea | Qué pedir a Veridex |
+| --- | --- |
+| **Antes del envío** | Vincula la afirmación principal con las celdas de la tabla. Verifica unidades, tamaños muestrales e incertidumbre. |
+| **Respuesta al revisor** | Busca pruebas a favor y en contra de la objeción y redacta una respuesta con citas. |
+| **Tras la revisión** | Compara ambas versiones. ¿Qué solicitudes se han resuelto y cuáles requieren más datos? |
+
+El informe se guarda en **`review.md`** y las pruebas y preguntas pendientes en **`review_log.json`**. Las sesiones públicas también registran los pasos en **`steps.md`**.
+
+<details>
+<summary><strong>Cómo funciona la revisión</strong></summary>
+
+![Cómo funciona la revisión](docs/veridex-architecture.svg)
+
+[Instrucciones](veridex/SKILL.md) · [Protocolo del asistente](veridex/HOST.md) · [Guía de evidencias](veridex/EVIDENCE.md) · [Comprobaciones científicas](veridex/SCIENCE.md)
+
+</details>
+
+<a name="install"></a>
 
 ## Instalación rápida
 
@@ -12,15 +45,11 @@ Elige un solo método. Instala las dependencias una vez en el entorno del asiste
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
-```
-
-**npx · [Agent Skills](https://skills.sh/)**
-
-```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
-### Catálogos de complementos
+<details>
+<summary><strong>Catálogos de complementos · Codex / Claude Code</strong></summary>
 
 **Codex**
 
@@ -36,19 +65,10 @@ claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
 claude plugin install veridex@veridex-community
 ```
 
-## Una revisión en 30 segundos
+</details>
 
-[![Ver con sonido · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
-
-[Ver con sonido · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Leer el estudio ficticio](examples/response-study.md) · [Descargar el ejemplo interactivo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
-
-**¿Respondió el 32 % o el 41 %?** En ambos casos respondieron los mismos 32 estudiantes. El análisis principal incluye a los 100 inscritos y el secundario a los 78 que completaron la evaluación. El resumen debe identificar al grupo.
-
-En una prueba bilateral, *t*(50) = 0,83 implica *p* ≈ 0,41. El artículo indica 0,002. Pide los resultados originales antes de decidir qué cifra corregir.
-
-![Una revisión en 30 segundos](docs/veridex-notes.svg)
-
-## Instalación manual y ejemplos
+<details>
+<summary><strong>Instalación manual y ejemplos</strong></summary>
 
 Usa Python 3.10 o posterior en un entorno accesible para el asistente. Estos comandos suponen una primera instalación. Para Claude Code, cambia el destino a `~/.claude/skills/` en los dos últimos comandos.
 
@@ -60,15 +80,26 @@ mkdir -p "$HOME/.agents/skills"
 cp -R veridex "$HOME/.agents/skills/"
 ```
 
-Abre una nueva sesión en el repositorio clonado y pega esta solicitud. El asistente usa tu sesión activa y necesita acceso a los archivos y a la terminal. Para examinar figuras debe poder ver imágenes.
-
-```text
-Usa $veridex para revisar examples/response-study.md en español. Contrasta ambas tasas con la tabla 1, recalcula el valor p bilateral, cita las líneas relevantes y propón una corrección.
-```
-
 [ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex.zip) · [Compact ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex-compact.zip)
 
-## Prueba local sin modelo
+</details>
+
+## Prueba el ejemplo público
+
+[![Ver con sonido · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
+
+[Ver con sonido · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Leer el estudio ficticio](examples/response-study.md) · [Descargar el ejemplo interactivo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+
+Abre una sesión nueva en el repositorio clonado. Si usaste npx, también puedes guardar [el estudio](examples/response-study.md) en tu espacio de trabajo y adaptar la ruta de la solicitud.
+
+```text
+Usa $veridex para revisar examples/response-study.md en español.
+Comprueba las dos tasas en la tabla 1 y recalcula el valor p bilateral.
+Cita las pruebas y propón una corrección y una pregunta para los autores.
+```
+
+<details>
+<summary><strong>Prueba local sin modelo</strong></summary>
 
 ```bash
 python3 veridex/review_cli.py reason_batch --input examples/response-check.jsonl
@@ -77,15 +108,25 @@ python3 examples/check_criticism.py
 
 El primer comando señala dos discrepancias. El segundo comprueba tres objeciones predefinidas. Los tres veredictos son `insufficient`, incluso cuando el modelo sugiere `contradicted`. El cálculo correcto respalda el artículo y debilita la objeción.
 
-## Antes de compartir un manuscrito
+[Ver resultados sin procesar](examples/checks.json) · [check_criticism.py → JSON](examples/objections.json)
 
-Empieza con el ejemplo ficticio. Para trabajos inéditos o revisiones por encargo, verifica los permisos, las normas editoriales y la política de conservación de datos. El proveedor puede recibir el texto. `--confidential` no cifra los archivos ni impide la transmisión por parte del asistente. Protege el manuscrito, los registros y `review.md`. La decisión final corresponde al revisor.
+</details>
 
-## Cómo funciona la revisión
+<details>
+<summary><strong>Ver los denominadores y las dos colas de la distribución</strong></summary>
 
-![Cómo funciona la revisión](docs/veridex-architecture.svg)
+![Una revisión en 30 segundos](docs/veridex-notes.svg)
 
-[Instrucciones](veridex/SKILL.md) · [Protocolo del asistente](veridex/HOST.md) · [Guía de evidencias](veridex/EVIDENCE.md) · [Comprobaciones científicas](veridex/SCIENCE.md)
+**¿Respondió el 32 % o el 41 %?** En ambos casos respondieron los mismos 32 estudiantes. El análisis principal incluye a los 100 inscritos y el secundario a los 78 que completaron la evaluación. El resumen debe identificar al grupo.
+
+En una prueba bilateral, *t*(50) = 0,83 implica *p* ≈ 0,41. El artículo indica 0,002. Pide los resultados originales antes de decidir qué cifra corregir.
+
+</details>
+
+> [!IMPORTANT]
+> **Antes de compartir un manuscrito**
+>
+> Empieza con el ejemplo ficticio. Para trabajos inéditos o revisiones por encargo, verifica los permisos, las normas editoriales y la política de conservación de datos. El proveedor puede recibir el texto. `--confidential` no cifra los archivos ni impide la transmisión por parte del asistente. Protege el manuscrito, los registros y `review.md`. La decisión final corresponde al revisor.
 
 ## Colabora
 

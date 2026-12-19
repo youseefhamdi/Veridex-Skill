@@ -1,0 +1,29 @@
+{
+    "claims": [],
+    "audits": [
+        {
+            "kind": "cross-section",
+            "line": 4,
+            "section": "results",
+            "quote": "The response rate was 32%.",
+            "header_line": null,
+            "other_header_line": null,
+            "other_line": 2,
+            "other_quote": "The response rate was 41%.",
+            "other_section": "abstract",
+            "verdict": "contradicted",
+            "reason": "Same result template has incompatible values. Verify both scopes.",
+            "paper": "response-study"
+        },
+        {
+            "kind": "test",
+            "quote": "t(50) = 0.83, p = .002",
+            "verdict": "contradicted",
+            "reason": "Allowing statistic rounding, conventional p is in [0.40768987, 0.41329035].",
+            "line": 5,
+            "section": "results",
+            "paper": "response-study"
+        }
+    ],
+    "decision": "Manual verification required"
+}

@@ -2,9 +2,42 @@
 
 [English](README.md) · [العربية](README.ar.md) · [Español](README.es.md) · **Français** · [简体中文](README.zh-CN.md)
 
-# Veridex
+# Relecture d’articles scientifiques par un agent IA
 
-**Retrouvez les sources d’une affirmation et vérifiez le bien-fondé d’une objection.** Veridex aide les assistants IA à relire des manuscrits en PDF, LaTeX et Markdown. Il relie les observations aux passages, tableaux et figures, puis consigne les questions ouvertes dans `review_log.json`.
+Confiez à **Veridex** un PDF, un projet LaTeX ou un brouillon Markdown. Votre assistant remonte du résumé aux données, refait les calculs et cherche ce qui pourrait invalider sa propre critique.
+
+**[Voir la vidéo de 30 secondes](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Lire l’exemple de rapport](examples/sample-review.md)** · **[Installer](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+
+[![Le résumé annonce 41 % et les résultats 32 %. Quel chiffre est faux ?](docs/evidence-trail.svg)](examples/sample-review.md)
+
+**Un relecteur conteste le taux de 32 %.** Dans cette [étude fictive](examples/response-study.md), l’agent retrouve les mêmes 32 répondants dans les deux lignes du tableau 1. Le dénominateur passe de 100 inscrits à 78 participants évalués. Les deux taux sont valides. Il faut préciser la population dans le résumé.
+
+**Une autre question reste ouverte.** L’article indique *t*(50) = 0,83 et *p* = 0,002. Le test bilatéral donne *p* ≈ 0,41. L’agent repère cet écart et demande les résultats d’origine pour déterminer la valeur à corriger.
+
+[Lire l’exemple de rapport](examples/sample-review.md) · [Consulter les résultats bruts](examples/checks.json) · [Table 1](examples/response-study.md#results)
+
+## Comment l’agent choisit la prochaine vérification
+
+Chaque question en suspens oriente la lecture. Un écart entre deux taux conduit à examiner la population dans les méthodes. Pour une figure, l’agent vérifie le panneau, les axes et la légende. Avant de rédiger le rapport, il reprend les sources pour tenter de réfuter chaque critique.
+
+| Étape | Exemple de consigne |
+| --- | --- |
+| **Avant soumission** | Relie la conclusion principale aux cellules du tableau. Vérifie les unités, les effectifs et l’incertitude. |
+| **Réponse au relecteur** | Cherche les éléments qui étayent ou contredisent l’objection. Rédige une réponse avec des citations. |
+| **Après révision** | Compare les deux versions. Quelles demandes ont été traitées et lesquelles nécessitent encore des données ? |
+
+Le rapport figure dans **`review.md`**. Les éléments de preuve et questions en suspens se trouvent dans **`review_log.json`**. Les sessions publiques consignent aussi les étapes dans **`steps.md`**.
+
+<details>
+<summary><strong>Déroulement de la relecture</strong></summary>
+
+![Déroulement de la relecture](docs/veridex-architecture.svg)
+
+[Instructions](veridex/SKILL.md) · [Protocole de l’assistant](veridex/HOST.md) · [Guide des preuves](veridex/EVIDENCE.md) · [Vérifications scientifiques](veridex/SCIENCE.md)
+
+</details>
+
+<a name="install"></a>
 
 ## Installation rapide
 
@@ -12,15 +45,11 @@ Choisissez une seule méthode. Installez les dépendances une fois dans l’envi
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
-```
-
-**npx · [Agent Skills](https://skills.sh/)**
-
-```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
-### Catalogues de plugins
+<details>
+<summary><strong>Catalogues de plugins · Codex / Claude Code</strong></summary>
 
 **Codex**
 
@@ -36,19 +65,10 @@ claude plugin marketplace add https://github.com/youseefhamdi/Veridex-Skill.git
 claude plugin install veridex@veridex-community
 ```
 
-## Une relecture en 30 secondes
+</details>
 
-[![Voir la vidéo avec le son · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
-
-[Voir la vidéo avec le son · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Lire l’étude fictive](examples/response-study.md) · [Télécharger l’exemple interactif](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
-
-**Le taux de réponse est-il de 32 % ou de 41 % ?** Les mêmes 32 étudiants ont répondu. L’analyse principale porte sur les 100 inscrits et l’analyse secondaire sur les 78 qui ont terminé l’évaluation. Le résumé doit préciser la population concernée.
-
-Pour un test bilatéral, *t*(50) = 0,83 donne *p* ≈ 0,41. L’article indique 0,002. Demandez les résultats d’origine avant de choisir la valeur à corriger.
-
-![Une relecture en 30 secondes](docs/veridex-notes.svg)
-
-## Installation manuelle et exemples
+<details>
+<summary><strong>Installation manuelle et exemples</strong></summary>
 
 Utilisez Python 3.10 ou une version ultérieure dans un environnement accessible à l’assistant. Ces commandes supposent une première installation. Pour Claude Code, remplacez la destination des deux dernières commandes par `~/.claude/skills/`.
 
@@ -60,15 +80,26 @@ mkdir -p "$HOME/.agents/skills"
 cp -R veridex "$HOME/.agents/skills/"
 ```
 
-Ouvrez une nouvelle session dans le dépôt cloné et collez la consigne suivante. L’assistant utilise votre session active et doit avoir accès au terminal et aux fichiers. Pour vérifier les figures, il doit pouvoir examiner des images.
-
-```text
-Utilise $veridex pour relire examples/response-study.md en français. Vérifie les deux taux dans le tableau 1, recalcule la valeur p bilatérale, cite les lignes pertinentes et propose une correction.
-```
-
 [ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex.zip) · [Compact ZIP](https://github.com/youseefhamdi/Veridex-Skill/raw/main/veridex-compact.zip)
 
-## Essai local sans modèle
+</details>
+
+## Essayer avec l’étude publique
+
+[![Voir la vidéo avec le son · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
+
+[Voir la vidéo avec le son · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Lire l’étude fictive](examples/response-study.md) · [Télécharger l’exemple interactif](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+
+Ouvrez une nouvelle session dans le dépôt cloné. Avec npx, vous pouvez aussi enregistrer [l’étude](examples/response-study.md) dans votre espace de travail et adapter son chemin dans la consigne.
+
+```text
+Utilise $veridex pour relire examples/response-study.md en français.
+Vérifie les deux taux du tableau 1 et recalcule la valeur p bilatérale.
+Cite les passages pertinents et propose une correction et une question aux auteurs.
+```
+
+<details>
+<summary><strong>Essai local sans modèle</strong></summary>
 
 ```bash
 python3 veridex/review_cli.py reason_batch --input examples/response-check.jsonl
@@ -77,15 +108,25 @@ python3 examples/check_criticism.py
 
 La première commande signale deux écarts dans un extrait. La seconde teste trois objections prédéfinies. Les trois verdicts sont `insufficient`, même lorsque le modèle propose `contradicted`. Ici, le calcul correct confirme le résultat de l’article.
 
-## Avant de partager un manuscrit
+[Consulter les résultats bruts](examples/checks.json) · [check_criticism.py → JSON](examples/objections.json)
 
-Commencez par l’étude fictive. Pour un manuscrit inédit ou confié pour évaluation, vérifiez les autorisations, les règles éditoriales et la durée de conservation des données. Le prestataire peut recevoir le texte. L’option `--confidential` ne chiffre pas les fichiers et ne bloque pas leur transmission par l’assistant. Protégez le manuscrit, les journaux et `review.md`. La décision finale revient à la personne chargée de la relecture.
+</details>
 
-## Déroulement de la relecture
+<details>
+<summary><strong>Voir les dénominateurs et les deux queues de la distribution</strong></summary>
 
-![Déroulement de la relecture](docs/veridex-architecture.svg)
+![Une relecture en 30 secondes](docs/veridex-notes.svg)
 
-[Instructions](veridex/SKILL.md) · [Protocole de l’assistant](veridex/HOST.md) · [Guide des preuves](veridex/EVIDENCE.md) · [Vérifications scientifiques](veridex/SCIENCE.md)
+**Le taux de réponse est-il de 32 % ou de 41 % ?** Les mêmes 32 étudiants ont répondu. L’analyse principale porte sur les 100 inscrits et l’analyse secondaire sur les 78 qui ont terminé l’évaluation. Le résumé doit préciser la population concernée.
+
+Pour un test bilatéral, *t*(50) = 0,83 donne *p* ≈ 0,41. L’article indique 0,002. Demandez les résultats d’origine avant de choisir la valeur à corriger.
+
+</details>
+
+> [!IMPORTANT]
+> **Avant de partager un manuscrit**
+>
+> Commencez par l’étude fictive. Pour un manuscrit inédit ou confié pour évaluation, vérifiez les autorisations, les règles éditoriales et la durée de conservation des données. Le prestataire peut recevoir le texte. L’option `--confidential` ne chiffre pas les fichiers et ne bloque pas leur transmission par l’assistant. Protégez le manuscrit, les journaux et `review.md`. La décision finale revient à la personne chargée de la relecture.
 
 ## Contribuer
 
