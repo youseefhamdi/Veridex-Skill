@@ -862,6 +862,12 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
 
 
+    p = sub.add_parser("benchmark", help="Score alert probabilities on held-out papers")
+    p.add_argument("--input", type=Path, required=True)
+    p.add_argument("--calibration", type=Path)
+    p.add_argument("--threshold", type=float, default=.5)
+    p.add_argument("--backend", choices=("sqlite","duckdb"), default="sqlite")
+
     p = sub.add_parser("reason_batch", help="Audit local evidence, results and claim consistency")
     import astra_review
     astra_review.options(p)
@@ -994,6 +1000,9 @@ def dispatch(parser, args):
     try:
         if args.command == "private":
             private_write(parser, get_output_dir(args))
+        elif args.command == "benchmark":
+            from calibration import benchmark
+            print(json.dumps(benchmark(args.input, args.calibration, args.threshold, args.backend)))
         elif args.command == "reason_batch":
             from astra_review import dispatch
             with args.input.open(encoding="utf-8") as stream:

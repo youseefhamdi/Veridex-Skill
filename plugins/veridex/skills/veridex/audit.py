@@ -551,6 +551,8 @@ def commands(sub):
     reason=sub.add_parser("reason",help="Check recorded criticisms and scan manuscript results")
     import astra_review
     astra_review.options(reason)
+    reason.add_argument("--visuals",action="store_true",help="Extract table grids, captions and drawing regions")
+    reason.add_argument("--ocr",action="store_true",help="Include unverified Tesseract text with visual regions")
     reason.add_argument("--model",type=Path)
     reason.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     host_review.commands(sub)
@@ -691,10 +693,24 @@ def run(log, root, args):
         from astra_review import dispatch
         doc=dict(paper=audit["source"],lines=lines,
                  comments={k:item.text for k,item in points(log) if k.startswith(("W","RQ"))})
+        if args.panel or args.deep or args.embed or args.nli or args.rerank or args.rust_index:
+            doc["comments"].update({c.id:c.text for c in log.claims})
+        if audit.get("confidential"):
+            for file in [args.astra_answers,args.astra_counter,args.astra_referee,*(args.reviews or ())]:
+                if file:
+                    session_policy.check_file(root,file)
         if audit.get("pdf") and not args.astra_plan:
             from numeric_evidence import pdf_layout
             doc["_layout"] = pdf_layout(pdf_bytes(audit), lines)
-        print(json.dumps(dispatch([doc],args),ensure_ascii=False))
+        if (args.visuals or args.ocr) and (not audit.get("pdf") or args.panel or args.astra_plan):
+            raise ValueError("Visual inspection requires a PDF and a separate local reason pass")
+        result = dispatch([doc],args)
+        if args.deep and not doc["comments"]:
+            result["next_step"]="Record central claims or reviewer questions to run clause checks."
+        if args.visuals or args.ocr:
+            from scientific import inspect_pdf
+            result["visuals"] = inspect_pdf(pdf_bytes(audit),args.ocr)
+        print(json.dumps(result,ensure_ascii=False))
         return False
     if cmd == "semantic":
         from semantic import evaluate

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "veridex",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
   "author": {
     "name": "youseefhamdi"

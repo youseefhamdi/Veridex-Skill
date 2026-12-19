@@ -449,6 +449,8 @@ Use `semantic --strategy grounded --limit 10` as a second shortlist. It checks u
 
 ## Verify reasoning and results before the decision
 
+After recording central claims and objections, run `reason --deep`. Check the alternate evidence for unflagged premises. Use `reason --visuals` for table and diagram coordinates. Read [DEEP.md](DEEP.md) for the blinded specialist, counter, recovery and meta workflow and optional local engines. In the compact installation run `python review_cli.py guide DEEP`. Preserve independent judgments, check primary evidence and report incomplete passes.
+
 Run `review_cli.py --dir SESSION reason` locally after recording weaknesses and questions. It scans manuscript lines for statistical and cross-section inconsistencies and checks recorded premises against the source. Keep output private. Inspect every disputed operand, table header, denominator, analysis population, time point, testing direction and adjustment against the PDF. A contradiction between sections does not identify the wrong section. Read competing evidence and assumptions before adopting any finding. Do not convert an unsupported causal inference, missing evidence or a model suggestion into a factual accusation.
 
 Inspect `coverage` for each paper even when `audits` is empty. It counts checks and lists percentage-bearing lines without a verified rate binding. These lines may include confidence levels or thresholds. A checked line can still contain other unverified numbers. Report untested scopes separately and never use the counts as review accuracy.

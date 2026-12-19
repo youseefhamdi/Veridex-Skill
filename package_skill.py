@@ -14,8 +14,8 @@ if __name__ == "__main__" and sys.argv[1:2] == ["guide"]:
     from zipfile import ZipFile
     with ZipFile(bundle) as z:
         for name in sys.argv[2:] or ["SKILL"]:
-            if name not in ("SKILL","HOST","SCIENCE","EVIDENCE"):
-                raise SystemExit("Choose SKILL, HOST, SCIENCE or EVIDENCE")
+            if name not in ("SKILL","HOST","SCIENCE","EVIDENCE","DEEP"):
+                raise SystemExit("Choose SKILL, HOST, SCIENCE, DEEP or EVIDENCE")
             print(z.read(name+".md").decode())
 else:
     from review_entry import main
@@ -31,7 +31,7 @@ Use only the signed-in host and local tools. Confirm provider authorization befo
 
 Set SKILL_DIR to the absolute directory containing this file. **Before reviewing**, read the embedded workflow and host protocol with the following command.
 
-    python "$SKILL_DIR/review_cli.py" guide SKILL HOST
+    python "$SKILL_DIR/review_cli.py" guide SKILL HOST DEEP
 
 Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Follow the assigned-review policy and paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
 """
@@ -47,6 +47,7 @@ def build():
     files = {p.name:p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.suffix in (".py",".md",".json")}
     shared = {name:(SOURCE/name).read_bytes()
               for name in ("LICENSE","THIRD_PARTY_NOTICES.txt","agents/openai.yaml","assets/veridex.svg")}
+    shared.update({f"native/{p.name}":p.read_bytes() for p in (SOURCE/"native").iterdir() if p.suffix in (".cpp",".rs",".R")})
     if shared["LICENSE"] != (ROOT/"LICENSE").read_bytes():
         raise ValueError("Refresh the bundled skill license")
     # Both marketplace clients cache the plugin directory in isolation.

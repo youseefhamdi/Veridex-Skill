@@ -39,6 +39,14 @@ A completed review gives you **`review.md`** to read and **`review_log.json`** t
 
 <a name="install"></a>
 
+## Review a disputed claim
+
+Run `reason --deep` to trace each clause to source passages, then examine
+alternative evidence for claims that received no alert. The [advanced workflow](veridex/DEEP.md)
+covers table coordinates, optional OCR, local encoders, independent review
+packets, recovery and held-out calibration. The published ReviewFact numbers
+describe the earlier workflow. No new review accuracy is implied by this release.
+
 ## Quick install
 
 Choose one installation method. Install the Python dependencies once in the assistant’s environment (Python 3.10+). The local examples below require a repository checkout.
