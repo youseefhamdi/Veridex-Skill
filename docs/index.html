@@ -12,8 +12,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="image" href="nib.png">
-<link rel="stylesheet" href="site.css">
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css?v=2">
+<script src="site.js?v=2" defer></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -27,23 +27,51 @@
 <div class="wrap bar">
 <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">Veridex</a>
 <nav id="navigation" aria-label="Main">
-<a href="#example">Sample review</a><a href="#workflow">How it works</a><a href="#install">Install</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md">Docs <svg class="icon"><use href="#external"/></svg></a>
+<a href="#workflow">Workflow</a><a href="#example">Sample review</a><a href="#accuracy">Accuracy</a><a href="#install">Install</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md">Docs <svg class="icon"><use href="#external"/></svg></a>
 </nav>
 <a class="repo" href="https://github.com/youseefhamdi/Veridex-Skill"><svg class="icon"><use href="#github"/></svg>GitHub <svg class="icon"><use href="#external"/></svg></a>
 <button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
 </div></header>
 <main id="main">
 <section class="hero"><div class="wrap">
-<p class="eyebrow">Open-source scientific review</p>
+<p class="eyebrow">Open-source AI peer review</p>
 <h1>Check the paper.<br><em>Challenge the review.</em></h1>
-<p class="lede">Give your AI agent the skills to trace claims to evidence, recalculate results and test a reviewer’s objections.</p>
+<p class="lede">Veridex helps your AI agent trace claims to figures and tables, rerun calculations and challenge its own criticism.</p>
 <div class="actions"><a class="primary" href="#install">Install Veridex <svg class="icon"><use href="#down"/></svg></a>
 <button id="watch"><span class="play">▶</span>Watch demo <small>0:30</small></button></div>
+<a class="study-link" href="#accuracy">See results from 744 review comments <span>↘</span></a>
 </div></section>
 <div class="partners"><div class="wrap">
 <span class="mono">Works with</span>
 <div class="agents"><span>Codex</span><span>Claude Code</span><span>OpenCode</span><span>Hermes Agent</span><span>Pi</span></div>
 </div></div>
+<section id="workflow"><div class="wrap section">
+<p class="eyebrow">Skill workflow · Guided example</p>
+<h2>How a paper becomes <em>a review.</em></h2>
+<div class="track" role="group" aria-label="Review steps">
+<button aria-pressed="true" data-step="0"><span>01</span>Read the paper</button>
+<button aria-pressed="false" data-step="1"><span>02</span>Trace a claim</button>
+<button aria-pressed="false" data-step="2"><span>03</span>Run the checks</button>
+<button aria-pressed="false" data-step="3"><span>04</span>Test the objection</button>
+<button aria-pressed="false" data-step="4"><span>05</span>Write the review</button>
+</div>
+<div class="walk">
+<div class="walk-copy">
+<div class="mono" id="step-count">Step 01 / 05</div>
+<div aria-live="polite" aria-atomic="true"><h3 id="step-title">Start with the source.</h3><p id="step-body">Your agent opens a PDF, LaTeX project or Markdown draft and records the source text. For a PDF, it also needs image access to check the pages against the extracted text.</p></div>
+<div class="controls"><button id="prev" aria-label="Previous step" disabled>←</button><button id="next">Next step <span>→</span></button></div>
+</div>
+<div class="specimen">
+<div class="sheet-head"><span id="filename">paper.md</span><span>Fictional study</span></div>
+<div class="sheet" data-sheet="0"><span>Abstract · Line 7</span><q>The response rate was <mark>41%</mark>.</q><span>Results · Line 15</span><q>The response rate was <mark>32%</mark>.</q></div>
+<div class="sheet" data-sheet="1" hidden><span>Table 1 · Week four</span><div class="row"><b>Population</b><b>Responders</b></div><div class="row">Enrolled <strong>32 / 100</strong></div><div class="row">Assessed <strong>32 / 78</strong></div><p>Which group did the abstract describe?</p></div>
+<div class="sheet" data-sheet="2" hidden><span>Recalculated · Table 1</span><div class="row">Primary <strong>32 / 100 = 32%</strong></div><div class="row">Secondary <strong>32 / 78 ≈ 41%</strong></div><p>Same numerator. Two different groups.</p></div>
+<div class="sheet" data-sheet="3" hidden><span>Simulated reviewer comment</span><q><s>The 32% result is wrong.</s></q><span>Evidence · Methods</span><p>The primary analysis included everyone enrolled. Table 1 supports the 32% result.</p></div>
+<div class="sheet" data-sheet="4" hidden><span>Suggested revision</span><q>At week four, 32 of 100 enrolled students responded (32%), or 41% of the 78 assessed.</q><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the sample report ↗</a></div>
+</div>
+</div>
+<div class="sources"><a href="#example">Explore the evidence ↓</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md#workflow">Full review protocol ↗</a></div>
+</div></section>
 <section class="wrap section" id="example">
 <p class="eyebrow">Interactive sample · Fictional study</p>
 <h2>Follow the <em>evidence.</em></h2>
@@ -79,15 +107,36 @@
 </article>
 <div class="sources"><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/response-study.md">Read the paper ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the sample review ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/tree/main/examples">Inspect the raw checks ↗</a></div>
 </section>
-<section id="workflow"><div class="wrap section split"><div>
-<p class="eyebrow">How it works</p><h2>From a claim<br>to a <em>review.</em></h2>
-<p>Use a PDF, LaTeX project or Markdown draft with your existing AI assistant.</p></div>
-<div class="steps">
-<details open><summary>Trace the claim</summary><p>The agent follows a statement in the abstract to the relevant methods, figure panels and table cells. Each unanswered question guides the next check.</p></details>
-<details><summary>Check the calculation</summary><p>Local Python tools check arithmetic, units and reported statistics. For figures, the agent needs image access to inspect axes, legends and panels.</p></details>
-<details><summary>Challenge the objection</summary><p>Before keeping a criticism, the agent looks for counterevidence in the manuscript. You can also ask it to compare revisions or draft a cited reply to a reviewer.</p></details>
-<details><summary>Inspect the report</summary><p>Read the final review in <code>review.md</code> and trace its claims, open questions and evidence in <code>review_log.json</code>. You make the final judgment.</p></details>
-</div></div></section>
+<section id="accuracy"><div class="wrap section">
+<p class="eyebrow">ReviewFact · 19 Dec 2026</p>
+<h2>How accurate are <em>the alerts?</em></h2>
+<p class="scope">We tested whether Veridex could flag factual errors in <strong>744 reviewer comments across 155 papers</strong>. This measures comment screening with GPT-6.3 Astra Medium. It does not measure the quality of a full manuscript review.</p>
+<script type="application/json" id="counts">{"paired_before": {"all": [744, 372, 78, 26, 272], "nlp": [616, 308, 61, 18, 219], "science": [128, 64, 17, 8, 53]}, "paired_after": {"all": [744, 372, 92, 26, 177], "nlp": [616, 308, 76, 15, 138], "science": [128, 64, 16, 11, 39]}, "referee": {"all": [744, 372, 95, 29, 276], "nlp": [616, 308, 76, 19, 221], "science": [128, 64, 19, 10, 55]}}</script>
+<div class="filters">
+<div><label for="run">Review workflow</label><select id="run"><option value="paired_before">Previous workflow</option><option value="paired_after" selected>Updated search + fresh review</option><option value="referee">Third-pass adjudication</option></select></div>
+<div><label for="field">Research field</label><select id="field"><option value="all">All fields</option><option value="nlp">Natural language processing</option><option value="science">Natural sciences</option></select></div>
+</div>
+<p id="strategy"></p>
+<div id="results" aria-live="polite" aria-atomic="true">
+<div class="metrics">
+<div><span>Screening accuracy</span><strong id="acc">58.9%</strong><small id="acc-n">438 of 744 decisions correct</small></div>
+<div><span>Precision</span><strong id="precision">78.0%</strong><small id="precision-n">92 of 118 alerts matched errors</small></div>
+<div><span>Recall</span><strong id="recall">24.7%</strong><small id="recall-n">92 of 372 errors flagged</small></div>
+</div>
+<div class="distribution">
+<div><div class="bar-label"><b id="hits">92 errors caught</b><span id="misses">280 missed</span></div><div class="meter"><i id="caught"></i></div></div>
+<div><div class="bar-label"><b id="false">26 false alerts</b><span id="true">346 correct comments unflagged</span></div><div class="meter"><i id="incorrect"></i></div></div>
+</div>
+<p id="takeaway"></p>
+</div>
+<p class="caveat">The sample contains equal numbers of erroneous and correct comments. Precision can be lower when errors are rarer. An unflagged comment still needs human review.</p>
+<details class="method"><summary>How we scored the benchmark</summary>
+<p>We selected all 372 labeled errors from 8,985 comments and matched 372 correct controls by field. Each group contained 308 NLP and 64 natural science comments. The assistant saw the paper and review text without the reference labels.</p>
+<p>An advisory challenge counted as an alert. Every other outcome, including abstention, counted as no alert. Accuracy counts errors flagged plus correct comments left unflagged, divided by all comments in the selected group. A matching label does not prove the agent identified the precise faulty sentence.</p>
+<p>The updated pass used different retrieval, instructions and fresh model responses. Across both fields it caught 29 previously missed errors and lost 15 earlier hits. The 95% bootstrap interval for the recall change was +0.28 to +7.32 percentage points across 5,000 paper-level resamples. The precision change interval included zero. The third pass could only recover errors flagged by at least one earlier pass.</p>
+</details>
+<div class="sources"><a href="reviewfact.json">View aggregate data ↗</a><a href="https://huggingface.co/datasets/songdj/ReviewFact/tree/ec4cc132f4b46e058a0c90a1f6f2e55c6a266f0c">ReviewFact dataset ↗</a></div>
+</div></section>
 <section id="install" class="wrap section split"><div>
 <p class="eyebrow">Get started</p><h2>Install <em>Veridex.</em></h2>
 <p>Use Python 3.10+ in an environment your agent can access. The skills installer also needs Node.js and npx.</p>

@@ -1,0 +1,163 @@
+{
+  "study": "Veridex evaluation of advisory alerts on ReviewFact",
+  "date": "2026-12-19",
+  "model": "GPT-6.3 Astra Medium",
+  "papers": 155,
+  "source": "https://huggingface.co/datasets/songdj/ReviewFact/tree/ec4cc132f4b46e058a0c90a1f6f2e55c6a266f0c",
+  "sample": "372 errors and 372 correct controls matched by field. 308 NLP and 64 natural sciences per class.",
+  "scoring": "A contradicted suggestion counts as an alert. All other outputs, including abstentions, count as no alert. Rates apply to the balanced sample only.",
+  "runs": {
+    "paired_before": {
+      "all": {
+        "total": 744,
+        "positive": 372,
+        "tp": 78,
+        "fp": 26,
+        "fn": 294,
+        "precision": 0.75,
+        "recall": 0.20968,
+        "fpr": 0.06989,
+        "abstained": 272,
+        "automatically_contradicted": 0
+      },
+      "nlp": {
+        "total": 616,
+        "positive": 308,
+        "tp": 61,
+        "fp": 18,
+        "fn": 247,
+        "precision": 0.77215,
+        "recall": 0.19805,
+        "fpr": 0.05844,
+        "abstained": 219,
+        "automatically_contradicted": 0
+      },
+      "science": {
+        "total": 128,
+        "positive": 64,
+        "tp": 17,
+        "fp": 8,
+        "fn": 47,
+        "precision": 0.68,
+        "recall": 0.26562,
+        "fpr": 0.125,
+        "abstained": 53,
+        "automatically_contradicted": 0
+      }
+    },
+    "paired_after": {
+      "all": {
+        "total": 744,
+        "positive": 372,
+        "tp": 92,
+        "fp": 26,
+        "fn": 280,
+        "precision": 0.77966,
+        "recall": 0.24731,
+        "fpr": 0.06989,
+        "abstained": 177,
+        "automatically_contradicted": 0
+      },
+      "nlp": {
+        "total": 616,
+        "positive": 308,
+        "tp": 76,
+        "fp": 15,
+        "fn": 232,
+        "precision": 0.83516,
+        "recall": 0.24675,
+        "fpr": 0.0487,
+        "abstained": 138,
+        "automatically_contradicted": 0
+      },
+      "science": {
+        "total": 128,
+        "positive": 64,
+        "tp": 16,
+        "fp": 11,
+        "fn": 48,
+        "precision": 0.59259,
+        "recall": 0.25,
+        "fpr": 0.17188,
+        "abstained": 39,
+        "automatically_contradicted": 0
+      }
+    },
+    "referee": {
+      "all": {
+        "total": 744,
+        "positive": 372,
+        "tp": 95,
+        "fp": 29,
+        "fn": 277,
+        "precision": 0.76613,
+        "recall": 0.25538,
+        "fpr": 0.07796,
+        "abstained": 276,
+        "automatically_contradicted": 0
+      },
+      "nlp": {
+        "total": 616,
+        "positive": 308,
+        "tp": 76,
+        "fp": 19,
+        "fn": 232,
+        "precision": 0.8,
+        "recall": 0.24675,
+        "fpr": 0.06169,
+        "abstained": 221,
+        "automatically_contradicted": 0
+      },
+      "science": {
+        "total": 128,
+        "positive": 64,
+        "tp": 19,
+        "fp": 10,
+        "fn": 45,
+        "precision": 0.65517,
+        "recall": 0.29688,
+        "fpr": 0.15625,
+        "abstained": 55,
+        "automatically_contradicted": 0
+      }
+    }
+  },
+  "bootstrap_changes": {
+    "after": {
+      "gained": 29,
+      "lost": 15,
+      "intervals": {
+        "precision_pp": [
+          -3.61,
+          10.17
+        ],
+        "recall_pp": [
+          0.28,
+          7.32
+        ],
+        "fp": [
+          -8,
+          8
+        ]
+      }
+    },
+    "referee": {
+      "gained": 24,
+      "lost": 7,
+      "intervals": {
+        "precision_pp": [
+          -3.64,
+          6.88
+        ],
+        "recall_pp": [
+          1.66,
+          7.58
+        ],
+        "fp": [
+          -3,
+          9
+        ]
+      }
+    }
+  }
+}

@@ -105,3 +105,68 @@ for(const button of document.querySelectorAll('[data-copy]')) {
     timer=setTimeout(()=>{label.textContent=initial;},2400);
   };
 }
+
+// This guided case uses the public sample manuscript, with no live inference.
+const stages = [
+  ['paper.md',get('#step-title').textContent,get('#step-body').textContent],
+  ['review_log.json','Follow the discrepancy.','The agent records the mismatch as an open question. It follows the claim from the abstract to Table 1 and checks the study population in Methods.'],
+  ['Local arithmetic','Recalculate both rates.','The agent checks each numerator against its denominator. Both rates hold up. The abstract leaves out which population it describes.'],
+  ['Evidence check','Try to disprove the criticism.','Before keeping a review point, the agent searches for counterevidence. The study’s primary analysis supports 32%, so the objection should be withdrawn.'],
+  ['review.md','Write a specific revision.','After checking the evidence and auditing the draft, the agent proposes wording that preserves both estimates. Review the report and its evidence log before deciding what to change.']
+];
+const stepButtons = [...document.querySelectorAll('[data-step]')];
+let activeStep=0;
+function goToStep(index) {
+  activeStep=index;
+  const [file,title,description]=stages[index];
+  stepButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+  document.querySelectorAll('[data-sheet]').forEach((sheet,i)=>sheet.hidden=i!==index);
+  get('#filename').textContent=file;
+  get('#step-title').textContent=title;
+  get('#step-body').textContent=description;
+  get('#step-count').textContent='Step 0'+(index+1)+' / 05';
+  get('#prev').disabled=index===0;
+  get('#next').textContent=index===4?'Replay ↺':'Next step →';
+}
+stepButtons.forEach((button,index)=>button.onclick=()=>goToStep(index));
+get('#prev').onclick=()=>goToStep(Math.max(0,activeStep-1));
+get('#next').onclick=()=>goToStep((activeStep+1)%stages.length);
+
+// Inline counts keep the chart usable from a local copy as well as GitHub Pages.
+const counts=JSON.parse(get('#counts').textContent);
+const percent=(n,d)=>(100*n/d).toFixed(1)+'%';
+function showScores(){
+  const run=get('#run').value;
+  const field=get('#field').value;
+  const [total,positive,tp,fp,abstentions]=counts[run][field];
+  const controls=total-positive,tn=controls-fp;
+  const baseline=counts.paired_before[field];
+  const strategy={
+    paired_before:'The earlier search returned two keyword matches per target, with at most four lines of context.',
+    paired_after:'The updated search checks individual clauses and retrieves four matches across them. A fresh review looks for mistaken assumptions and alternative readings.',
+    referee:'A third review rechecks objections proposed by either earlier pass. Errors missed by both passes stay out of reach.'
+  };
+  const set=(id,value)=>{get('#'+id).textContent=value};
+  set('strategy',strategy[run]);
+  set('acc',percent(tp+tn,total));
+  set('acc-n',(tp+tn)+' of '+total+' decisions correct');
+  set('precision',percent(tp,tp+fp));
+  set('precision-n',tp+' of '+(tp+fp)+' alerts matched errors');
+  set('recall',percent(tp,positive));
+  set('recall-n',tp+' of '+positive+' errors flagged');
+  set('hits',tp+' errors caught');
+  set('misses',(positive-tp)+' missed');
+  set('false',fp+' false alerts');
+  set('true',tn+' correct comments unflagged');
+  get('#caught').style.width=percent(tp,positive);
+  get('#incorrect').style.width=percent(fp,controls);
+  const difference=(n,kind)=>n===0?'the same number of '+kind:
+    Math.abs(n)+(n>0?' more ':' fewer ')+(Math.abs(n)===1?kind.slice(0,-1):kind);
+  const change=run==='paired_before'?'This run is the comparison baseline.':
+    'Compared with the previous workflow, this run caught '+difference(tp-baseline[2],'errors')+
+    ' and raised '+difference(fp-baseline[3],'false alerts')+'.';
+  set('takeaway',change+' The agent abstained on '+abstentions+' comments. These count as no alert.');
+}
+get('#run').onchange=showScores;
+get('#field').onchange=showScores;
+showScores();
