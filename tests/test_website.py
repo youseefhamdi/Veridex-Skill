@@ -24,3 +24,15 @@ def test_reviewfact_chart():
             a + b for a, b in zip(chart[run]["nlp"], chart[run]["science"])
         ]
     assert chart["paired_after"]["all"] == [744, 372, 92, 26, 177]
+
+
+def test_operation_recording():
+    log = json.loads((DOCS / "operations.json").read_text())
+    html = (DOCS / "index.html").read_text()
+    assert json.loads(re.search(r'id="operations">(.*?)</script>', html)[1]) == log
+    assert [op["operation"] for op in log] == ["init", "screen", "reason", "objection", "audit"]
+    assert all(op["elapsed_ms"] >= 0 for op in log)
+    assert len(log[1]["output"]["candidates"]) == 8
+    assert {row["kind"] for row in log[2]["output"]["audits"]} == {"test", "cross-section"}
+    assert log[3]["output"] == json.loads((DOCS.parent / "examples/objections.json").read_text())
+    assert "before export" in log[4]["output"]

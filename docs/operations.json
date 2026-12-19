@@ -1,0 +1,264 @@
+[
+  {
+    "operation": "init",
+    "command": "python3 veridex/review_cli.py --dir session init examples/response-study.md --contracts",
+    "elapsed_ms": 1255,
+    "output": "26 source lines, 0 indexed pages\nOutput directory → session\nPaper saved → session/paper.md (1285 chars)\nReviewLog initialized → session/review_log.json\nConference: ICLR 2026  (score scale: [0, 2, 4, 6, 8, 10])\n\nRead session/paper.md with your Read tool to begin reviewing."
+  },
+  {
+    "operation": "screen",
+    "command": "python3 veridex/review_cli.py --dir session screen",
+    "elapsed_ms": 2133,
+    "output": {
+      "candidates": [
+        {
+          "id": "3f0d1cfd5607a10a910c6e03",
+          "role": "relation",
+          "reference": null,
+          "line": 3,
+          "start": 0,
+          "end": 49,
+          "excerpt": "*Fictional manuscript for a public demonstration.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "a621ecb59dd14aace011385b",
+          "role": "relation",
+          "reference": null,
+          "line": 7,
+          "start": 27,
+          "end": 117,
+          "excerpt": "Participants who received the reminders reported higher confidence than those who did not.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "a13d7ef979f08b5883a7e1bc",
+          "role": "signal",
+          "reference": null,
+          "line": 11,
+          "start": 75,
+          "end": 157,
+          "excerpt": "We defined response as an increase of at least two points on the confidence scale.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "c18492df4a8dbcdfd10b9069",
+          "role": "signal",
+          "reference": null,
+          "line": 15,
+          "start": 57,
+          "end": 195,
+          "excerpt": "The two-sided comparison of mean confidence between groups used a conventional independent-samples t test on a subset of complete records.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "de58af51190c215fcc44302c",
+          "role": "measurement",
+          "reference": null,
+          "line": 21,
+          "start": 0,
+          "end": 52,
+          "excerpt": "| All enrolled students (primary) | 32 | 100 | 32% |",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "2d41c3129814aaaea79a1501",
+          "role": "measurement",
+          "reference": null,
+          "line": 22,
+          "start": 0,
+          "end": 66,
+          "excerpt": "| Students with complete assessments (secondary) | 32 | 78 | 41% |",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "51500f73606e405f48211cc6",
+          "role": "signal",
+          "reference": null,
+          "line": 26,
+          "start": 0,
+          "end": 54,
+          "excerpt": "We report the primary estimate in the Results section.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "36f25ef4640835916e01a1f6",
+          "role": "generalization",
+          "reference": null,
+          "line": 26,
+          "start": 55,
+          "end": 160,
+          "excerpt": "Group means, standard deviations and the original output from the t test are unavailable in this excerpt.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        }
+      ],
+      "secondary": [
+        {
+          "id": "b0b2a1a6007f836518c159c5",
+          "role": "measurement",
+          "reference": null,
+          "line": 7,
+          "start": 0,
+          "end": 26,
+          "excerpt": "The response rate was 41%.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "d45c44ffbfa51e41cf0e0869",
+          "role": "measurement",
+          "reference": null,
+          "line": 15,
+          "start": 0,
+          "end": 26,
+          "excerpt": "The response rate was 32%.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "303ba449fefe20bd06ccf746",
+          "role": "measurement",
+          "reference": null,
+          "line": 15,
+          "start": 27,
+          "end": 56,
+          "excerpt": "Table 1 gives both estimates.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        },
+        {
+          "id": "322cb0e69011172b12c3fb3a",
+          "role": "measurement",
+          "reference": null,
+          "line": 17,
+          "start": 0,
+          "end": 10,
+          "excerpt": "**Table 1.",
+          "anchored_claims": [],
+          "same_line_only": [],
+          "exclusion": null,
+          "possible_links": []
+        }
+      ],
+      "priority": [
+        "3f0d1cfd5607a10a910c6e03",
+        "a621ecb59dd14aace011385b"
+      ],
+      "normal_pairs": [],
+      "latex": [],
+      "unanchored_lines": [
+        3,
+        7,
+        11,
+        15,
+        17,
+        21,
+        22,
+        26
+      ]
+    }
+  },
+  {
+    "operation": "reason",
+    "command": "python3 veridex/review_cli.py --dir session reason",
+    "elapsed_ms": 2100,
+    "output": {
+      "claims": [],
+      "audits": [
+        {
+          "kind": "test",
+          "quote": "t(50) = 0.83, p = .002",
+          "verdict": "contradicted",
+          "reason": "Allowing statistic rounding, conventional p is in [0.40768987, 0.41329035].",
+          "line": 15,
+          "section": "results",
+          "paper": "27f238bf1df9f6fa524c6b83c3d40090a23e397e766df2f1dc44da9a45c80d42"
+        },
+        {
+          "kind": "cross-section",
+          "line": 15,
+          "section": "results",
+          "quote": "The response rate was 32%.",
+          "header_line": null,
+          "other_header_line": null,
+          "other_line": 7,
+          "other_quote": "The response rate was 41%.",
+          "other_section": "abstract",
+          "verdict": "contradicted",
+          "reason": "Same result template has incompatible values. Verify both scopes.",
+          "paper": "27f238bf1df9f6fa524c6b83c3d40090a23e397e766df2f1dc44da9a45c80d42"
+        }
+      ],
+      "decision": "Manual verification required"
+    }
+  },
+  {
+    "operation": "objection",
+    "command": "python3 examples/check_criticism.py",
+    "elapsed_ms": 464,
+    "output": [
+      {
+        "lines": [],
+        "reason": "The abstract says 41%.",
+        "gate": "missing source",
+        "suggestion": "insufficient",
+        "verdict": "insufficient"
+      },
+      {
+        "lines": [
+          21,
+          22
+        ],
+        "reason": "32/100*100=41",
+        "gate": "calculation failed or ungrounded",
+        "suggestion": "insufficient",
+        "verdict": "insufficient"
+      },
+      {
+        "lines": [
+          21
+        ],
+        "reason": "32/100*100=32",
+        "gate": "advisory",
+        "suggestion": "contradicted",
+        "verdict": "insufficient"
+      }
+    ]
+  },
+  {
+    "operation": "audit",
+    "command": "python3 veridex/review_cli.py --dir session audit",
+    "elapsed_ms": 1874,
+    "output": "26 lines, 0 PDF pages\nRecord the central manuscript claims\nUnread lines: 1, 3, 5, 7, 9, 11, 13, 15, 17, 19-22, 24, 26\nComplete host_review including the synthesis check before export\nRecord and investigate the central claim\nSummary, strengths and weaknesses required\nRecord a fresh decision after all revisions\nSet a score or explicitly abstain\nRecord the investigation with step"
+  }
+]

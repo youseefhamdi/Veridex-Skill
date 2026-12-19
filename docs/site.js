@@ -106,31 +106,89 @@ for(const button of document.querySelectorAll('[data-copy]')) {
   };
 }
 
-// This guided case uses the public sample manuscript, with no live inference.
+// Local CLI capture. Playback advances at reading speed, independently of the measured durations.
+const operations = JSON.parse(get('#operations').textContent);
 const stages = [
-  ['paper.md',get('#step-title').textContent,get('#step-body').textContent],
-  ['review_log.json','Follow the discrepancy.','The agent records the mismatch as an open question. It follows the claim from the abstract to Table 1 and checks the study population in Methods.'],
-  ['Local arithmetic','Recalculate both rates.','The agent checks each numerator against its denominator. Both rates hold up. The abstract leaves out which population it describes.'],
-  ['Evidence check','Try to disprove the criticism.','Before keeping a review point, the agent searches for counterevidence. The study’s primary analysis supports 32%, so the objection should be withdrawn.'],
-  ['review.md','Write a specific revision.','After checking the evidence and auditing the draft, the agent proposes wording that preserves both estimates. Review the report and its evidence log before deciding what to change.']
+  ['Initialize','Indexed','Open the manuscript.','Veridex turns the draft into numbered text so later claims can point back to the exact source.',o=>[['Input','response-study.md'],['Source',o.split(',')[0]],['Created','paper.md · review_log.json']]],
+  ['Screen','8 candidates','Find passages to check.','Screening identifies statements and table rows worth reading. These are leads, not confirmed errors.',o=>o.candidates.filter(c=>[21,22].includes(c.line)).map(c=>['Line '+c.line,c.excerpt.split('|').filter(Boolean).map(v=>v.trim()).join(' · ')])],
+  ['Recalculate','2 alerts','Check both results.','One alert needs context. The other needs the original statistical output. Neither should trigger an automatic correction.',o=>[['Lines 7 & 15','41% vs. 32% · Check the denominators.'],['Line 15',o.audits.find(a=>a.kind==='test').quote],['Expected p','0.4077–0.4133 after rounding']]],
+  ['Test objections','Advisory','Challenge the criticism.','Three proposals dispute the 32% rate. Even the correct arithmetic supports the paper, leaving insufficient evidence for the objection.',o=>o.map((r,i)=>['Proposal '+(i+1),r.reason+' → '+r.verdict])],
+  ['Audit','Review needed','Hand off to a reviewer.','The command finished, but the review is incomplete. The agent still needs to verify the central claim, inspect all sources and complete the host review before export.',()=>[['Coverage','Unread passages remain'],['Host review','Pending'],['Report','Not exported']]]
 ];
-const stepButtons = [...document.querySelectorAll('[data-step]')];
-let activeStep=0;
-function goToStep(index) {
-  activeStep=index;
-  const [file,title,description]=stages[index];
-  stepButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-  document.querySelectorAll('[data-sheet]').forEach((sheet,i)=>sheet.hidden=i!==index);
-  get('#filename').textContent=file;
-  get('#step-title').textContent=title;
-  get('#step-body').textContent=description;
-  get('#step-count').textContent='Step 0'+(index+1)+' / 05';
-  get('#prev').disabled=index===0;
-  get('#next').textContent=index===4?'Replay ↺':'Next step →';
+const eventList=get('#events');
+const rows=operations.map(({elapsed_ms},i)=>{
+  const button=document.createElement('button');
+  button.dataset.step=i;
+  button.innerHTML='<span class="node">0'+(i+1)+'</span><span>'+stages[i][0]+'</span><small>'+elapsed_ms+' ms</small>';
+  button.onclick=()=>seek(i);
+  eventList.append(button);
+  return button;
+});
+let current=0, timer=null;
+const play=get('#play');
+function stop(){
+  clearTimeout(timer);
+  timer=null;
+  play.textContent=current===rows.length-1?'↺ Replay':'▶ Play';
+  get('.console').classList.remove('playing');
 }
-stepButtons.forEach((button,index)=>button.onclick=()=>goToStep(index));
-get('#prev').onclick=()=>goToStep(Math.max(0,activeStep-1));
-get('#next').onclick=()=>goToStep((activeStep+1)%stages.length);
+function renderStep(i) {
+  current=i;
+  const {command,output,elapsed_ms}=operations[i];
+  const [,status,title,summary,makeFacts]=stages[i];
+  rows.forEach((button,j)=>{
+    button.setAttribute('aria-pressed',String(j===i));
+    button.classList.toggle('past',j<i);
+    button.firstChild.textContent=j<i?'✓':'0'+(j+1);
+  });
+  get('#position').textContent=(i+1)+' / '+rows.length;
+  get('#op-id').textContent='OP · 0'+(i+1)+'  /  '+elapsed_ms+' ms';
+  get('#status').textContent=status;
+  get('#op-title').textContent=title;
+  get('#op-summary').textContent=summary;
+  get('#op-cmd').textContent=command;
+  get('#raw').textContent=typeof output==='string'?output:JSON.stringify(output,null,2);
+  get('#raw').scrollTop=0;
+  get('#facts').replaceChildren(...makeFacts(output).map(pair=>{
+    const row=document.createElement('div');
+    for(const text of pair){
+      const span=document.createElement('span');
+      span.textContent=text;
+      row.append(span);
+    }
+    return row;
+  }));
+  get('.playline div').style.width=((i+1)/rows.length*100)+'%';
+  get('#prev').disabled=i===0;
+  get('#next').disabled=i===rows.length-1;
+  get('#time').textContent='Recorded CLI time · '+(operations.reduce((n,row)=>n+row.elapsed_ms,0)/1000).toFixed(2)+' s total';
+}
+function seek(i){renderStep(i);stop();}
+function schedule(){
+  if(current===rows.length-1){stop();return;}
+  play.textContent='Ⅱ Pause';
+  get('.console').classList.add('playing');
+  timer=setTimeout(()=>{renderStep(current+1);schedule()},5000/Number(get('#speed').value));
+}
+play.onclick=()=>{
+  if(timer!==null){stop();return;}
+  if(current===rows.length-1)renderStep(0);
+  schedule();
+};
+get('#speed').onchange=()=>{if(timer!==null){clearTimeout(timer);schedule();}};
+get('#prev').onclick=()=>seek(current-1);
+get('#next').onclick=()=>seek(current+1);
+function setView(raw){
+  stop();
+  get('#raw').hidden=!raw;
+  get('#facts').hidden=raw;
+  get('#summary-view').setAttribute('aria-pressed',String(!raw));
+  get('#raw-view').setAttribute('aria-pressed',String(raw));
+}
+get('#summary-view').onclick=()=>setView(false);
+get('#raw-view').onclick=()=>setView(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+seek(0);
 
 // Inline counts keep the chart usable from a local copy as well as GitHub Pages.
 const counts=JSON.parse(get('#counts').textContent);
@@ -141,6 +199,16 @@ function showScores(){
   const [total,positive,tp,fp,abstentions]=counts[run][field];
   const controls=total-positive,tn=controls-fp;
   const baseline=counts.paired_before[field];
+  get('#comparisons').replaceChildren(...Object.entries(counts).map(([key,group],index)=>{
+    const [size,errors,hits,wrong]=group[field];
+    const accuracy=percent(size-errors-wrong+hits,size);
+    const row=document.createElement('button');
+    row.setAttribute('aria-pressed',String(key===run));
+    row.innerHTML='<span>'+['Previous workflow','Updated search','Third pass'][index]+'</span><span class="compare-bar"><i style="width:'+accuracy+'"></i></span><b>'+accuracy+'</b><small>'+hits+' caught · '+wrong+' false alerts</small>';
+    row.setAttribute('aria-label',row.firstChild.textContent+', '+accuracy+' accuracy, '+row.lastChild.textContent);
+    row.onclick=()=>{get('#run').value=key;showScores();get('#comparisons').children[index].focus({preventScroll:true});};
+    return row;
+  }));
   const strategy={
     paired_before:'The earlier search returned two keyword matches per target, with at most four lines of context.',
     paired_after:'The updated search checks individual clauses and retrieves four matches across them. A fresh review looks for mistaken assumptions and alternative readings.',
