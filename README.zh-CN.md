@@ -45,8 +45,50 @@
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+以下命令需要 Node.js 和 npx。`-g` 表示为当前用户的所有项目安装此技能。请开启新会话并要求智能体加载 `veridex` 技能。
+
+**为四个智能体一起安装 · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+```
+
+<details>
+<summary><strong>仅为一个智能体安装</strong></summary>
+
+**OpenCode**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+```
+
+**Hermes Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+```
+
+**Pi Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+```
+
+**Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+```
+
+**交互式选择其他智能体**
+
+```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
+
+</details>
 
 <details>
 <summary><strong>插件市场 · Codex / Claude Code</strong></summary>
@@ -93,7 +135,7 @@ cp -R veridex "$HOME/.agents/skills/"
 在克隆的仓库中开启新会话。如果通过 npx 安装，也可以将[示例论文](examples/response-study.md)保存到工作区，并在提示词中修改文件路径。
 
 ```text
-请使用 $veridex 用中文审阅 examples/response-study.md。
+请使用 veridex 技能用中文审阅 examples/response-study.md。
 对照表 1 核实两个响应率，重新计算双侧检验的 p 值。
 引用原文，提出一项修改建议和一个需要作者回答的问题。
 ```

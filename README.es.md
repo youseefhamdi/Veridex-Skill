@@ -45,8 +45,50 @@ Elige un solo método. Instala las dependencias una vez en el entorno del asiste
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+Estos comandos requieren Node.js y npx. La opción `-g` instala la habilidad para tu cuenta en todos los proyectos. Abre una sesión nueva y pide al agente que cargue la habilidad `veridex`.
+
+**Instalar para los cuatro agentes · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+```
+
+<details>
+<summary><strong>Instalar para un solo agente</strong></summary>
+
+**OpenCode**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+```
+
+**Hermes Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+```
+
+**Pi Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+```
+
+**Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+```
+
+**Elegir otro agente de forma interactiva**
+
+```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
+
+</details>
 
 <details>
 <summary><strong>Catálogos de complementos · Codex / Claude Code</strong></summary>
@@ -93,7 +135,7 @@ cp -R veridex "$HOME/.agents/skills/"
 Abre una sesión nueva en el repositorio clonado. Si usaste npx, también puedes guardar [el estudio](examples/response-study.md) en tu espacio de trabajo y adaptar la ruta de la solicitud.
 
 ```text
-Usa $veridex para revisar examples/response-study.md en español.
+Usa la habilidad veridex para revisar examples/response-study.md en español.
 Comprueba las dos tasas en la tabla 1 y recalcula el valor p bilateral.
 Cita las pruebas y propón una corrección y una pregunta para los autores.
 ```

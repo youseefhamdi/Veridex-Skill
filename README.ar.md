@@ -45,8 +45,50 @@
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+تتطلّب هذه الأوامر Node.js وnpx. يثبّت الخيار `-g` المهارة لحسابك في جميع المشاريع. افتح جلسة جديدة واطلب من الوكيل تحميل مهارة `veridex`.
+
+**تثبيت المهارة للوكلاء الأربعة · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+```
+
+<details>
+<summary><strong>تثبيت المهارة لوكيل واحد</strong></summary>
+
+**OpenCode**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+```
+
+**Hermes Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+```
+
+**Pi Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+```
+
+**Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+```
+
+**اختيار وكيل آخر تفاعليًا**
+
+```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
+
+</details>
 
 <details>
 <summary><strong>متاجر الإضافات · Codex / Claude Code</strong></summary>
@@ -93,7 +135,7 @@ cp -R veridex "$HOME/.agents/skills/"
 افتح جلسة جديدة في المستودع بعد استنساخه. إن ثبّتّ المهارة عبر npx، يمكنك حفظ [الدراسة](examples/response-study.md) في مساحة العمل وتعديل المسار في الطلب.
 
 ```text
-استخدم $veridex لمراجعة examples/response-study.md بالعربية.
+استخدم مهارة veridex لمراجعة examples/response-study.md بالعربية.
 راجع النسبتين في الجدول الأول وأعد حساب القيمة الاحتمالية للاختبار ثنائي الطرف.
 اقتبس الدليل واقترح تعديلًا وسؤالًا للمؤلفين.
 ```

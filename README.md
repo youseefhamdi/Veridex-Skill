@@ -45,8 +45,50 @@ Choose one installation method. Install the Python dependencies once in the assi
 
 ```bash
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+```
+
+These commands use Node.js and npx. The `-g` flag installs the skill for your user account across projects. Start a fresh session, then ask the agent to load the `veridex` skill.
+
+**Install for all four agents · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+```
+
+<details>
+<summary><strong>Install for one agent</strong></summary>
+
+**OpenCode**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+```
+
+**Hermes Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+```
+
+**Pi Agent**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+```
+
+**Claude Code**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+```
+
+**Choose a different agent interactively**
+
+```bash
 npx skills add youseefhamdi/Veridex-Skill --skill veridex
 ```
+
+</details>
 
 <details>
 <summary><strong>Plugin marketplaces · Codex / Claude Code</strong></summary>
@@ -93,7 +135,7 @@ cp -R veridex "$HOME/.agents/skills/"
 Open a fresh session in the cloned repository. If you installed with npx, you can also save the [sample paper](examples/response-study.md) in your workspace and adjust the path in this prompt.
 
 ```text
-Use $veridex to review examples/response-study.md.
+Use the veridex skill to review examples/response-study.md.
 Check both rates against Table 1 and recompute the two-sided p-value.
 Quote the evidence. Suggest one edit and one question for the authors.
 ```
