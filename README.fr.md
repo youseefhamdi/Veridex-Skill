@@ -165,11 +165,6 @@ Pour un test bilatéral, *t*(50) = 0,83 donne *p* ≈ 0,41. L’article indique 
 
 </details>
 
-> [!IMPORTANT]
-> **Avant de partager un manuscrit**
->
-> Commencez par l’étude fictive. Pour un manuscrit inédit ou confié pour évaluation, vérifiez les autorisations, les règles éditoriales et la durée de conservation des données. Le prestataire peut recevoir le texte. L’option `--confidential` ne chiffre pas les fichiers et ne bloque pas leur transmission par l’assistant. Protégez le manuscrit, les journaux et `review.md`. La décision finale revient à la personne chargée de la relecture.
-
 ## Contribuer
 
 Les traductions, les signalements reproductibles et les tests sur données fictives sont les bienvenus. Gardez les documents confidentiels hors des tickets et des demandes de fusion.

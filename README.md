@@ -165,11 +165,6 @@ The reported two-sided *t*(50) = 0.83 implies *p* ≈ .41. The paper reports .00
 
 </details>
 
-> [!IMPORTANT]
-> **Before sharing a manuscript**
->
-> Use the synthetic sample first. For unpublished or assigned work, confirm the venue’s policy, permission and provider retention terms before opening files. The host may receive the text. `--confidential` does not encrypt files or prevent host transmission. Keep the manuscript, logs and `review.md` private. A human reviewer makes the final decision.
-
 ## Contribute
 
 Help translate the guides, report a reproducible issue or add a test with fictional data. Please leave private submissions out of issues and pull requests.

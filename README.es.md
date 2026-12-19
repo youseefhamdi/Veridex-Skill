@@ -165,11 +165,6 @@ En una prueba bilateral, *t*(50) = 0,83 implica *p* ≈ 0,41. El artículo indic
 
 </details>
 
-> [!IMPORTANT]
-> **Antes de compartir un manuscrito**
->
-> Empieza con el ejemplo ficticio. Para trabajos inéditos o revisiones por encargo, verifica los permisos, las normas editoriales y la política de conservación de datos. El proveedor puede recibir el texto. `--confidential` no cifra los archivos ni impide la transmisión por parte del asistente. Protege el manuscrito, los registros y `review.md`. La decisión final corresponde al revisor.
-
 ## Colabora
 
 Puedes traducir las guías, informar de errores reproducibles o añadir pruebas con datos ficticios. Evita incluir material confidencial en las incidencias y solicitudes de cambios.
