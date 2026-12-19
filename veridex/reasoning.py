@@ -1,5 +1,6 @@
 """Local consistency audit. Each decision concerns the supplied evidence only."""
 from decimal import Decimal
+from numeric_evidence import scan, locate, coverage, table_rate, wilson
 import re
 from semantic import CUT, Index, infer
 from stat_verify import checks, interval_relation
@@ -11,7 +12,7 @@ UNITS = {"seconds":("ms",1000),"second":("ms",1000),"s":("ms",1000),
          "minutes":("ms",60000),"hours":("ms",3600000),"kg":("mg",1000000)}
 DIRECTION = re.compile(r"\b(increased?|decreased?|higher|lower|greater|smaller|rose|fell)\b",re.I)
 HEDGE = re.compile(r"[<>≤≥~≈?]|\b(?:about|around|approximately|at least|at most|over|under|between|may|could|if|nearly|roughly|up to|perhaps)\b",re.I)
-HEADER = re.compile(r"^\s*#*\s*(abstract|methods|results|discussion|conclusion[s]?|table \d+|figure \d+)\s*:?\s*$",re.I)
+HEADER = re.compile(r"^\s*#*\s*(?:(?:[IVX]+|\d+(?:\.\d+)*)\.?\s+)?(abstract|methods|results|discussion|conclusion[s]?|table (?:\d+|[ivx]+)|figure \d+)\s*:?\s*$",re.I)
 
 
 def measure(text):
@@ -30,6 +31,13 @@ def measure(text):
     return context,unit,value
 
 
+def differs(unit, a, b):
+    if unit == "%" and a.as_tuple().exponent != b.as_tuple().exponent:
+        # A coarser percentage can report the same observation.
+        return abs(a-b) > Decimal(5).scaleb(max(a.as_tuple().exponent, b.as_tuple().exponent)-1)
+    return a != b
+
+
 def compare(a,b):
     """Only align the same outcome, population, time and comparator template."""
     x,y=measure(a),measure(b)
@@ -37,7 +45,7 @@ def compare(a,b):
         return []
     if DIRECTION.sub("*",x[0])!=DIRECTION.sub("*",y[0]):
         return []
-    return ["different value in "+x[1]] if x[2]!=y[2] else []
+    return ["different value in "+x[1]] if differs(x[1],x[2],y[2]) else []
 
 
 def literal(s):
@@ -81,8 +89,11 @@ def facts(lines):
     return {k:v for k,v in known.items() if len(v)==1 or not conflicts.intersection(v)}
 
 
-def audit(lines):
+def audit(lines, layout=None):
     """Scan all section lines. A conflict cannot identify the incorrect side."""
+    for row in scan(lines, layout):
+        yield row
+        yield from wilson(row, lines, layout)
     section="body"
     seen={}
     columns=[]
@@ -94,18 +105,21 @@ def audit(lines):
             continue
         for row in checks(t):
             yield dict(row,line=i,section=section)
-        inline=re.match(r"^\s*(abstract|results|discussion|table \d+|figure \d+):",t,re.I)
+        inline=re.match(r"^\s*(abstract|results|discussion|table \d+|figure \d+)\s*[:—–]",t,re.I)
         if inline:
             section=inline[1].casefold()
+            statements=[(sentence,t,None) for sentence in CUT.split(t[inline.end():].strip())]
         # Accept simple labelled Markdown tables only. Preserve the source row,
         # and expose the header that binds each cell to its comparator.
-        statements=[(sentence,sentence,None) for sentence in CUT.split(t)]
+        if not inline:
+            statements=[(sentence,sentence,None) for sentence in CUT.split(t)]
         if t.strip().startswith("|") and t.strip().endswith("|"):
             cells=[c.strip() for c in t.strip()[1:-1].split("|")]
             if i<len(lines) and re.fullmatch(r"[|: \-]+",lines[i]) and "---" in lines[i]:
                 columns=cells
                 header_line=i
             elif columns and len(cells)==len(columns) and cells[0]:
+                yield from table_rate(columns,cells,header_line,i,t)
                 statements=[]
                 for label,value in zip(columns[1:],cells[1:]):
                     if label and MEASURE.fullmatch(value) and columns.count(label)==1:
@@ -114,10 +128,11 @@ def audit(lines):
             columns=[]
         for sentence,source,heading in statements:
             x=measure(sentence)
-            if not x:
+            if not x or not re.search(r"[^\W\d_]{3,}", x[0]):
+                # Bare percentages from unrelated table rows have no shared scope.
                 continue
             previous=seen.get(x[:2])
-            if previous and previous["section"]!=section and previous["value"]!=x[2]:
+            if previous and previous["section"]!=section and differs(x[1],previous["value"],x[2]):
                 yield dict(kind="cross-section",line=i,section=section,quote=source,header_line=heading,other_header_line=previous["heading"],
                            other_line=previous["line"],other_quote=previous["quote"],
                            other_section=previous["section"],verdict="contradicted",
@@ -125,7 +140,22 @@ def audit(lines):
             seen[x[:2]]=dict(line=i,section=section,quote=source,heading=heading,value=x[2])
 
 
-def resolve(claim,lines,known):
+def bound_rates(lines, findings):
+    """Preserve the full subject and all modifiers. Strip only a terminal count."""
+    for row in findings:
+        if row["kind"] != "rate" or row["binding"] != "parenthesized" or row["verdict"] != "supported":
+            continue
+        ids = row["lines"]
+        span = "\n".join(lines[ids[0]-1:ids[-1]])
+        prefix, _, suffix = span.partition(row["quote"])
+        if suffix.strip(" .") or not row["quote"].startswith(row["reported"]):
+            continue
+        x = measure(prefix+row["reported"])
+        if x and len(re.findall(r"[A-Za-z]{3,}",x[0])) >= 2:
+            yield x, ids, row["reason"]
+
+
+def resolve(claim,lines,known,rates=()):
     edges=[]
     if claim.rstrip().endswith("?"):
         return edges
@@ -133,6 +163,10 @@ def resolve(claim,lines,known):
         edges.append(dict(kind=kind,verdict=verdict,lines=ids,reason=reason))
     for row in checks(claim):
         edges.append(dict(row,lines=[]))
+    for row in scan([claim]) if not lines else ():
+        if row["verdict"] == "contradicted" and not re.search(
+                r"\b(?:wrong|incorrect|misreport\w*|inconsistent|not|error|dispute\w*)\b",claim,re.I):
+            edges.append(dict(row,lines=[]))
     if not HEDGE.search(claim) and norm(claim) and len(claim)<4000:
         for i,t in enumerate(lines,1):
             s,u=norm(claim),norm(t)
@@ -158,6 +192,11 @@ def resolve(claim,lines,known):
                 edge("inference" if len(path)>1 else "literal",v,path,"Matched proposition and polarity." if sign==neg else "Opposite polarity.")
         x=measure(claim)
         if x:
+            for result, ids, reason in rates:
+                if result[:2] == x[:2]:
+                    verdict = "contradicted" if differs(x[1],x[2],result[2]) else (
+                        "supported" if x[2]==result[2] else "insufficient")
+                    edge("bound rate",verdict,ids,reason)
             for i,t in enumerate(lines,1):
                 y=measure(t)
                 if y and x[1]==y[1] and DIRECTION.sub("*",x[0])==DIRECTION.sub("*",y[0]):
@@ -165,7 +204,9 @@ def resolve(claim,lines,known):
                     if len(dx)==len(dy)==1 and {dx[0],dy[0]} in ({"increased","decreased"},{"rose","fell"},{"higher","lower"},{"greater","smaller"}):
                         edge("direction","contradicted",[i],"Opposite directions for the same measured outcome.")
                 if y and x[:2]==y[:2] and x[0]!="@":
-                    edge("measurement","supported" if x[2]==y[2] else "contradicted",[i],
+                    verdict = "supported" if x[2]==y[2] else (
+                        "contradicted" if differs(x[1],x[2],y[2]) else "insufficient")
+                    edge("measurement",verdict,[i],
                          f"Aligned {x[1]} values: {x[2]} versus {y[2]}.")
         if re.search(r"\b(?:causes?|caused|causal effect|proves? causation)\b",claim,re.I):
             for i,t in enumerate(lines,1):
@@ -190,6 +231,7 @@ def decide(row):
 def evaluate(documents,model=None,device="cpu"):
     rows=[]
     audits=[]
+    summaries={}
     neural=[]
     seen=set()
     for doc in documents:
@@ -200,12 +242,16 @@ def evaluate(documents,model=None,device="cpu"):
             raise ValueError("Expected paper, lines and comments")
         known=facts(lines)
         index=Index(lines)
-        audits.extend(dict(a,paper=paper) for a in audit(lines))
+        layout=doc.get("_layout")
+        findings=[locate(dict(a,paper=paper), layout or {}) for a in audit(lines,layout)]
+        summaries[paper]=coverage(findings,lines,layout)
+        audits.extend(findings)
+        rates=list(bound_rates(lines,findings))
         for uid,text in comments.items():
             if not uid or uid in seen or not isinstance(text,str) or not text.strip():
                 raise ValueError("Expected unique IDs and nonempty claims")
             seen.add(uid)
-            edges=resolve(text,lines,known)
+            edges=resolve(text,lines,known,rates)
             evidence=index.lookup(text)
             for i in sorted({j for e in edges for j in e["lines"]}):
                 if not any(e["line"]==i and e["quote"]==lines[i-1] for e in evidence):
@@ -217,7 +263,7 @@ def evaluate(documents,model=None,device="cpu"):
                     len(row["clauses"])==2 and text.count(";")==1 for e in edges):
                 row["parts"]=[]
                 for clause in row["clauses"]:
-                    part=dict(premise=clause,edges=resolve(clause,lines,known),has_source=bool(lines))
+                    part=dict(premise=clause,edges=resolve(clause,lines,known,rates),has_source=bool(lines))
                     part["verdict"]=decide(part)
                     part["evidence"]=[dict(line=j,quote=lines[j-1]) for j in sorted({j for e in part["edges"] for j in e["lines"]})]
                     row["parts"].append(part)
@@ -255,4 +301,4 @@ def evaluate(documents,model=None,device="cpu"):
                 row["suggestion"]="contradicted"
             elif s>=.9 and local<.8:
                 row["suggestion"]="supported"
-    return dict(claims=rows,audits=audits,decision="Manual verification required")
+    return dict(claims=rows,audits=audits,coverage=summaries,decision="Manual verification required")

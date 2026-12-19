@@ -691,6 +691,9 @@ def run(log, root, args):
         from astra_review import dispatch
         doc=dict(paper=audit["source"],lines=lines,
                  comments={k:item.text for k,item in points(log) if k.startswith(("W","RQ"))})
+        if audit.get("pdf") and not args.astra_plan:
+            from numeric_evidence import pdf_layout
+            doc["_layout"] = pdf_layout(pdf_bytes(audit), lines)
         print(json.dumps(dispatch([doc],args),ensure_ascii=False))
         return False
     if cmd == "semantic":

@@ -143,6 +143,9 @@ def scan(log, lines, *, reference=True, abstract=False):
                     partial.add(key)
             uid = sha256(f"{source}/{i}/{start}/{end}/{excerpt}".encode()).hexdigest()[:24]
             tokens = set(TOKEN.findall(excerpt.casefold()))
+            if not exact and not partial and re.fullmatch(
+                    r"independent (?:researcher|scholar|scientist)", excerpt.strip(), re.I):
+                use = False
             queue = candidates if use else secondary
             queue.append(dict(id=uid, role=role(excerpt),
                                    reference=calibration(line) if reference and line.strip()==excerpt else None, line=i, start=start, end=end, excerpt=excerpt[:400],
