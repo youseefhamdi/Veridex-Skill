@@ -1,37 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="872" viewBox="0 0 1080 872" role="img" aria-labelledby="title desc">
-<title id="title">How Veridex checks a review</title><desc id="desc">The manuscript feeds both paths. Local checks compare results. A reviewer objection is checked against the manuscript and optional host citations. The human reviewer records the decision.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="870" viewBox="0 0 1200 870" role="img" aria-labelledby="title desc">
+<title id="title">How the Veridex 3.0 pilot reviews a paper</title>
+<desc id="desc">Confirm venue and authorization first. Compare author claims with an independent reading of results. Reopen affected checks when evidence changes. Resolve decision impact, verify the current draft and check export permission. Pending reviews can only provide progress.</desc>
 <defs>
-<radialGradient id="lamp" cx=".87" cy="0" r=".94"><stop stop-color="#483322"/><stop offset=".39" stop-color="#162222"/><stop offset="1" stop-color="#061012"/></radialGradient>
-<linearGradient id="metal" x2="1" y2=".2"><stop stop-color="#97613b"/><stop offset=".52" stop-color="#ffe3ae"/><stop offset="1" stop-color="#cd8d54"/></linearGradient>
-<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#ffd197"/><stop offset="1" stop-color="#a0582b"/></linearGradient>
+ <radialGradient id="lamp" cx=".91" cy="0" r="1"><stop stop-color="#443529"/><stop offset=".5" stop-color="#132423"/><stop offset="1" stop-color="#061112"/></radialGradient>
+ <style>text{fill:#fff1da;font-family:Arial,Helvetica,sans-serif;font-size:26px}.step{font-size:21px;letter-spacing:3px;fill:#efc28c}.h,.t{font-family:Georgia,'Times New Roman',serif;font-size:40px}.h{font-size:55px}.s{fill:#c1cfca}.node{fill:#132728;stroke:#475f56;stroke-width:2}.trace{stroke:#95ddc3;stroke-width:3;fill:none}</style>
+ <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path fill="#95ddc3" d="M0 0L7 4L0 8Z"/></marker>
 </defs>
-<rect width="1080" height="872" fill="url(#lamp)"/>
-<text x="48" y="60" font-family="Arial, Helvetica, sans-serif" font-size="21" fill="#efc28c" text-anchor="start" letter-spacing="3">01   /   SYSTEM ARCHITECTURE</text>
-<text x="1032" y="61" font-family="Georgia, 'Times New Roman', serif" font-size="33" fill="#fff1d9" text-anchor="end" letter-spacing="0">Veridex</text>
-<path d="M48 88H1032" fill="none" stroke="#836948" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="47" y="164" font-family="Georgia, 'Times New Roman', serif" font-size="54" fill="#fff1d9" text-anchor="start" letter-spacing="-1">How Veridex checks a review</text>
-<path d="M540 224V628" fill="none" stroke="#42514d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(274 255)">
-<path d="M-30 -32H12L30 -14V35H-30ZM12 -32V-14H30M-17 -5H16M-17 7H16M-17 19H5M-39 -22V44H20" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<path d="M274 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(806 255)">
-<path d="M-37 -28H37V20H-7L-25 36V20H-37ZM-23 -12H22M-23 2H10" fill="none" stroke="url(#metal)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<path d="M806 411v35m-7 -8l7 8 7 -8" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="274" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Manuscript</text>
-<text x="274" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Numbered source lines</text>
-<text x="274" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Local checks</text>
-<text x="274" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Compare sections and units.</text>
-<text x="274" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Recalculate the statistics.</text>
-<text x="274" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Flag discrepancies.</text>
-<text x="806" y="345" font-family="Georgia, 'Times New Roman', serif" font-size="43" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer objection</text>
-<text x="806" y="386" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Claim to test against the paper</text>
-<text x="806" y="504" font-family="Georgia, 'Times New Roman', serif" font-size="42" fill="#efc28c" text-anchor="middle" letter-spacing="0">Evidence search</text>
-<text x="806" y="554" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Find support and counterevidence.</text>
-<text x="806" y="594" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Check optional host citations,</text>
-<text x="806" y="634" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#fff1d9" text-anchor="middle" letter-spacing="0">calculations and logic.</text>
-<path d="M274 665v22Q274 701 288 701H792Q806 701 806 687V665M540 701V734m-8 -9 8 9 8 -9" fill="none" stroke="#efc28c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="540" y="788" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#fff1d9" text-anchor="middle" letter-spacing="0">Reviewer decision</text>
-<text x="540" y="836" font-family="Arial, Helvetica, sans-serif" font-size="27" fill="#c1cac5" text-anchor="middle" letter-spacing="0">Check the sources and record unresolved questions in review_log.json.</text>
+<rect width="1200" height="870" fill="url(#lamp)"/>
+<text class="step" x="50" y="53">VERIDEX 3.0   /   SQLITE PILOT</text>
+<text class="h" x="49" y="122">From manuscript to decision</text>
+<path stroke="#536459" d="M50 152H1150"/>
+<text class="step" x="50" y="210">01   PERMISSION</text>
+<text x="342" y="211">Confirm venue, role and host access before reading.</text>
+<path d="M600 236V253H311V277M600 253H890V277" class="trace" marker-end="url(#arrow)"/>
+<path d="M311 253V277" class="trace" marker-end="url(#arrow)"/>
+<rect class="node" x="50" y="288" width="522" height="161" rx="10"/><rect class="node" x="628" y="288" width="522" height="161" rx="10"/>
+<text class="t" x="82" y="348">What the authors claim</text>
+<text class="s" x="82" y="400">Scope, novelty and assumptions</text>
+<text class="t" x="660" y="348">What the data show</text>
+<text class="s" x="660" y="400">Tables, figures and appendices</text>
+<path class="trace" d="M311 449V477H890V449M600 477V503" marker-end="url(#arrow)"/>
+<text class="step" x="50" y="556">02   EVIDENCE</text>
+<text x="342" y="556">Recheck calculations and challenge each objection.</text>
+<text class="s" x="342" y="597">New evidence reopens affected judgments.</text>
+<path stroke="#536459" d="M50 632H1150"/>
+<text class="step" x="50" y="686">03   DECISION</text>
+<text x="342" y="686">Withhold a score if uncertainty could reverse it.</text>
+<text class="s" x="342" y="727">Unfinished checks allow progress updates only.</text>
+<rect x="50" y="766" width="1100" height="70" rx="8" fill="#94ddc5"/>
+<text x="600" y="811" text-anchor="middle" style="fill:#09201e;font-weight:bold">Verify the current draft and confirm permission before export.</text>
 </svg>

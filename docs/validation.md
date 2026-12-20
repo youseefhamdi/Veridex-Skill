@@ -1,5 +1,7 @@
 # Veridex evaluation and limits
 
+![Release checks and earlier trial results](veridex-evaluation.svg)
+
 ## What counts as an accurate review?
 
 A reviewer can identify a true discrepancy, miss a second one and raise a false alarm in the same report. For whole papers we therefore track serious defects discovered, major objections verified, false objections on clean papers, strengths preserved, completion and abstention separately. A target above 97% requires a preregistered population, a specific denominator and an independent held-out evaluation. We have no whole-paper accuracy or precision estimate for 3.0.
@@ -34,6 +36,6 @@ The coordinator matched 5 of 8 injections manually after seeing the key. Two com
 
 ## Release checks and next study
 
-The development workspace passed 605 software tests across the research and skill code, including package tests and mocked adapters. The standalone repository contains a smaller, portable suite. Run it using [CONTRIBUTING.md](../CONTRIBUTING.md).
+The development workspace passed 605 software tests across the research and skill code, including package tests and mocked adapters. The standalone 3.0.0 release passed 188 tests in a clean checkout. Its separate Linux monitor observed 19 command-line denials with zero protected opens or network connections. These checks do not establish remote provider behavior. Run it using [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 The [evaluation tools](../benchmarks/review_skill/validation/README.md) support frozen assignments, independent judgments, interruption checkpoints and paired analysis by manuscript family. Keep incomplete assignments visible. Before claiming performance gains, set thresholds in advance, separate related versions from held-out families and complete the clean controls. Local denial tests cannot establish what a remote provider retains.

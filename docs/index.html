@@ -27,19 +27,19 @@
 <div class="wrap bar">
 <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">Veridex</a>
 <nav id="navigation" aria-label="Main">
-<a href="#workflow">Operation replay</a><a href="#example">Sample review</a><a href="#accuracy">Accuracy</a><a href="#install">Install</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md">Docs <svg class="icon"><use href="#external"/></svg></a>
+<a href="#workflow">Operation replay</a><a href="#example">Sample review</a><a href="#accuracy">Evaluation</a><a href="#install">Install</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/veridex/SKILL.md">Docs <svg class="icon"><use href="#external"/></svg></a>
 </nav>
 <a class="repo" href="https://github.com/youseefhamdi/Veridex-Skill"><svg class="icon"><use href="#github"/></svg>GitHub <svg class="icon"><use href="#external"/></svg></a>
 <button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
 </div></header>
 <main id="main">
 <section class="hero"><div class="wrap">
-<p class="eyebrow">Open-source AI peer review</p>
+<p class="eyebrow">Veridex 3.0 · Open-source peer review</p>
 <h1>Check the paper.<br><em>Challenge the review.</em></h1>
 <p class="lede">Veridex helps your AI agent trace claims to figures and tables, rerun calculations and challenge its own criticism.</p>
 <div class="actions"><a class="primary" href="#install">Install Veridex <svg class="icon"><use href="#down"/></svg></a>
-<button id="watch"><span class="play">▶</span>Watch demo <small>0:30</small></button></div>
-<a class="study-link" href="#accuracy">58.9% screening accuracy · 744 comments <span>↘</span></a>
+<button id="watch"><span class="play">▶</span>Watch v3.0 <small>0:30</small></button></div>
+<a class="study-link" href="#accuracy">Release checks and manuscript trial <span>↘</span></a>
 </div></section>
 <div class="partners"><div class="wrap">
 <span class="mono">Works with</span>
@@ -105,12 +105,20 @@
 <div class="sources"><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/response-study.md">Read the paper ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the sample review ↗</a><a href="https://github.com/youseefhamdi/Veridex-Skill/tree/main/examples">Inspect the raw checks ↗</a></div>
 </section>
 <section id="accuracy"><div class="wrap section">
-<p class="eyebrow">ReviewFact · 19 Dec 2026</p>
-<h2>How accurate are <em>the alerts?</em></h2>
+<p class="eyebrow">Veridex 3.0.0 · 20 Dec 2026</p>
+<h2>What did we <em>verify?</em></h2>
+<div class="release-grid">
+<div><p class="scope"><strong>188 standalone software tests passed.</strong> Both installed ZIPs completed the pilot workflow. In 19 monitored command-line refusals, the local monitor saw zero protected file opens or network connections.</p>
+<p class="scope">In a separate text-only trial the agent detected <strong>5 of 8 seeded changes</strong> in two modified papers. No clean controls completed. Whole-paper accuracy and precision remain unmeasured.</p>
+<a class="study-link" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/docs/validation.md">Read the methods and limits ↗</a></div>
+<a href="veridex-evaluation.svg"><img width="1200" height="830" src="veridex-evaluation.svg" alt="HIVE-3D, three of four changes detected. Deformable state estimation, two of four. Open the full release figure."></a>
+</div>
+<p class="eyebrow">Earlier comment screening · ReviewFact · 19 Dec 2026</p>
+<h2>How did the earlier <em>screening perform?</em></h2>
 <p class="scope">We tested whether Veridex could flag factual errors in <strong>744 reviewer comments across 155 papers</strong>. This measures comment screening with GPT-6.3 Astra Medium. It does not measure the quality of a full manuscript review.</p>
 <script type="application/json" id="counts">{"paired_before": {"all": [744, 372, 78, 26, 272], "nlp": [616, 308, 61, 18, 219], "science": [128, 64, 17, 8, 53]}, "paired_after": {"all": [744, 372, 92, 26, 177], "nlp": [616, 308, 76, 15, 138], "science": [128, 64, 16, 11, 39]}, "referee": {"all": [744, 372, 95, 29, 276], "nlp": [616, 308, 76, 19, 221], "science": [128, 64, 19, 10, 55]}}</script>
 <div class="filters">
-<div><label for="run">Review workflow</label><select id="run"><option value="paired_before">Previous workflow</option><option value="paired_after" selected>Updated search + fresh review</option><option value="referee">Third-pass adjudication</option></select></div>
+<div><label for="run">Review workflow</label><select id="run"><option value="paired_before">Previous workflow</option><option value="paired_after" selected>Revised search + fresh review</option><option value="referee">Third-pass adjudication</option></select></div>
 <div><label for="field">Research field</label><select id="field"><option value="all">All fields</option><option value="nlp">Natural language processing</option><option value="science">Natural sciences</option></select></div>
 </div>
 <p id="strategy"></p>
@@ -162,5 +170,5 @@ npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex</co
 </main>
 <footer><div class="wrap bar"><a class="brand" href="#top"><img src="mark.svg" width="32" height="32" alt="">Veridex</a>
 <a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/LICENSE">Apache 2.0</a><a href="https://skills.sh/youseefhamdi/veridex-skill/veridex">skills.sh</a><a href="https://github.com/youseefhamdi/Veridex-Skill/issues">Support ↗</a><a href="https://github.com/UKPLab/arxiv2026-ProReviewer">Based on ProReviewer ↗</a></div></footer>
-<dialog aria-label="Veridex demo"><div class="moviebar"><span>Veridex · 30 seconds</span><button id="close" aria-label="Close film">×</button></div><video controls playsinline preload="none" aria-label="Synthetic case study with music and on-screen text" src="veridex-cinema.mp4"></video><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/examples/sample-review.md">Read the text version ↗</a></dialog>
+<dialog aria-label="Veridex demo"><div class="moviebar"><span>Veridex 3.0 · 30 seconds</span><button id="close" aria-label="Close film">×</button></div><video controls playsinline preload="none" aria-label="Veridex 3.0, synthetic example, trial and release checks with music and on-screen text" src="veridex-cinema.mp4"></video><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/docs/film.md">Read the text version ↗</a></dialog>
 </body></html>

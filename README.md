@@ -6,7 +6,7 @@
 
 **Trace a claim from the abstract to the evidence behind it.** Veridex helps authors and authorized reviewers check PDF, LaTeX and Markdown manuscripts with Codex, Claude Code, OpenCode and other compatible agents. The agent reads the paper and judges the argument. Local Python tools verify quotations, repeat calculations and track what still needs review.
 
-**[Install](#install)** · [Try a sample](#try-it-on-the-public-sample) · [Venue-bound pilot](veridex/PILOT.md) · [Benchmark results](#benchmark-results) · [Download the ZIP](veridex.zip)
+**[Watch the 30-second overview](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · [Install](#install) · [Try a sample](#try-it-on-the-public-sample) · [Venue-bound pilot](veridex/PILOT.md) · [Benchmark results](#benchmark-results) · [Download the ZIP](veridex.zip)
 
 ## What changed in 3.0
 
@@ -57,6 +57,8 @@ The pilot stores checkpoints in a protected local database and exports revision-
 </details>
 
 ## Benchmark results
+
+[![Veridex 3.0.0 passed 188 software tests. An earlier two-paper trial detected 5 of 8 seeded changes. Whole-paper accuracy and precision remain unmeasured.](docs/veridex-evaluation.svg)](docs/validation.md)
 
 **97% accuracy and 97% precision are targets.** Whole-paper performance for version 3.0 has yet to be established in a blinded evaluation on unseen papers. The following results measure different tasks.
 
@@ -167,7 +169,7 @@ cp -R veridex "$HOME/.agents/skills/"
 
 [![Watch with sound · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
 
-[Watch with sound · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Read the synthetic study](examples/response-study.md) · [Download the interactive example](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+[Watch with sound · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Transcript](docs/film.md) · [Read the synthetic study](examples/response-study.md) · [Download the interactive example](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
 
 Open a fresh session in the cloned repository. If you installed with npx, you can also save the [sample paper](examples/response-study.md) in your workspace and adjust the path in this prompt.
 
@@ -195,7 +197,7 @@ The first command flags two discrepancies in a short excerpt. The second tests t
 <details>
 <summary><strong>See the denominators and the two tails of the test</strong></summary>
 
-![A review in 30 seconds](docs/veridex-notes.svg)
+![Response rates and a two-sided test in the fictional study](docs/veridex-notes.svg)
 
 **Is the response rate 32% or 41%?** Both figures use the same 32 responders. The primary analysis covers all 100 enrolled students. The secondary analysis covers 78 who completed the assessment. The abstract needs to name the group.
 
