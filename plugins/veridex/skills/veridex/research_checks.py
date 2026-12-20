@@ -177,6 +177,8 @@ def receipt(args):
             raise ValueError("Supply a DOI and nonempty version")
         if url.hostname in ("doi.org", "dx.doi.org") and unquote(url.path[1:]).lower() != doi:
             raise ValueError("DOI and resolver URL disagree")
+    if args.retrieved > date.today():
+        raise ValueError("Retrieval cannot be in the future")
     if args.retrieved < args.published:
         raise ValueError("The retrieval date precedes the cited version")
     path = args.source_file.resolve()
@@ -522,3 +524,13 @@ def check_assertions(point, passage, calculation):
         # Allow rounding to the precision actually printed by the reviewer.
         if abs(expected - amount) > Decimal("0.5").scaleb(amount.as_tuple().exponent):
             raise ValueError("Change magnitude disagrees with cited values. Check percent versus points.")
+
+
+def reduction_bounds(baseline, proposed):
+    """Inclusive bounds for positive baseline and nonnegative latency, in percent."""
+    from fractions import Fraction
+    low, high = map(Fraction,baseline)
+    a,b = map(Fraction,proposed)
+    if not 0 < low <= high or not 0 <= a <= b:
+        raise ValueError("Check the positive baseline and ordered reading bounds")
+    return 100*(1-b/low),100*(1-a/high)

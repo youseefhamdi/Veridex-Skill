@@ -91,3 +91,12 @@ pr panel_read 1 "Figure 1" --panel B --axes "increasing right" --legend "Base Ou
 Then record the comparison with `display`. In a contract map use the same page, label, panel and run ID for the quantitative artifact. Match the series unit. Keep the initial observation even when later evidence disagrees. Document the correction in the finding. A timestamp or command order cannot prove the operator had no prior exposure. Use separate reading contexts when blinding matters.
 
 For an objection about a missing result add an `absence` object inside `critique` with a nonempty search `query`, plus `appendix` and `supplement` each set to `searched`, `absent` or `unavailable`. Unavailable material cannot sustain that objection. Record an actual counterpassage when found.
+
+
+## [Session pilot](PILOT.md)
+
+Register scope and supplement availability with the pilot inventory. Reassess absence claims when the inventory changes.
+
+### Pilot evidence versions
+
+Use PILOT.md for source exclusions, supplement observations and exact proof dependencies. Preserve valid independent checks. A changed population invalidates the affected comparison even if the arithmetic is unchanged. Evidence IDs and byte digests establish identity. The reviewer must independently assess meaning and scope.

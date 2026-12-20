@@ -190,6 +190,9 @@ def withdraw(log, name):
 
     # All survivors retain the same item and reference. Never transfer a stale binding.
     state["checks"] = updated(state["checks"])
+    if "inventory" in state:
+        state["inventory"]["absence"]=updated(state["inventory"]["absence"])
+        state["reopened"]=[new for k in state.get("reopened",[]) if (new:=remap(k))]
     current, entries = dict(points(log)), records(log)
     for key, row in list(state["checks"].items()):
         point, ref = key.split("/")
@@ -342,7 +345,7 @@ def journal_binding(log, names):
 
 def decision_key(log):
     data = log.model_dump(exclude={"audit"})
-    return fingerprint([data, {k: v for k, v in log.audit.items() if k not in ("decision", "exports", "spans")}])
+    return fingerprint([data, {k: v for k, v in log.audit.items() if k not in ("decision", "exports", "spans", "proofread")}])
 
 
 def issues(log, root):
@@ -441,6 +444,8 @@ def issues(log, root):
                 if index not in selected:
                     errors.append(f"Verify {name} premise {index} with its own reference or split the point")
     decision = audit.get("decision", {})
+    if log._session and decision and not decision.get("abstain") and not decision.get("impacts"):
+        errors.append("Reconcile material impacts or abstain")
     if decision.get("binding") != decision_key(log):
         errors.append("Record a fresh decision after all revisions")
     if log.conference in journals.JOURNALS:
@@ -456,7 +461,16 @@ def issues(log, root):
     elif outline.overall_score is None and not decision.get("abstain"):
         errors.append("Set a score or explicitly abstain")
     steps = root / "steps.jsonl"
-    rows = [json.loads(line) for line in steps.read_text().splitlines() if line.strip()] if steps.is_file() else []
+    if log._session:
+        from review_queue import ACTIVE
+        import discovery
+        if "blind-review" in log._permit["capabilities"] and not discovery.active(log):
+            errors.append("Complete a source-only discovery reading for this generation")
+        if any(row["state"] in ACTIVE for row in log._queue.values()):
+            errors.append("Complete or cancel pending assignment")
+        rows=log._steps
+    else:
+        rows = [json.loads(line) for line in steps.read_text().splitlines() if line.strip()] if steps.is_file() else []
     if not rows or any(row.get("step") != i or not all(str(row.get(k) or "").strip()
                        for k in ("target", "why", "action", "found")) for i, row in enumerate(rows, 1)):
         errors.append("Record the investigation with step")
@@ -517,6 +531,8 @@ def report(log, root, include_evidence):
             lines.append(f"- {key} · {location} · {row['rationale']} · Countercheck: {row['challenge']}")
     for key, work in audit["literature"].items():
         for w in work:
+            if w.get("superseded"):
+                continue
             lines.append(f"- {key} · {w.get('url') or 'External verification unavailable'} · {research.describe_work(w)} · {w['comparison']}")
     for claim, checks in audit.get("science", {}).items():
         for name, row in checks.items():
@@ -551,9 +567,10 @@ def commands(sub):
     reason=sub.add_parser("reason",help="Check recorded criticisms and scan manuscript results")
     import astra_review
     astra_review.options(reason)
+    reason.add_argument("--cuda-axes",type=Path,help="Trusted CUDA projection executable")
+    reason.add_argument("--plot-axes",choices=("cpu","cuda"),help="Locate possible axes in figure crops")
     reason.add_argument("--visuals",action="store_true",help="Extract table grids, captions and drawing regions")
-    reason.add_argument("--ocr",action="store_true",help="Include unverified Tesseract text with visual regions")
-    reason.add_argument("--model",type=Path)
+    reason.set_defaults(ocr=False)
     reason.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     host_review.commands(sub)
     p = sub.add_parser("dossier", help="Bind local evidence and revision records to a claim")
@@ -641,6 +658,7 @@ def commands(sub):
     p.add_argument("--revision", help="Requested changes and verification criteria")
     p.add_argument("--confidence", required=True, choices=["low", "medium", "high"])
     p.add_argument("--reason", required=True)
+    p.add_argument("--impacts", type=Path, help="Current pilot assessment file for scoring")
     p.add_argument("--abstain", action="store_true")
 
 
@@ -693,23 +711,29 @@ def run(log, root, args):
         from astra_review import dispatch
         doc=dict(paper=audit["source"],lines=lines,
                  comments={k:item.text for k,item in points(log) if k.startswith(("W","RQ"))})
-        if args.panel or args.deep or args.embed or args.nli or args.rerank or args.rust_index:
+        if args.cloud or args.panel or args.deep or args.embed or args.nli or args.rerank or args.rust_index or args.native_evidence:
             doc["comments"].update({c.id:c.text for c in log.claims})
         if audit.get("confidential"):
-            for file in [args.astra_answers,args.astra_counter,args.astra_referee,*(args.reviews or ())]:
+            for file in [args.cloud_queries,args.cloud_answers,args.astra_answers,args.astra_counter,args.astra_referee,*(args.reviews or ())]:
                 if file:
                     session_policy.check_file(root,file)
+        if args.cloud:
+            args._confidential = bool(audit.get("confidential"))
+            doc["_pdf"] = audit.get("pdf")
+            doc["_pages"] = len(audit.get("pages",{}))
         if audit.get("pdf") and not args.astra_plan:
             from numeric_evidence import pdf_layout
             doc["_layout"] = pdf_layout(pdf_bytes(audit), lines)
-        if (args.visuals or args.ocr) and (not audit.get("pdf") or args.panel or args.astra_plan):
+        if bool(args.cuda_axes)!=(args.plot_axes=="cuda"):
+            raise ValueError("Use --plot-axes cuda together with --cuda-axes PATH")
+        if (args.visuals or args.ocr or args.plot_axes) and (not audit.get("pdf") or args.panel or args.astra_plan):
             raise ValueError("Visual inspection requires a PDF and a separate local reason pass")
         result = dispatch([doc],args)
         if args.deep and not doc["comments"]:
             result["next_step"]="Record central claims or reviewer questions to run clause checks."
-        if args.visuals or args.ocr:
+        if args.visuals or args.ocr or args.plot_axes:
             from scientific import inspect_pdf
-            result["visuals"] = inspect_pdf(pdf_bytes(audit),args.ocr)
+            result["visuals"] = inspect_pdf(pdf_bytes(audit),args.ocr,args.native_evidence,args.plot_axes,args.cuda_axes)
         print(json.dumps(result,ensure_ascii=False))
         return False
     if cmd == "semantic":
@@ -745,6 +769,14 @@ def run(log, root, args):
                               host_answers=len(audit.get("host_review", {}).get("answers", {})),
                               textless_pages=len(audit.get("textless_pages", [])),
                               blockers=len(issues(log, root)))
+        if log._session:
+            import review_scope
+            counts["blockers"] += int(not review_scope.verified(log) or "export" not in log._permit["actions"])
+        if cmd == "ready" and log._session:
+            from pilot_cli import progress
+            state = progress(log, root)
+            for key in ("investigation_complete","proof_complete","complete","recommendation_available","export_allowed"):
+                counts[key] = state[key]
         if cmd == "ready":
             counts["mode_match"] = (args.confidential == counts["confidential"] and
                                     (not args.contracts or (counts["contracts"] and counts["rigorous"])))
@@ -938,6 +970,9 @@ def run(log, root, args):
             log.review_outline.overall_score = None
         elif log.review_outline.overall_score is None:
             raise ValueError("Set overall_score first or use --abstain")
+        if log._session and not args.abstain:
+            import review_scope
+            review_scope.check_impacts(log, decision, root, args.impacts)
         audit["decision"] = dict(decision, binding=decision_key(log))
     else:
         raise ValueError("Unknown audit command")

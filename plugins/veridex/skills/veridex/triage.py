@@ -56,9 +56,14 @@ def counters(assertion, lines):
     if not target:
         return []
     found = []
+    bibliography=False
     for i,line in enumerate(lines,1):
         if re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
-            break
+            bibliography=True
+        if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement(?:ary)?|open science)\b",line,re.I):
+            bibliography=False
+        if bibliography:
+            continue
         for sentence in re.split(r"(?<=[.!?])\s+",line):
             common = topics(sentence) & target
             if common and not ABSENCE.search(sentence):
@@ -73,6 +78,10 @@ def priority(assertion, hits, conflict=False):
 
 
 PROFILES = {
+    "security": (r"\b(?:adversar\w*|confidentiality|authorization|authorisation|privacy|tenant|forensic\w*)\b",
+                 "Separate research instrumentation from actor permissions. Check the intended policy, actual observation, defensive scope and disclosure record."),
+    "systems": (r"\b(?:latency|throughput|allocator|workload|overhead)\b",
+                 "Match build, workload, warmup, timing path, trial counts and independent restarts before comparing costs."),
     "clinical": (r"\b(?:patient\w*|clinical|randomized trial|mortality|placebo)\b",
                  "Check allocation, attrition, harms, endpoint timing and absolute denominators."),
     "ml": (r"\b(?:training|classifier|benchmark|neural|accuracy|dataset|transformer)\b",

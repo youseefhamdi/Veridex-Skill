@@ -1,7 +1,8 @@
 """Paper-local retrieval. Retrieval scores never establish truth."""
 import re
 from collections import Counter, defaultdict
-from math import log
+from math import log, isfinite
+from scientific import execute
 from premise_search import Search
 from semantic import ABSENT, CUT, words
 
@@ -26,7 +27,7 @@ REF = re.compile(r"\b(table|fig(?:ure)?|appendix|section|eq(?:uation)?)\.?\s+([i
 BIB = re.compile(r"^\s*#*\s*(?:\d+\.?\s*)?(references|bibliography)\s*$", re.I)
 HEADING = re.compile(r"^\s*(?:#+\s+|(?:[IVX]+|\d+(?:\.\d+)*)\.?\s+[A-Z]|(?:appendix|supplement|methods|results|discussion|limitations|conclusions?)\b)", re.I)
 NUM = re.compile(r"(?<!\w)\d+(?:\.\d+)?%?")
-SPLIT = re.compile(r"\s+(?:but|whereas|yet|although|and\s+(?=(?:the authors|they|it|there|the paper|we)\b))\s*",re.I)
+SPLIT = re.compile(r"\s+(?:but\b|whereas\b|yet\b|although\b|and\s+(?=(?:the authors|they|it|there|the paper|we|the (?:model|study|method|results)|no|neither)\b))\s*",re.I)
 
 
 CONCEPTS = {k:re.compile(pattern,re.I) for k,pattern in {
@@ -55,8 +56,16 @@ def refs(text):
         yield (m[1].lower()[:2], m[2].lower())
 
 
+def evidence_words(text):
+    yield from words(text)
+    if re.search(r"\bCIs?\b",text):
+        yield "confidence"
+        yield "interval"
+
+
 class Graph:
-    def __init__(self, lines, encoder=None):
+    def __init__(self, lines, encoder=None, native=None):
+        self.native = native
         self.lines = lines
         self.index = Search(lines)
         self.cache = {}
@@ -97,7 +106,7 @@ class Graph:
             for kind,pattern in CONCEPTS.items():
                 if pattern.search(line):
                     self.entities[kind].append(i)
-            bag = Counter(words(line))
+            bag = Counter(evidence_words(line))
             self.bags[i] = bag
             for w in bag:
                 self.postings[w].append(i)
@@ -125,7 +134,7 @@ class Graph:
             self.matrix = encoder.embed([lines[i-1] for i in self.ids])
 
     def rank(self, text, expand=False):
-        terms = set(words(text))
+        terms = set(evidence_words(text))
         extra = set().union(*(SYN[w] for w in terms if w in SYN)) - terms if expand else set()
         scores = Counter()
         for term in sorted(terms | extra):
@@ -141,8 +150,10 @@ class Graph:
         key = (text,limit,recovery,id(rerank))
         if key in self.cache:
             return self.cache[key]
-        if not recovery and not (rerank or self.encoder):
-            ids = self.index.find(text,limit)
+        if not recovery and not (rerank or self.encoder or self.native or text in self.fuzzy):
+            ids = [i for i in self.index.find(text,limit) if i in self.bags]
+            if "confidence" in set(evidence_words(text)):
+                ids = list(dict.fromkeys(ids+self.postings.get("confidence",[])))[:limit]
             self.cache[key] = ids
             return ids
         parts = list(clauses(text))[:12] or [text]
@@ -156,13 +167,22 @@ class Graph:
         if self.encoder and self.ids:
             scores = self.matrix @ self.encoder.embed([text])[0]
             streams.append([self.ids[i] for i in (-scores).argsort()[:40]])
+        ranks = [(i,r) for stream in streams for r,i in enumerate(dict.fromkeys(stream))]
         fused = Counter()
-        for stream in streams:
-            for rank,i in enumerate(dict.fromkeys(stream)):
+        if self.native and ranks:
+            record = "R " + " ".join(f"{i} {r}" for i,r in ranks)
+            response, = execute([str(self.native.resolve())],[record])
+            values = {int(i):float(x) for i,x in (p.split(":") for p in response.split())}
+            if values.keys()!={i for i,_ in ranks} or any(not isfinite(x) or x<=0 for x in values.values()):
+                raise ValueError("Invalid native ranking")
+            for i,_ in ranks:
+                fused[i] = values[i]
+        else:
+            for i,rank in ranks:
                 fused[i] += 1/(30+rank)
         for i,v in fused.most_common(15):
             for j,kind in self.edges[i].items():
-                if kind != "bibliography":
+                if kind != "bibliography" and j in self.bags:
                     fused[j] += .45*v
             if recovery:
                 for j in (i-1,i+1,self.sections.get(i)):
@@ -179,12 +199,14 @@ class Graph:
             pool = list(dict.fromkeys((alternate+baseline) if rerank or self.encoder or self.fuzzy else (baseline+alternate)))
             limit += 5
         elif not rerank:
-            pool = list(dict.fromkeys(named[:2]+[s[0] for s in streams[:len(parts)] if s]+pool))
+            # Preserve the original four diversified packet anchors before exploring alternatives.
+            anchors = [i for i in self.index.find(text,min(4,limit)) if i in self.bags]
+            pool = list(dict.fromkeys(anchors+named[:2]+[s[0] for s in streams[:len(parts)] if s]+pool))
         self.cache[key] = pool[:limit]
         return self.cache[key]
 
     def trace(self, text, ids):
-        terms = set(words(text))
+        terms = set(evidence_words(text))
         nums = set(NUM.findall(text))
         missing = bool(ABSENT.search(text))
         findings = []
@@ -200,6 +222,16 @@ class Graph:
                 flags.append("compare measurement scope")
             if re.search(r"\b(causes?|causal|proves?)\b",text,re.I) and re.search(r"correlat|observational|associat",source,re.I):
                 flags.append("check causal interpretation")
+            for left,right,kind in (
+                    (r"train(?:ing)?",r"test(?:ing)?","data split"),
+                    (r"increas\w*|improv\w*|higher",r"decreas\w*|declin\w*|lower","direction"),
+                    (r"significant",r"non[- ]?significant|not (?:statistically )?significant","significance")):
+                def side(t):
+                    b = bool(re.search(r"\b(?:"+right+r")\b",t,re.I))
+                    a = bool(re.search(r"\b(?:"+left+r")\b",re.sub(r"\b(?:"+right+r")\b","",t,flags=re.I),re.I))
+                    return int(a)-int(b)
+                if side(text)*side(source)<0:
+                    flags.append("check interpretation of "+kind)
             if flags:
                 findings.append(dict(line=i,shared=overlap,checks=flags))
         return findings

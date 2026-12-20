@@ -166,6 +166,23 @@ def read(root, path, lines, audit):
                 series = matches[0].get("series")
                 if series is not None and (not isinstance(series,dict) or series.get("unit") != observation["unit"]):
                     raise ValueError("Panel observation and series unit must agree")
+        if "support" in row:
+            if row["support"] not in ("direct","partial","irrelevant","contradiction","indeterminate"):
+                raise ValueError("Specify panel support for this claim")
+            text(row,"interpretation")
+            text(row,"readability")
+        if "reading_bounds" in row:
+            from research_checks import reduction_bounds
+            bounds=row["reading_bounds"]
+            if not isinstance(bounds,dict) or not all(isinstance(bounds.get(k),list) and
+                    len(bounds[k])==2 and all(isinstance(x,str) for x in bounds[k])
+                    for k in ("baseline","proposed")):
+                raise ValueError("Use two ordered decimal strings per reading range")
+            try:
+                low,high=reduction_bounds(bounds["baseline"],bounds["proposed"])
+            except (ZeroDivisionError,ValueError):
+                raise ValueError("Invalid visual reading bounds") from None
+            row["reduction_percent_range"]=[str(low),str(high)]
         if row["role"] not in ROLES:
             raise ValueError("Unknown figure role")
     return dict(record=record,files=files,concerns=concerns)

@@ -4,6 +4,8 @@
 
 # Relecture d’articles scientifiques par un agent IA
 
+> La version 3.0 ajoute un mode facultatif adapté à la revue ou à la conférence, avec suivi des preuves et reprise de session. [Guide](veridex/PILOT.md) · [Résultats et limites](docs/validation.md)
+
 Confiez à **Veridex** un PDF, un projet LaTeX ou un brouillon Markdown. Votre assistant remonte du résumé aux données, refait les calculs et cherche ce qui pourrait invalider sa propre critique.
 
 **[Voir la vidéo de 30 secondes](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Lire l’exemple de rapport](examples/sample-review.md)** · **[Installer](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)

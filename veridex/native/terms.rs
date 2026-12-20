@@ -8,6 +8,25 @@ fn grams(s:&str)->HashSet<[char;3]> {
 fn main() {
     let stdin=io::stdin();
     let mut lines=stdin.lock().lines().map_while(Result::ok);
+    if std::env::args().nth(1).as_deref() == Some("--paths") {
+        use std::collections::BTreeMap;
+        for row in lines {
+            let mut adj = BTreeMap::<usize, Vec<usize>>::new();
+            for pair in row.split_whitespace() {
+                let (a,b) = pair.split_once(':').unwrap();
+                adj.entry(a.parse().unwrap()).or_default().push(b.parse().unwrap());
+            }
+            for (a, next) in &adj {
+                for b in next {
+                    for c in adj.get(b).into_iter().flatten() {
+                        print!("{a}:{b}:{c} ");
+                    }
+                }
+            }
+            println!();
+        }
+        return;
+    }
     let n:usize=lines.next().unwrap().parse().unwrap();
     let corpus:Vec<_>=lines.by_ref().take(n).map(|s|grams(&s)).collect();
     for query in lines {

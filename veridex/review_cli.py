@@ -13,6 +13,7 @@ State is stored in an output directory (auto-detected or specified via --dir).
 from __future__ import annotations
 
 import argparse
+from typing import TYPE_CHECKING
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
 from pathlib import Path
@@ -22,10 +23,16 @@ import os
 import re
 import sys
 
+if TYPE_CHECKING:
+    from reviewer_memory import ReviewLog
+
 # reviewer_memory.py sits next to this file
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit
 import session_policy
+import sqlite3
+import session_store
+import venue_policy
 import journals
 from rating_scales import CONFERENCE_SCALES, DEFAULT_CONFERENCE, format_score_with_scale, get_valid_scores
 
@@ -49,6 +56,8 @@ def get_output_dir(args) -> str:
 def load_log(output_dir: str) -> ReviewLog:
     from reviewer_memory import ReviewLog
     directory = Path(output_dir)
+    if session_store.pilot(directory):
+        return session_store.load(directory)
     marked = (directory / ".confidential").exists()
     if marked:
         session_policy.check_permissions(directory)
@@ -58,7 +67,9 @@ def load_log(output_dir: str) -> ReviewLog:
         print(f"Error: {STATE_FILE} not found in {output_dir}. Run 'init' first.", file=sys.stderr)
         sys.exit(1)
     with open(path) as f:
-        log = ReviewLog.model_validate_json(f.read())
+        raw = f.read()
+        log = ReviewLog.model_validate_json(raw)
+        log._legacy_digest = audit.digest(raw.encode())
     if log.audit.get("confidential"):
         if not marked:
             raise ValueError("Restore the missing confidential session marker")
@@ -104,7 +115,29 @@ def _strip_rl_fields(data: dict) -> dict:
 
 
 def save_log(log: ReviewLog, output_dir: str):
+    root = Path(output_dir)
+    if log._session:
+        session_store.commit(root,log)
+        return
+    if session_store.pilot(root):
+        raise ValueError("Cannot save a legacy log over a pilot")
+    from contextlib import ExitStack
+    with ExitStack() as stack:
+        if os.name == "posix":
+            import fcntl
+            fd=os.open(root,os.O_RDONLY)
+            stack.callback(os.close,fd)
+            fcntl.flock(fd,fcntl.LOCK_EX)
+        path=root/STATE_FILE
+        if log._legacy_digest and audit.digest(path.read_text().encode())!=log._legacy_digest:
+            raise ValueError("Stale session revision. Reload before retrying.")
+        _save_legacy(log,output_dir)
+        log._legacy_digest=audit.digest(path.read_text().encode())
+
+
+def _save_legacy(log,output_dir):
     path = os.path.join(output_dir, STATE_FILE)
+    moved = []
     if log.audit.get("exports") and os.path.isfile(path):
         previous = load_log(output_dir)
         if (audit.decision_key(previous) != audit.decision_key(log)
@@ -114,14 +147,24 @@ def save_log(log: ReviewLog, output_dir: str):
                 target = Path(output_dir) / name
                 if (Path(name).name == name and name.endswith(".md") and name != PAPER_FILE
                         and target.is_file()):
-                    target.rename(archive / name)
+                    moved.append((target,archive/name))
             log.audit["exports"] = []
             print(f"Superseded reviews archived at {archive}")
     data = log.model_dump()
     data = _strip_rl_fields(data)
     with tempfile.NamedTemporaryFile("w", dir=output_dir, delete=False, encoding="utf-8") as f:
         json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
-    os.replace(f.name, path)
+    try:
+        for original, archived in moved:
+            original.rename(archived)
+        os.replace(f.name, path)
+    except OSError:
+        for original, archived in moved:
+            if archived.exists():
+                archived.rename(original)
+        raise
+    finally:
+        Path(f.name).unlink(missing_ok=True)
 
 
 def split_list(value: str) -> list:
@@ -139,43 +182,10 @@ def split_ops(value: str) -> list:
 
 
 def convert_pdf_to_text(pdf_path: str) -> str:
-    """Convert PDF to markdown text.
-
-    Tries pymupdf4llm (best quality), falls back to pymupdf/fitz (basic).
-    """
-    try:
-        import pymupdf4llm
-        converted = pymupdf4llm.to_markdown(pdf_path)
-        if converted.strip():
-            return converted
-    except (ImportError, RuntimeError, ValueError) as error:
-        print(f"Using basic PDF text extraction ({type(error).__name__}).", file=sys.stderr)
-
-    try:
-        import pymupdf
-        doc = pymupdf.open(pdf_path)
-        pages = [page.get_text() for page in doc]
-        doc.close()
-        return "\n\n".join(pages)
-    except ImportError:
-        pass
-
-    try:
-        import fitz
-        doc = fitz.open(pdf_path)
-        pages = [page.get_text() for page in doc]
-        doc.close()
-        return "\n\n".join(pages)
-    except ImportError:
-        pass
-
-    print(
-        "Error: No PDF library found. Install one:\n"
-        "  pip install pymupdf4llm   # recommended — produces markdown\n"
-        "  pip install pymupdf       # basic text extraction",
-        file=sys.stderr,
-    )
-    sys.exit(1)
+    """Read geometrically sorted text without starting a layout model."""
+    import pymupdf
+    with pymupdf.open(pdf_path) as doc:
+        return "\n\n".join(page.get_text(sort=True) for page in doc)
 
 
 def resolve_tex_inputs(tex_path: str) -> str:
@@ -316,7 +326,7 @@ def _format_evidence_section(log: ReviewLog) -> list:
     return parts
 
 
-def format_review(log: ReviewLog, include_evidence: bool = True) -> str:
+def format_review(log: ReviewLog, include_evidence: bool = True, *, origins=None) -> str:
     """Format the review outline as a clean markdown review.
 
     When include_evidence is True, each strength/weakness/question is
@@ -326,9 +336,15 @@ def format_review(log: ReviewLog, include_evidence: bool = True) -> str:
     outline = log.review_outline
     parts = ["# Veridex · Scientific peer review", ""]
 
+    def emit(key, text):
+        if origins is not None:
+            start = sum(len(part) + 1 for part in parts)
+            origins.append((start, start + len(text), key))
+        parts.append(text)
+
     if outline.summary:
         parts.append("## Summary\n")
-        parts.append(outline.summary)
+        emit("summary", outline.summary)
         parts.append("")
 
     for prefix, field in audit.SECTIONS.items():
@@ -342,16 +358,21 @@ def format_review(log: ReviewLog, include_evidence: bool = True) -> str:
             if include_evidence and log.conference in journals.JOURNALS:
                 point = f"{prefix}{index}"
                 label = f'<a id="point-{point}"></a>**{point}** '
-            parts.append("- " + label + (_format_item_with_links(item) if include_evidence else item.text))
+            emit(f"{prefix}{index}", "- " + label + (_format_item_with_links(item) if include_evidence else item.text))
         parts.append("")
 
     if outline.overall_score is not None:
         parts.append("## Overall Score\n")
-        parts.append(format_score_with_scale(outline.overall_score, log.conference))
+        emit("score", format_score_with_scale(outline.overall_score, log.conference))
         parts.append("")
 
     if include_evidence:
-        parts.extend(_format_evidence_section(log))
+        current = "template"
+        for part in _format_evidence_section(log):
+            anchor = re.match(r'<a id="([cqn]\d+)">', part)
+            if anchor:
+                current = "record/" + anchor[1].upper()
+            emit(current, part)
 
     return "\n".join(parts)
 
@@ -361,12 +382,18 @@ def format_review(log: ReviewLog, include_evidence: bool = True) -> str:
 def cmd_init(args):
     if args.confidential and (args.allow_search or args.layout):
         raise ValueError("Confidential sessions disable external search and optional layout extraction")
-    policy = session_policy.intake(args)
+    if args.pilot:
+        import pilot_cli as pilot
+        policy=pilot.intake(args)
+    else:
+        if args.permit:
+            raise ValueError("--permit requires --pilot")
+        policy = session_policy.intake(args)
     if args.contracts and args.pdf and not args.confirm_pair:
         raise ValueError("Check title, revision, page correspondence, signs and units before --confirm-pair")
     if args.confirm_pair and not args.pdf:
         raise ValueError("--confirm-pair requires --pdf")
-    if args.confidential:
+    if args.confidential or args.pilot:
         # Probe the destination filesystem before reading any source bytes.
         parent = Path(args.dir).absolute().parent if args.dir else Path.cwd()
         parent.mkdir(parents=True, exist_ok=True)
@@ -494,10 +521,15 @@ def cmd_init(args):
             state["rigorous"] = True
         # The initial state is staged atomically. ReviewLog fills empty collections on load.
         data = dict(conference=conf, review_outline=dict(conference=conf), audit=state)
-        with (staged / STATE_FILE).open("x", encoding="utf-8") as stream:
-            if hasattr(os, "fchmod"):
-                os.fchmod(stream.fileno(), 0o600)
-            json.dump(data, stream, separators=(",", ":"), ensure_ascii=False)
+        if args.pilot:
+            if venue_policy.declaration(args.permit)!=policy:
+                raise ValueError("Permission changed")
+            session_store.create(staged,args.permit,policy,data)
+        else:
+            with (staged / STATE_FILE).open("x", encoding="utf-8") as stream:
+                if hasattr(os, "fchmod"):
+                    os.fchmod(stream.fileno(), 0o600)
+                json.dump(data, stream, separators=(",", ":"), ensure_ascii=False)
         backup = None
         if root.exists() and any(root.iterdir()):
             backup = Path(tempfile.mkdtemp(prefix=root.name + ".previous-", dir=root.parent)) / "session"
@@ -516,8 +548,10 @@ def cmd_init(args):
 
     print(f"Output directory → {output_dir}")
     print(f"Paper saved → {os.path.join(output_dir, PAPER_FILE)} ({len(text)} chars)")
-    print(f"ReviewLog initialized → {os.path.join(output_dir, STATE_FILE)}")
-    if conf in journals.JOURNALS:
+    print(f"ReviewLog initialized → {os.path.join(output_dir, session_store.DB if args.pilot else STATE_FILE)}")
+    if conf == "unscored":
+        print("No official score. Use decision --abstain.")
+    elif conf in journals.JOURNALS:
         journals.describe(conf)
     else:
         scale = CONFERENCE_SCALES[conf]
@@ -634,6 +668,8 @@ def cmd_outline(args):
         return
 
     if section == "summary":
+        if log._session:
+            log.audit["summary_claims"] = split_list(args.claims) if args.claims else []
         log.update_outline(section="summary", content=args.content)
         save_log(log, output_dir)
         print("Summary saved" if log.audit.get("confidential") else f"Set summary: {args.content[:80]}...")
@@ -707,13 +743,24 @@ def cmd_show(args):
 def write_review(log, output_dir, filename, include_evidence):
     if log.audit.get("confidential"):
         include_evidence = False
-    appendix = audit.report(log, Path(output_dir), include_evidence)
-    text = format_review(log, include_evidence=include_evidence) + appendix
+
     if Path(filename).name != filename or not filename.endswith(".md") or filename in (PAPER_FILE, STEPS_MD):
         raise ValueError("Use a separate Markdown filename in the session directory")
     target = Path(output_dir) / filename
     if target.is_symlink():
         raise ValueError("Cannot export through a symlink")
+    if log._session:
+        import review_scope
+        from hashlib import sha256
+        text = review_scope.draft(log, Path(output_dir), format_review, include_evidence)
+        proof = log.audit.get("proofread", {})
+        if (not review_scope.verified(log) or proof["evidence"] != include_evidence
+                or proof["draft_digest"] != sha256(text.encode()).hexdigest()):
+            raise ValueError("Verify report sentences with proofread for this export variant")
+        log._export=session_store.publish(Path(output_dir),log,filename,text)
+        return text
+    appendix = audit.report(log, Path(output_dir), include_evidence)
+    text = format_review(log, include_evidence=include_evidence) + appendix
     if filename not in log.audit["exports"]:
         log.audit["exports"].append(filename)
         save_log(log, output_dir)
@@ -729,20 +776,23 @@ def cmd_export(args):
     log = load_log(output_dir)
     filename = args.output or REVIEW_FILE
     write_review(log, output_dir, filename, not args.no_evidence)
-    out_path = Path(output_dir) / filename
+    out_path = Path(output_dir) / (log._export or filename)
     print(f"Review exported → {out_path}")
 
 
 def cmd_step(args):
     """Append one investigation step to the trajectory record."""
     output_dir = get_output_dir(args)
-    audit.source(load_log(output_dir), Path(output_dir))
+    log=load_log(output_dir)
+    audit.source(log, Path(output_dir))
     for field in (args.target, args.why, args.action, args.found):
         audit.required(field)
     path = os.path.join(output_dir, STEPS_FILE)
 
     n = 0
-    if os.path.exists(path):
+    if log._session:
+        n=len(log._steps)
+    elif os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             n = sum(1 for line in f if line.strip())
 
@@ -754,6 +804,23 @@ def cmd_step(args):
         "found": args.found,
         "ops": split_ops(args.ops),
     }
+    if log._session:
+        if args.operation_id is not None:
+            token = args.operation_id
+            if not token.isascii() or not token.isprintable() or not token.strip() or token != token.strip() or len(token) > 128:
+                raise ValueError("Use a short nonempty operation ID")
+            operations = log.audit.setdefault("step_operations", {})
+            signature = venue_policy.digest({k:v for k,v in rec.items() if k != "step"})
+            if token in operations:
+                prev = operations[token]
+                if prev["digest"] != signature:
+                    raise ValueError("Conflicting operation ID")
+                print(f"Step {prev['step']} recorded")
+                return
+            operations[token] = dict(step=n+1, digest=signature)
+        session_store.commit(Path(output_dir),log,step=rec)
+        print(f"Step {n+1} recorded")
+        return
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     print(f"Step {rec['step']} recorded → {path}")
@@ -813,6 +880,9 @@ def cmd_finalize(args):
     if not log.audit.get("confidential"):
         print(review_text)
 
+    if log._session:
+        print(f"Review exported → {log._export}")
+        return
     # Render the trajectory, if any steps were recorded
     steps_path = None if log.audit.get("confidential") else render_steps(output_dir)
 
@@ -865,26 +935,32 @@ def main():
     p = sub.add_parser("benchmark", help="Score alert probabilities on held-out papers")
     p.add_argument("--input", type=Path, required=True)
     p.add_argument("--calibration", type=Path)
+    p.add_argument("--cloud-report",type=Path,help="Use imported public cloud scores with separate labels")
+    p.add_argument("--baseline", type=Path,help="Paired prior scores on the same cases")
     p.add_argument("--threshold", type=float, default=.5)
     p.add_argument("--backend", choices=("sqlite","duckdb"), default="sqlite")
 
     p = sub.add_parser("reason_batch", help="Audit local evidence, results and claim consistency")
+    screening=p.add_mutually_exclusive_group()
+    screening.add_argument("--screen",action="store_true",help="Compact Codex Astra screening for a text batch")
+    screening.add_argument("--paired-screen",action="store_true",help="Full text recovery and blinded Astra counter-review")
     import astra_review
     astra_review.options(p)
     p.add_argument("--input", type=Path, required=True)
-    p.add_argument("--model", type=Path)
     p.add_argument("--device", choices=("cpu","cuda"), default="cpu")
     # init
     p = sub.add_parser("init", help="Convert paper and create output directory")
     p.add_argument("paper", help="Path to paper file (.pdf, .tex, .md) or directory containing main.tex")
     p.add_argument("--pdf", help="Matching compiled PDF for a text or LaTeX manuscript")
     p.add_argument("--confirm-pair", action="store_true", help="I checked the paired text and PDF against each other")
+    p.add_argument("--pilot",action="store_true")
+    p.add_argument("--permit",type=Path)
     p.add_argument("--policy", type=Path, help="Content-free JSON authorization declaration")
     p.add_argument("--assigned", action="store_true", help="Require an assigned-review authorization record")
     p.add_argument("--confidential", action="store_true", help="Block skill uploads, search and demo use. Require a host evidence pass.")
     p.add_argument("--contracts", action="store_true", help="Require an evidence contract per claim and host review")
     p.add_argument("--rigorous", action="store_true", help="Require host verification of the evidence and summary")
-    p.add_argument("--layout", action="store_true", help="Use optional pymupdf4llm layout extraction for PDF input")
+    p.add_argument("--layout", action="store_true", help="Use geometrically sorted PDF text")
     p.add_argument("--allow-search", action="store_true", help="Record permitted external literature checks")
     p.add_argument("--force", action="store_true", help="Overwrite existing state")
     venue = p.add_mutually_exclusive_group()
@@ -898,6 +974,8 @@ def main():
     if sys.argv[offset:offset+1] == ["init"]:
         dispatch(parser, parser.parse_args())
         return
+    import pilot_cli as pilot
+    pilot.commands(sub)
     audit.commands(sub)
     sub.add_parser("private", help="Read one confidential write as a JSON argument array from stdin")
     # add_claim
@@ -959,6 +1037,7 @@ def main():
     p.add_argument("--why", required=True, help="Why this target was picked now")
     p.add_argument("--action", required=True, help="What was read, searched, or computed")
     p.add_argument("--found", required=True, help="Evidence found")
+    p.add_argument("--operation-id", help="Stable step request ID for pilot retries")
     p.add_argument("--ops", help="Semicolon-separated log operations produced (e.g. 'add_claim C1; update_claim C2=weak')")
 
     # show
@@ -976,11 +1055,35 @@ def main():
     p.add_argument("--no-evidence", action="store_true",
                     help="Omit evidence links and the Evidence appendix")
 
+    for name in PRIVATE_WRITES.union({"inventory","reopen","handoff","proofread"}) - {"host_plan","host_review","set_journal","set_conference"}:
+        if name in sub.choices:
+            sub.choices[name].add_argument("--mutation-id", help="Stable pilot write identity")
+            sub.choices[name].add_argument("--expected-revision", type=int)
     args = parser.parse_args()
     dispatch(parser, args)
 
 
 def dispatch(parser, args):
+    if getattr(args,"mutation_id",None) is None and getattr(args,"expected_revision",None) is None:
+        return _dispatch(parser,args)
+    try:
+        if args.command == "proofread" and args.output:
+            raise ValueError("Mutation IDs apply only to proofread replies")
+        root = Path(args.dir).absolute() if args.dir else None
+        if root is not None:
+            import pilot_cli
+            pilot_cli.guard(root, args)
+        with session_store.request(root,args) as prior:
+            if prior is None:
+                return _dispatch(parser,args)
+            print(json.dumps({"committed_revision":prior}))
+    except session_store.Replayed as done:
+        print(json.dumps({"committed_revision":done.args[0]}))
+    except (ValueError,OSError,sqlite3.Error) as exc:
+        parser.error(str(exc))
+
+
+def _dispatch(parser, args):
     commands = {
         "init": cmd_init,
         "add_claim": cmd_add_claim,
@@ -998,15 +1101,30 @@ def dispatch(parser, args):
         "finalize": cmd_finalize,
     }
     try:
+        import pilot_cli as pilot
+        if args.command=="preflight":
+            print(json.dumps(venue_policy.preview(venue_policy.declaration(args.permit))))
+            return
+        if args.dir:
+            pilot.guard(Path(args.dir).absolute(),args)
+        if args.command in pilot.COMMANDS:
+            print(json.dumps(pilot.run(args,Path(get_output_dir(args)),load_log,format_review)))
+            return
+        if any(getattr(args,key,None) for key in ("model","embed","rerank","nli","ocr")):
+            raise ValueError("Local models are disabled. Use reason --cloud and the active cloud model.")
         if args.command == "private":
             private_write(parser, get_output_dir(args))
         elif args.command == "benchmark":
             from calibration import benchmark
-            print(json.dumps(benchmark(args.input, args.calibration, args.threshold, args.backend)))
+            print(json.dumps(benchmark(args.input, args.calibration, args.threshold, args.backend, args.baseline, args.cloud_report)))
         elif args.command == "reason_batch":
             from astra_review import dispatch
             with args.input.open(encoding="utf-8") as stream:
-                result=dispatch((json.loads(line) for line in stream),args)
+                from cloud_batch import decode
+                docs=[decode(line) for line in stream]
+                if any(any(k.startswith("_") for k in doc) for doc in docs if isinstance(doc,dict)):
+                    raise ValueError("Session PDF metadata is reserved")
+                result=dispatch(docs,args)
             print(json.dumps(result,ensure_ascii=False))
         elif args.command == "semantic_batch":
             from semantic import evaluate
@@ -1040,7 +1158,7 @@ def dispatch(parser, args):
             log = load_log(str(root))
             if audit.run(log, root, args):
                 save_log(log, str(root))
-    except (ValueError, OSError, RuntimeError) as exc:
+    except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
         parser.error(str(exc))
 
 

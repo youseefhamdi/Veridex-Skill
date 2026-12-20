@@ -10,7 +10,22 @@ def source_id(paper):
     return sha256(paper.encode()).hexdigest()
 
 
-def records(path):
+def records(path,cloud_report=None):
+    scores = None
+    if cloud_report is not None:
+        from astra_review import unique
+        report=json.loads(cloud_report.read_text(encoding="utf-8"),object_pairs_hook=unique)
+        if (not isinstance(report,dict) or report.get("mode")!="cloud-host" or
+                report.get("confidential") is not False or not isinstance(report.get("claims"),list)):
+            raise ValueError("Expected a non-confidential cloud result")
+        scores={}
+        for item in report["claims"]:
+            if not isinstance(item,dict) or not all(isinstance(item.get(k),str) for k in ("paper","uid")):
+                raise ValueError("Malformed cloud claim")
+            key=(item["paper"],item["uid"])
+            if key in scores:
+                raise ValueError("Repeated cloud claim")
+            scores[key]=item.get("uncalibrated_error_score")
     seen = set()
     with path.open() as f:
         for line in f:
@@ -22,10 +37,14 @@ def records(path):
             if key in seen:
                 raise ValueError("Repeated case")
             seen.add(key)
-            x,y = obj.get("score"),obj.get("label")
+            if scores is not None and (key not in scores or "score" in obj):
+                raise ValueError("Supply matched labels only for cloud scoring")
+            x,y = (scores[key] if scores is not None else obj.get("score")),obj.get("label")
             if type(x) not in (int,float) or not math.isfinite(x) or not 0<=x<=1 or type(y)!=int or y not in (0,1):
                 raise ValueError("Expected a finite score in [0,1] and a binary label")
-            yield source_id(obj["paper"]),x,y
+            yield (source_id(obj["paper"]),obj["uid"]),x,y
+    if scores is not None and seen!=scores.keys():
+        raise ValueError("Incomplete cloud labels")
 
 
 def fit(rows):
@@ -48,28 +67,52 @@ def metrics(rows,threshold):
     tp=sum(x>=threshold and y==1 for x,y in rows)
     fp=sum(x>=threshold and y==0 for x,y in rows)
     fn=sum(x<threshold and y==1 for x,y in rows)
+    return summarize(n,tp,fp,fn,sum((x-y)**2 for x,y in rows)/n)
+
+
+def summarize(n,tp,fp,fn,brier):
     def ratio(a,b):
         return a/b if b else None
-    return dict(n=n,tp=tp,fp=fp,fn=fn,tn=n-tp-fp-fn,accuracy=1-(fp+fn)/n,
-                precision=ratio(tp,tp+fp),recall=ratio(tp,tp+fn),f1=ratio(2*tp,2*tp+fp+fn),
-                brier=sum((x-y)**2 for x,y in rows)/n)
+    result = dict(n=n,tp=tp,fp=fp,fn=fn,tn=n-tp-fp-fn,accuracy=(n-fp-fn)/n,
+                fpr=ratio(fp,n-tp-fn),precision=ratio(tp,tp+fp),recall=ratio(tp,tp+fn),f1=ratio(2*tp,2*tp+fp+fn),
+                brier=brier)
 
 
-def benchmark(data, calibration=None, threshold=.5, backend="sqlite"):
+    targets = {"phase_1":(.72,.85,.55,.668,.10),"advanced":(.90,.95,.85,.897,.05)}
+    result["targets"] = {}
+    for name,limits in targets.items():
+        checks = {}
+        for key,limit in zip(("accuracy","precision","recall","f1","fpr"),limits):
+            value = result[key]
+            checks[key] = value is not None and (value<=limit if key=="fpr" else value>=limit)
+        result["targets"][name] = dict(checks=checks,passed=all(checks.values()))
+    return result
+
+
+def benchmark(data, calibration=None, threshold=.5, backend="sqlite", baseline=None, cloud_report=None):
     if not 0<=threshold<=1:
         raise ValueError("Invalid threshold")
-    test=list(records(data))
+    test=list(records(data,cloud_report))
     if not test:
         raise ValueError("Empty test set")
-    report=dict(threshold=threshold,raw=metrics([(x,y) for _,x,y in test],threshold))
-    if calibration is None:
-        return report
-    train=list(records(calibration))
-    papers={p for p,_,_ in train}
-    if papers.intersection(p for p,_,_ in test):
+    report=dict(threshold=threshold,backend=backend)
+    if cloud_report:
+        report["score_definition"]="maximum uncalibrated part error score"
+    train=list(records(calibration)) if calibration is not None else []
+    papers={p for (p,_),_,_ in train}
+    if papers.intersection(p for (p,_),_,_ in test):
         raise ValueError("Calibration and evaluation papers overlap")
-    if {r[2] for r in train}!={0,1} or len(papers)<2:
+    if calibration is not None and ({r[2] for r in train}!={0,1} or len(papers)<2):
         raise ValueError("Calibration needs both classes and at least two papers")
+    if baseline is not None:
+        old={key:(x,y) for key,x,y in records(baseline)}
+        if len(old)!=len(test) or any(k not in old or old[k][1]!=y for k,x,y in test):
+            raise ValueError("Baseline cases or labels do not match")
+        report["baseline"]=metrics(list(old.values()),threshold)
+        report["changes"]={name:sum(y==label and (old[k][0]>=threshold)==prior and
+                (x>=threshold)!=prior for k,x,y in test)
+            for name,label,prior in (("errors_gained",1,False),("errors_lost",1,True),
+                                    ("false_alerts_added",0,False),("false_alerts_removed",0,True))}
     if backend=="duckdb":
         try:
             import duckdb
@@ -79,6 +122,16 @@ def benchmark(data, calibration=None, threshold=.5, backend="sqlite"):
     else:
         db=sqlite3.connect(":memory:")
     try:
+        db.execute("create table evaluation (score double, label integer)")
+        db.executemany("insert into evaluation values (?,?)",[(x,y) for _,x,y in test])
+        summary = db.execute("""select count(*),
+            count(*) filter(where score>=? and label=1),
+            count(*) filter(where score>=? and label=0),
+            count(*) filter(where score<? and label=1),
+            avg((score-label)*(score-label)) from evaluation""",[threshold]*3).fetchone()
+        report["raw"]=summarize(*summary)
+        if not train:
+            return report
         db.execute("create table examples (score double, label integer)")
         db.executemany("insert into examples values (?,?)",[(x,y) for _,x,y in train])
         model=fit(db.execute("select score,count(*),sum(label) from examples group by score order by score").fetchall())

@@ -4,6 +4,8 @@
 
 # مراجعة الأوراق العلمية باستخدام وكيل ذكي
 
+> الإصدار 3.0 يضيف مراجعة اختيارية وفق متطلبات جهة النشر، وتتبّع الأدلة واستئناف العمل. [دليل الاستخدام](veridex/PILOT.md) · [نتائج التقييم وحدودها](docs/validation.md)
+
 أعطِ **Veridex** مسوّدة بصيغة PDF أو LaTeX أو Markdown. يتتبّع مساعدك الذكي الادعاء من الملخّص إلى البيانات، ويعيد الحساب، ثم يبحث عن دليل قد يدحض اعتراضه.
 
 **[شاهد العرض في ٣٠ ثانية](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[اقرأ نموذج المراجعة](examples/sample-review.md)** · **[التثبيت](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)

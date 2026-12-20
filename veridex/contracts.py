@@ -125,7 +125,9 @@ def tasks_for(log, tasks, bindings):
                 "issues, regressions and reused anchors. A new phrase cannot prove an experiment.")
         for kind in record["types"]:
             name = f"obligation/{key}/{kind}"
-            tasks[name] = dict(instruction=OBLIGATIONS[kind]+" Check omitted failures and scope limitations.",
+            if log._session:
+                base["applicability"]="Identify the exact inference requiring this evidence, valid alternatives, and what survives without it."
+            tasks[name] = dict(instruction=OBLIGATIONS[kind]+" Check omitted failures and scope limitations. "+base.get("applicability",""),
                                input=dict(claim=base["claim"],sections=base["sections"],
                                           ablation=base["ablation"],contract=base["contract"]))
             bindings[name] = bindings["map/"+key]

@@ -159,3 +159,28 @@ def scan(log, lines, *, reference=True, abstract=False):
                               for m in normal_pairs(line)], latex=lint(cleaned) if tex else [],
                 unanchored_lines=sorted({r["line"] for r in candidates + secondary
                                          if not r["anchored_claims"] and not r["exclusion"]}))
+
+
+def reading_units(lines, size=32):
+    """Include appendices and non-matching text regardless of search hits."""
+    for i in range(0,len(lines),size):
+        block=lines[i:i+size]
+        if any(line.strip() for line in block):
+            yield i+1,block
+
+
+def trace_index(lines):
+    """Reading prompts only. Distant occurrences do not establish an error."""
+    symbols, panels = defaultdict(list), defaultdict(list)
+    comparisons, citations = [], []
+    for number, text in enumerate(lines, 1):
+        for symbol in set(re.findall(r"\b[A-Za-z]_\{?[a-zA-Z0-9]+\}?", text)):
+            symbols[symbol.rstrip("}").replace("{","")].append(number)
+        for label in set(re.findall(r"\b(?:fig(?:ure)?\.?|table)\s*\d+[a-z]?", text, re.I)):
+            panels[re.sub(r"fig(?:ure)?\.?\s*", "fig", label.lower()).replace(" ", "")].append(number)
+        if re.search(r"\b(?:higher|lower|increas\w*|decreas\w*|improv\w*|degrad\w*|ablation|worse|better)\b", text, re.I):
+            comparisons.append(number)
+        if re.search(r"\\cite\w*\{|\[\d+(?:[,–-]\s*\d+)*\]", text):
+            citations.append(number)
+    return dict(symbols=dict(symbols), figures_and_tables=dict(panels),
+                comparisons=comparisons, citations=citations)

@@ -95,19 +95,47 @@ def scientific_checks(lines, audits, bounds=None, exact=None):
     return checks
 
 
-def inspect_pdf(data, ocr=False):
+def numeric_rows(words):
+    """Keep physical row candidates separate from inferred cells and reading order."""
+    groups=[]
+    for word in sorted(words,key=lambda w:(w[1]+w[3],w[0])):
+        mid=(word[1]+word[3])/2
+        if not groups or mid-groups[-1][0]>min(2.5,(word[3]-word[1])/3):
+            groups.append((mid,[]))
+        groups[-1][1].append(word)
+    rows=[]
+    for _,group in groups:
+        group.sort(key=lambda w:w[0])
+        if sum(bool(re.fullmatch(r"[+−-]?\d[\d,.]*%?",w[4])) for w in group)<2:
+            continue
+        # A wide gap is a hint, never proof of a column boundary.
+        if not any(b[0]-a[2]>max(6,a[3]-a[1]) for a,b in zip(group,group[1:])):
+            continue
+        rows.append(dict(bbox=[min(w[0] for w in group),min(w[1] for w in group),
+                               max(w[2] for w in group),max(w[3] for w in group)],
+                         words=[dict(text=w[4],bbox=list(w[:4])) for w in group]))
+    return rows
+
+
+def inspect_pdf(data, ocr=False, native=None, axes=None, cuda=None):
+    if ocr:
+        raise ValueError("Use an authorized cloud host with image input for OCR")
     import pymupdf
     results = []
     with pymupdf.open(stream=data,filetype="pdf") as doc:
         for page in doc:
             entry = dict(page=page.number+1,tables=[],figures=[],captions=[])
+            entry["numeric_row_candidates"]=numeric_rows(page.get_text("words"))
             # Prefer actual ruling lines over inferred whitespace columns.
             import inspect
             params = inspect.signature(pymupdf.table.find_tables).parameters
-            ruled = page.find_tables(use_layout=False).tables if "use_layout" in params else []
-            for t in ruled or page.find_tables().tables:
+            ruled = (page.find_tables(use_layout=False) if "use_layout" in params else page.find_tables()).tables
+            for t in ruled:
                 entry["tables"].append(dict(method="ruled" if ruled else "detected",bbox=list(t.bbox),rows=t.extract(),
                     cells=[[list(c) if c else None for c in row.cells] for row in t.rows]))
+                table = entry["tables"][-1]
+                table["spans"] = cell_spans(table["cells"],native)
+                table["percentage_check"] = percentage_check(table["rows"],page.get_textbox(t.bbox))
             for item in page.get_image_info():
                 entry["figures"].append(dict(bbox=list(item["bbox"]),kind="raster"))
             for block in page.get_text("blocks"):
@@ -116,13 +144,87 @@ def inspect_pdf(data, ocr=False):
             for rect in page.cluster_drawings():
                 if rect.width>55 and rect.height>40:
                     entry["figures"].append(dict(bbox=list(rect),kind="vector"))
-            if ocr and (entry["figures"] or not page.get_text().strip()):
-                scale = min(2.5,2400/max(page.rect.width,page.rect.height,1))
-                pix = page.get_pixmap(matrix=pymupdf.Matrix(scale,scale),colorspace=pymupdf.csGRAY)
-                proc = subprocess.run(["tesseract","stdin","stdout","--psm","11"],input=pix.tobytes("png"),
-                                      capture_output=True,timeout=45,check=False)
-                if proc.returncode:
-                    raise ValueError("Local OCR failed")
-                entry["unverified_ocr"] = proc.stdout.decode("utf-8",errors="replace")
+            if axes:
+                for figure in entry["figures"]:
+                    rect = pymupdf.Rect(figure["bbox"]) & page.rect
+                    if rect.is_empty:
+                        continue
+                    scale = min(2.,1600/max(rect.width,rect.height,1))
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale,scale),clip=rect,colorspace=pymupdf.csGRAY)
+                    if pix.width and pix.height:
+                        figure["axis_candidates"] = axis_candidates(pix,axes,cuda)
             results.append(entry)
     return results
+
+
+def cell_spans(cells, native=None):
+    """Map each physical cell to half-open column and row intervals."""
+    boxes = [tuple(round(v,1) for v in box) for row in cells for box in row if box]
+    if not boxes:
+        return []
+    x = sorted({v for box in boxes for v in box[::2]})
+    y = sorted({v for box in boxes for v in box[1::2]})
+    if len(x)<2 or len(y)<2:
+        return []
+    if native:
+        fields = [len(x),len(y),*x,*y,*(v for box in boxes for v in box)]
+        answer, = execute([str(native.resolve())],["G "+" ".join(map(str,fields))])
+        values = list(map(int,answer.split()))
+        if len(values)!=4*len(boxes):
+            raise ValueError("Incomplete grid")
+        spans = [values[i:i+4] for i in range(0,len(values),4)]
+    else:
+        xs,ys = ({v:i for i,v in enumerate(axis)} for axis in (x,y))
+        spans = [[xs[a],ys[b],xs[c],ys[d]] for a,b,c,d in boxes]
+    result = []
+    for box,(a,b,c,d) in zip(boxes,spans):
+        if not (0<=a<=c<len(x) and 0<=b<=d<len(y)) or (x[a],y[b],x[c],y[d])!=box:
+            raise ValueError("Invalid grid boundaries")
+        if a<c and b<d:
+            result.append(dict(bbox=box,columns=[a,c],rows=[b,d]))
+    return result
+
+
+def axis_candidates(pix,device,cuda=None):
+    """Return dense horizontal/vertical ink runs as hints in crop pixels."""
+    w,h = pix.width,pix.height
+    if device=="cuda":
+        if not cuda:
+            raise ValueError("Supply a trusted --cuda-axes executable")
+        proc = subprocess.run([str(cuda.resolve())],input=f"{w} {h}\n".encode()+pix.samples,
+                              capture_output=True,timeout=45,check=False)
+        if proc.returncode:
+            raise ValueError("CUDA axis projection failed")
+        sums = list(map(int,proc.stdout.split()))
+        if len(sums)!=w+h or any(not 0<=n<=(h if i<w else w) for i,n in enumerate(sums)):
+            raise ValueError("Invalid CUDA projection")
+        columns,rows = sums[:w],sums[w:]
+    else:
+        import numpy as np
+        ink = np.frombuffer(pix.samples,dtype=np.uint8).reshape(h,w)<128
+        columns,rows = ink.sum(axis=0),ink.sum(axis=1)
+    result = dict(width=w,height=h,device=device)
+    for key,counts,size in (("vertical",columns,h),("horizontal",rows,w)):
+        indices = [i for i,n in enumerate(counts) if 100*n>=55*size]
+        runs = []
+        for i in indices:
+            if runs and runs[-1][1]==i:
+                runs[-1][1]+=1
+            else:
+                runs.append([i,i+1])
+        result[key] = runs
+    return result
+
+
+def percentage_check(rows,source):
+    """Flag discordant readings without guessing which decimal placement is valid."""
+    from collections import Counter
+    from decimal import Decimal
+    def values(text):
+        matches = re.findall(r"(?<![\d.])([+−-]?\d+(?:[ \t]*\.[ \t]*\d+)?)[ \t]*%",text)
+        return Counter(Decimal(re.sub(r"\s","",x.replace("−","-"))) for x in matches)
+    grid = values("\n".join(cell for row in rows for cell in row if cell))
+    page = values(source)
+    return dict(status="inspect original" if grid!=page else ("same values" if grid else "no percentages"),
+                grid_only=[str(x) for x in (grid-page).elements()],
+                source_only=[str(x) for x in (page-grid).elements()])

@@ -137,3 +137,13 @@ def bundle(lines,ids,reason,claim):
         proof=None
     return dict(links=links,calculation=proof,
                 evidence=[dict(line=i,quote=lines[i-1]) for i in expanded])
+
+
+def panel_claims(dossiers):
+    """Return every declared claim per panel, even if their scientific judgments differ."""
+    result={}
+    for claim,data in dossiers.items():
+        for row in data["record"].get("figures",[]):
+            key=(row["page"],row["label"],row.get("panel",""))
+            result.setdefault(key,{})[claim]=row.get("support","unassessed")
+    return [dict(page=k[0],label=k[1],panel=k[2],claims=v) for k,v in result.items()]

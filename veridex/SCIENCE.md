@@ -61,3 +61,22 @@ Review each screen.normal_pairs match in context. For a single unadjusted two-si
 {"id":"z1","kind":"inference","line":2,"quote":"z = 1.96, p = 0.050","model":"two-sided-normal","adjusted":false}
 ```
 The check recomputes the two-tailed normal probability across the printed z rounding interval and compares it with the rounded p interval. Non-overlap is a conflict under these assumptions. Overlap at the 0.05 boundary stays unresolved. Confirm the test specification separately. For t tests, multiplicity adjustment, inequality reporting, nonstandard rounding or uncertain models abstain. Never infer a defect just because no pair was parsed.
+
+
+## [Session pilot](PILOT.md)
+
+Paired records may declare measured_unit and inference_unit together. Different units leave generalization unresolved even if a sign test reproduces. Matching unit labels alone cannot establish independence.
+
+## Group weighting sensitivity
+
+When success counts are reported for distinct groups, check both the rate for a randomly selected observation and the average rate for an equally weighted group. With `science C1 --record SESSION/groups.json`, supply a local record like this one using the actual source lines.
+
+```json
+{"id":"sites","kind":"stratified","metric":"success","inference_unit":"site","assumptions":"Distinct sites, same endpoint","line":1,"quote":"Observed proportions","groups":[{"name":"Site A","line":2,"quote":"Site A 1/2","x":1,"n":2},{"name":"Site B","line":3,"quote":"Site B 8/8","x":8,"n":8}]}
+```
+
+The observation-weighted result is 9/10 and the equally weighted result is 3/4. Verify grouping, missingness, common endpoints and dependence. A difference can reflect group size. This descriptive calculation cannot validate the manuscript's sampling assumptions or replace an inferential test. Do not use a sensitivity check as sole evidence for an empirical claim.
+
+### Cross-section evidence
+
+Use the pilot synthesis trace index as a reading aid. Compare definitions, aliases and assumptions at each use, including appendices. A changed letter alone need not imply a changed quantity. For directional claims identify the intervention and actual comparison. For each consequential panel connect the rendered legend, axis, units, uncertainty and subgroup to the precise text claim. State what survives a contradiction. Ask authors to resolve discrepancies themselves.

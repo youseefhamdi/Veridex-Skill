@@ -273,6 +273,15 @@ def record(path, lines, quoted_span, *, private_root=None):
             raise ValueError("Cite the exact equation before checking it")
         status, detail = identity(lhs, rhs, domain)
         detail = f"{lhs} = {rhs} ({domain}): {detail}"
+    elif kind == "stratified":
+        from stat_verify import stratified_counts
+        for field in ("metric","inference_unit","assumptions"):
+            text(rec,field)
+        results=stratified_counts(rec.get("groups"),lines,quoted_span)
+        status="consistent"
+        detail=(f"{rec['metric']} · observation-weighted {results['observation_weighted']}, "
+                f"equal-group {results['group_weighted']}, group range {results['minimum']} to {results['maximum']}. "
+                "Descriptive sensitivity only. Check group overlap, selection and independence.")
     elif kind == "inference":
         status, detail = inference(rec,evidence["quote"])
         if status!="unresolved" and inference(rec,lines[evidence["line"]-1])[0]!=status:
@@ -284,6 +293,14 @@ def record(path, lines, quoted_span, *, private_root=None):
     else:
         raise ValueError("Unknown scientific check")
     row = dict(kind=kind, status=status, finding=detail, evidence=evidence, inputs=rec, files=files)
+    if kind=="stratified":
+        row["sensitivity"]=results
+    if kind=="paired":
+        from stat_verify import replication_scope
+        row["replication"]=replication_scope(rec)
+        if row["replication"]=="different units":
+            row.update(arithmetic=status, status="unresolved" if status=="consistent" else status,
+                       finding=detail+" · replication unit differs from inference target")
     if kind == "comparison":
         row.update(arithmetic=status, comparability="unchecked")
         if "contexts" in rec:

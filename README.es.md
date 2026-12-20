@@ -4,6 +4,8 @@
 
 # Revisión de artículos científicos con agentes de IA
 
+> La versión 3.0 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
+
 Entrega a **Veridex** un PDF, un proyecto LaTeX o un borrador en Markdown. Tu asistente rastrea una afirmación desde el resumen hasta los datos, repite los cálculos y busca pruebas que puedan refutar su propia crítica.
 
 **[Ver el vídeo de 30 segundos](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Leer la revisión de ejemplo](examples/sample-review.md)** · **[Instalar](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)

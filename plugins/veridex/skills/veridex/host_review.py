@@ -18,6 +18,49 @@ def commands(sub):
     p.add_argument("--answers", required=True, type=Path)
 
 
+def pilot_cover(tasks, budget, required):
+    """Keep the frozen allocator intact. Required costs are outside the pilot allowance."""
+    if type(budget) is not int or not 0 <= budget <= 500:
+        raise ValueError("Expected integer budget in 0..500")
+    pinned = [task for task in tasks if task[0] in required]
+    floor = sum(task[1] for task in pinned)
+    if floor + budget <= 500:
+        return cover(tasks, budget + floor, required=required)
+    # Optimize only the discretionary spend, starting from the already
+    # covered points. Preserve the frozen allocator's lexicographic objective.
+    required = set(required)
+    groups = {}
+    seen = set()
+    for name, cost, value, point in tasks:
+        if (name in seen or type(cost) is not int or cost < 1
+                or type(value) is not int or value < 0):
+            raise ValueError("Invalid challenge")
+        seen.add(name)
+        if name not in required:
+            groups.setdefault(point, []).append((name, cost, value))
+    if not required <= seen:
+        raise ValueError("Required challenge missing from candidate set")
+    covered = {t[3] for t in pinned}
+    base = (sum(p.startswith("W") for p in covered), len(covered), sum(t[2] for t in pinned))
+    best = {0: (base, tuple(sorted(required)))}
+    for point, group in sorted(groups.items()):
+        used = {}
+        for name, cost, value in sorted(group):
+            for spent in range(budget-cost, -1, -1):
+                for table, first in ((best, int(point not in covered)), (used, 0)):
+                    if spent not in table:
+                        continue
+                    (weak, count, score), ids = table[spent]
+                    objective = (weak + first*point.startswith("W"), count+first, score+value)
+                    target = spent+cost
+                    if target not in used or objective > used[target][0]:
+                        used[target] = objective, ids+(name,)
+        for spent, candidate in used.items():
+            if spent not in best or candidate[0] > best[spent][0]:
+                best[spent] = candidate
+    return best[max(best, key=lambda spent: (best[spent][0], -spent))]
+
+
 def plan(log, root, budget, *, pinned=None):
     from prose_math import quantitative_sentences
     from audit import fingerprint
@@ -44,7 +87,7 @@ def plan(log, root, budget, *, pinned=None):
                 "quantifiers, population, baseline, negation, numbers and supplements. Distinguish "
                 "missing evidence from inadequate evidence and subjective advice. Use uncertain if "
                 "the relevant source is unavailable. Check the entire assertion including unlisted clauses.")
-        if profile and key.startswith(("W","RQ")) and list(targets(data["assertion"])):
+        if (profile or log._session) and key.startswith(("W","RQ")) and list(targets(data["assertion"])):
             task["countercheck"] = specific(data["assertion"],lines)
             task["instruction"] += (
                 " Separate factual absence from quality or scope. Inspect the complete paper including "
@@ -102,10 +145,11 @@ def plan(log, root, budget, *, pinned=None):
             " Reconcile each central assertion with the inventory, including unmatched claims "
             "and secondary claims on matched lines. Explain exclusions or add missing claims "
             "and replan. Inspect secondary evidence for overlooked assertions. Confirm TeX warnings visually. Screening hints never establish defects.")
-    if profile:
-        for offset in range(0,len(lines),32):
-            block = lines[offset:offset+32]
-            if any(line.strip() for line in block):
+    if profile or log._session:
+        from screening import reading_units
+        for start,block in reading_units(lines):
+            offset=start-1
+            if block:
                 tasks[f"extract/{offset+1}"] = dict(
                     instruction="Read the block before the inventory. Recover implicit, negative and hedged "
                                 "claims with exact quotes. Keep population, comparators and exceptions. "
@@ -115,6 +159,8 @@ def plan(log, root, budget, *, pinned=None):
     if profile or log.audit.get("contracts"):
         for claim in log.claims:
             for domain,(pattern,prompt) in triage.PROFILES.items():
+                if domain in ("systems","security") and not log._session and profile.get("domain","auto")=="auto":
+                    continue
                 selected_domain = profile.get("domain","auto")
                 if selected_domain == domain or (selected_domain=="auto" and re.search(pattern,claim.text,re.I)):
                     tasks[f"domain/{domain}/{claim.id}"] = dict(
@@ -149,7 +195,7 @@ def plan(log, root, budget, *, pinned=None):
         prior = log.audit.get("host_review", {}).get("answers", {})
         pinned = {k for k in more if k in prior and prior[k]["status"] != "supported"}
     pinned = set(pinned) & more
-    (weak, distinct, score), chosen = cover(extras, budget, required=pinned)
+    (weak, distinct, score), chosen = (pilot_cover if log._session else cover)(extras, budget, required=pinned)
     selected = {k: v for k, v in tasks.items() if k not in more or k in chosen}
     identity = [log.audit["source"], profile, budget, bindings, selected, missing,
                 bool(log.audit.get("confidential")), log.audit.get("policy"),
@@ -157,16 +203,71 @@ def plan(log, root, budget, *, pinned=None):
     if log.audit.get("rigorous"):
         identity.extend([log.audit.get("pdf"), log.audit.get("visuals"), log.audit.get("journal"),
                          log.audit.get("displays"), log.conference])
+    if log._session:
+        import review_scope, discovery
+        discovery.extend(log,selected)
+        from screening import trace_index
+        selected["synthesis"]["input"]["trace_index"] = trace_index(lines)
+        selected["synthesis"]["instruction"] += (
+            " Use the trace index as hints only. Compare definitions and aliases across methods, proofs and appendices."
+            " Verify directional claims against intervention, comparator and ablations. Recalculate with units and rounding."
+            " Trace citation qualifiers to the permitted edition. Reconcile every material panel reference with the rendered"
+            " legend, axis, population and uncertainty. Separate style from validity. Explain which ambiguity or section"
+            " imbalance impairs the central argument. Give authors the question to resolve and leave the paper unchanged.")
+        comparisons=discovery.literature(log)
+        selected["synthesis"]["input"]["priority_checks"]=comparisons
+        for ref,comparison in comparisons.items():
+            selected[f"priority/{ref}"]=dict(input=comparison,
+                instruction="Compare the closest dated work on contribution, population and method. Report the remaining advance, search coverage and limits. Keep post-cutoff work separate. Support a bounded assessment only. Later publications cannot refute priority.")
+        selected["synthesis"]["instruction"]+=" Compare each claimed priority with the closest dated edition, distinguish later developments, and state search gaps. Missing coverage cannot establish firstness."
+        from evidence_paths import source_uses
+        from result_graph import panel_claims
+        dossiers=log.audit.get("dossiers",{})
+        selected["synthesis"]["input"]["shared_artifacts"]=source_uses(dossiers)
+        selected["synthesis"]["input"]["panel_claims"]=panel_claims(dossiers)
+        inv=review_scope.tasks(log,root)
+        selected["synthesis"]["input"]["inventory_scope"]=inv
+        opinions={k:v for k,v in log.audit.get("specialists",{}).items() if v["generation"]==log.audit.get("generation",0) and not v.get("superseded")}
+        if opinions:
+            selected["synthesis"]["input"]["specialists"]=opinions
+            selected["synthesis"]["instruction"]+=" Resolve every specialist disagreement and explicitly assess agreement by assignment ID in resolutions. Include outcome (upheld, withdrawn or unresolved), reason, impact, line and exact quote for every opinion, even if the labels agree."
+        selected["synthesis"]["input"]["rubric"]={k:log._permit[k] for k in
+            ("venue","cycle","track","paper_type","scale","rules","checked")}
+        selected["synthesis"]["input"]["scientific_checks"]=log.audit.get("science",{})
+        selected["synthesis"]["instruction"] += (
+            " Check each consequential sentence against original sources. Preserve contrary evidence. "
+            "Separate source accuracy, arithmetic and inference. Verify primary scope, scientific "
+            "necessity, uncertainty, diagram direction, legend, readability, novelty cutoff and coverage. "
+            "Treat inaccessible evidence as unknown. Explain what changes the recommendation.")
+        for task_id,task in selected.items():
+            point=task_id.removeprefix("challenge/").split("/")[0]
+            relevant = review_scope.dependencies(inv, point)
+            if relevant and re.fullmatch(r"(S|W|RQ)\d+",point):
+                task["source_versions"] = relevant
+                task["instruction"] += " Return supplements keyed by source ID with digest, outcome (supports, changes, contradicts or excluded), reason, one-based line, exact quote and PDF page where applicable. For visual PDF evidence supply page, region and observation instead of text. Explain exclusions."
+            if point in inv.get("absence",{}):
+                task["absence_scope"]=inv["absence"][point]
+                task["instruction"]+=" Verify the stated search scope against supplements and paraphrases."
+        revisions = log.audit.get("question_revisions", {})
+        if revisions:
+            selected["synthesis"]["input"]["reopened_questions"] = revisions
+            for name, revision in revisions.items():
+                if name in selected:
+                    selected[name]["question_revision"] = revision
+        identity.extend([log._session[0],log.audit.get("generation",0),log.audit.get("inventory",{})])
     signature = fingerprint(identity)
     previous = log.audit.get("host_review", {})
     hashes = {}
     reusable = []
     for key, task in selected.items():
         ref = key.split("/")[-1]
-        hashes[key] = fingerprint([log.audit["source"], log.audit.get("pdf"), task, bindings.get(key),
+        # A new review request does not reset the dispute limit on unchanged evidence.
+        evidence_task = {k:v for k,v in task.items() if k != "question_revision"}
+        hashes[key] = fingerprint([log.audit["source"], log.audit.get("pdf"), evidence_task, bindings.get(key),
                                    log.audit.get("dossiers",{}).get(ref),
                                    log.audit.get("literature",{}).get(ref)])
         if (not key.startswith(("page/","quantity/","challenge/","extract/")) and key != "synthesis"
+                and key not in log.audit.get("question_revisions", {})
                 and previous.get("hashes",{}).get(key) == hashes[key]
                 and previous["answers"][key]["status"] == "supported"):
             reusable.append(key)
@@ -177,14 +278,18 @@ def plan(log, root, budget, *, pinned=None):
                 pending=sorted(set(selected)-set(reusable)-blocked), utility=score, missing=missing, tasks=selected,
                 confidential=bool(log.audit.get("confidential")),
                 pinned=sorted(pinned), minimum_budgets=coverage_floor(extras, pinned),
-                spent=sum(cost for key,cost,_,_ in extras if key in chosen),
+                required_spend=sum(cost for key,cost,_,_ in extras if key in pinned),
+                spent=sum(cost for key,cost,_,_ in extras if key in chosen and (not log._session or key not in pinned)),
                 challenged_weaknesses=weak, challenged_points=distinct,
                 eligible_points=len({point for _,_,_,point in extras}),
                 deferred_extra_checks=sorted(more-set(chosen)))
 
 
 def apply(log, root, path):
-    reply = json.loads(path.read_text(encoding="utf-8"))
+    return apply_packet(log, root, json.loads(path.read_text(encoding="utf-8")))
+
+
+def apply_packet(log, root, reply):
     if not isinstance(reply, dict):
         raise ValueError("Expected a host review object")
     # Older public answer packets omitted this field. Never infer private approval.
@@ -199,7 +304,7 @@ def apply(log, root, path):
     if expected["plan"] != reply.get("plan"):
         raise ValueError("Stale host review. Generate a new plan.")
     previous = log.audit.get("host_review")
-    if previous and previous["budget"] > expected["budget"]:
+    if not log._session and previous and previous["budget"] > expected["budget"]:
         raise ValueError("Cannot lower an active host review budget")
     rows = reply.get("answers")
     reuse = reply.get("reuse", [])
@@ -231,6 +336,44 @@ def apply(log, root, path):
             raise ValueError(f"Explain the host finding for {key}")
         answers[key] = dict(status=row["status"], finding=finding.strip())
         current = expected["tasks"][key]
+        if current.get("source_versions"):
+            import review_scope
+            answers[key]["supplements"] = review_scope.assess_sources(root, current, row)
+            if "images" not in log._permit["capabilities"] and any(
+                    "region" in item for item in answers[key]["supplements"].values()):
+                raise ValueError("Visual supplement review requires image capability")
+        if key == "synthesis" and log._session:
+            opinions = current["input"].get("specialists", {})
+            # Identical labels need not mean the readers agree about scope.
+            disputed = set(opinions)
+            if disputed:
+                import audit
+                resolutions = row.get("resolutions")
+                if not isinstance(resolutions, dict) or set(resolutions) != disputed:
+                    raise ValueError("Resolve every specialist disagreement by assignment ID")
+                lines = audit.source(log, root)
+                for item in resolutions.values():
+                    if (not isinstance(item, dict) or item.get("outcome") not in ("upheld","withdrawn","unresolved")
+                            or not all(isinstance(item.get(k),str) and item[k].strip()
+                                       for k in ("reason","impact","quote")) or type(item.get("line")) is not int):
+                        raise ValueError("Provide a disposition, primary quote, reason and decision impact")
+                    audit.quoted_span(lines,item["line"],item["quote"])
+                answers[key]["resolutions"] = resolutions
+        if key.startswith("priority/") and row["status"]=="supported":
+            review=row.get("comparison")
+            prior=current["input"]["prior"]
+            if (not isinstance(review,dict) or any(not isinstance(review.get(field),str)
+                or not review[field].strip() for field in ("advance","coverage","limitations"))):
+                raise ValueError("Supply priority comparison, coverage and limitations")
+            if prior:
+                if type(review.get("closest"))!=int or review["closest"] not in {e["index"] for e in prior}:
+                    raise ValueError("Select an eligible pre-cutoff edition")
+            elif review.get("closest") is not None or review.get("limited") is not True:
+                raise ValueError("No eligible prior edition. Acknowledge the limitation")
+            answers[key]["comparison"]=review
+        if key.startswith("resolve/"):
+            import discovery
+            answers[key].update(discovery.reconcile(log,root,current,row))
         if "countercheck" in current and row["status"] == "supported":
             reply_detail = row.get("rebuttal")
             if (not isinstance(reply_detail,dict) or reply_detail.get("outcome")!="sustained"
@@ -289,6 +432,9 @@ def issues(log, root):
     if current["plan"]!=row["plan"] or row["answers"].keys()!=current["tasks"].keys():
         yield "Stale host review. Repeat host_plan and host_review."
         return
+    resolutions = row["answers"].get("synthesis",{}).get("resolutions",{})
+    if any(r["outcome"] == "unresolved" for r in resolutions.values()) and not log.audit.get("decision",{}).get("abstain"):
+        yield "Unresolved specialist disagreement requires abstention"
     for key, verdict in row["answers"].items():
         if key.startswith("page/"):
             page = key.split("/")[1]

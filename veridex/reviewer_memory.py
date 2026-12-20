@@ -2,7 +2,7 @@
 
 import logging
 from typing import Any, List, Optional, Dict, Literal, Union
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from pydantic import PrivateAttr, BaseModel, Field, ConfigDict, field_validator
 
 logger = logging.getLogger(__name__)
 
@@ -322,6 +322,13 @@ class ReviewLog(BaseModel):
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    _session: Optional[tuple] = PrivateAttr(default=None)
+    _queue: dict = PrivateAttr(default_factory=dict)
+    _steps: list = PrivateAttr(default_factory=list)
+    _permit: dict = PrivateAttr(default_factory=dict)
+    _export: str = PrivateAttr(default="")
+    _legacy_digest: str = PrivateAttr(default="")
 
     audit: Dict[str, Any] = Field(default_factory=dict)
     claims: List[Claim] = Field(

@@ -2,11 +2,30 @@
 
 **English** · [العربية](README.ar.md) · [Español](README.es.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md)
 
-# Agentic peer review for scientific papers
+# Veridex 3.0 · Scientific peer review for AI agents
 
-**Veridex turns your AI assistant into a scientific reviewer.** It traces claims to tables and figures, reruns calculations and challenges its own objections before drafting a report. Works with PDF, LaTeX and Markdown.
+**Trace a claim from the abstract to the evidence behind it.** Veridex helps authors and authorized reviewers check PDF, LaTeX and Markdown manuscripts with Codex, Claude Code, OpenCode and other compatible agents. The agent reads the paper and judges the argument. Local Python tools verify quotations, repeat calculations and track what still needs review.
 
-**[Watch the 30-second demo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · **[Read the sample review](examples/sample-review.md)** · **[Install](#install)** · [skills.sh](https://skills.sh/youseefhamdi/veridex-skill/veridex)
+**[Install](#install)** · [Try a sample](#try-it-on-the-public-sample) · [Venue-bound pilot](veridex/PILOT.md) · [Benchmark results](#benchmark-results) · [Download the ZIP](veridex.zip)
+
+## What changed in 3.0
+
+The new **opt-in SQLite pilot** keeps a review consistent across sessions. Choose the venue, track, cycle and paper type before sharing a manuscript. If a revised appendix changes the study population, the pilot reopens affected comparisons and requires a new assessment before export.
+
+| Review step | What Veridex checks |
+|---|---|
+| Read the whole argument | Follow definitions, citations and results across sections. Compare each figure with its caption, legend, axes and claims. Separate scientific errors from style issues. |
+| Test an objection | Check exact source locations, competing explanations, calculations, units, denominators and uncertainty. Preserve findings that still hold. |
+| Decide whether to score | Record how each material limitation affects the recommendation. Withhold a score when the answer could change or the official scale is unavailable. |
+| Verify the report | Match report clauses to evidence, explain summary inferences, and bind approval to the reviewed draft and current revision. |
+| Resume safely | Recover committed work, reject stale replies and reconcile uncertain delivery before retrying. Keep manuscript and figure edits with the authors. |
+
+> [!IMPORTANT]
+> Check venue rules and permission to use your specific host **before opening or attaching a private paper**. Your cloud provider may receive the content. Local checks cannot certify provider retention. The pilot requires private POSIX storage. Confidential sessions disable delegation and external search.
+
+**[Pilot instructions and upgrades](veridex/PILOT.md)** · [Host guide](veridex/HOST.md) · [Release notes](CHANGELOG.md) · [Compact ZIP](veridex-compact.zip)
+
+## A reviewer challenges the 32% result
 
 [![The abstract says 41%. The results say 32%. Which number is wrong?](docs/evidence-trail.svg)](examples/sample-review.md)
 
@@ -26,7 +45,7 @@ Each open question determines what the agent reads next. A disputed percentage s
 | **Reviewer response** | Find the strongest evidence for and against the reviewer’s objection. Draft a reply with citations. |
 | **Revision check** | Compare both drafts. Which requests are resolved, and which still need data? |
 
-A completed review gives you **`review.md`** to read and **`review_log.json`** to inspect the claims, evidence and unresolved questions. Public sessions also record the investigation in **`steps.md`**.
+The pilot stores checkpoints in a protected local database and exports revision-specific Markdown when authorized. In the legacy workflow a completed review gives you **`review.md`** to read and **`review_log.json`** to inspect the claims, evidence and unresolved questions. Public sessions also record the investigation in **`steps.md`**.
 
 <details>
 <summary><strong>How the review works</strong></summary>
@@ -37,15 +56,19 @@ A completed review gives you **`review.md`** to read and **`review_log.json`** t
 
 </details>
 
+## Benchmark results
+
+**97% accuracy and 97% precision are targets.** Whole-paper performance for version 3.0 has yet to be established in a blinded evaluation on unseen papers. The following results measure different tasks.
+
+| Evaluation | Observed result | Scope |
+|---|---|---|
+| [ReviewFact comment screening](docs/reviewfact.json) | **78.0% precision**, **24.7% recall**, **58.9% accuracy** | Earlier Astra workflow on 744 balanced comments from 155 papers. It flagged 92 of 372 errors and raised 26 false alerts. Abstentions counted as no alert. |
+| [Citation retrieval](docs/retrieval-v2.md) | **466 of 741** comments recovered every historical citation | Up to 25 passages per comment. Recovery of a citation alone cannot establish whether a criticism is valid. |
+| [Exploratory manuscript review](docs/validation.md) | **5 of 8** injected changes detected | Two modified manuscripts, text only. No completed clean controls or independent human adjudication. Precision cannot be inferred. |
+
+[How to interpret the measurements](docs/validation.md) · [Blinded evaluation protocol](benchmarks/review_skill/validation/README.md) · [Run the local checks](CONTRIBUTING.md)
+
 <a name="install"></a>
-
-## Review a disputed claim
-
-Run `reason --deep` to trace each clause to source passages, then examine
-alternative evidence for claims that received no alert. The [advanced workflow](veridex/DEEP.md)
-covers table coordinates, optional OCR, local encoders, independent review
-packets, recovery and held-out calibration. The published ReviewFact numbers
-describe the earlier workflow. No new review accuracy is implied by this release.
 
 ## Quick install
 
@@ -57,14 +80,20 @@ python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
 
 These commands use Node.js and npx. The `-g` flag installs the skill for your user account across projects. Start a fresh session, then ask the agent to load the `veridex` skill.
 
-**Install for all four agents · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+**Install for Codex, Claude Code and OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex claude-code opencode
 ```
 
 <details>
 <summary><strong>Install for one agent</strong></summary>
+
+**Codex**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex
+```
 
 **OpenCode**
 
@@ -143,7 +172,8 @@ cp -R veridex "$HOME/.agents/skills/"
 Open a fresh session in the cloned repository. If you installed with npx, you can also save the [sample paper](examples/response-study.md) in your workspace and adjust the path in this prompt.
 
 ```text
-Use the veridex skill to review examples/response-study.md.
+Use the veridex skill for an unscored author review of the public fictional
+study examples/response-study.md. Ask me for the target venue before reading.
 Check both rates against Table 1 and recompute the two-sided p-value.
 Quote the evidence. Suggest one edit and one question for the authors.
 ```

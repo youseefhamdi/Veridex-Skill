@@ -11,3 +11,10 @@ paper.md
 review_*/
 review.md
 .env.*
+
+# Public benchmark code. Never publish session databases or permits.
+!benchmarks/review_skill/
+*.sqlite3*
+.veridex-*
+permit.json
+*.ses

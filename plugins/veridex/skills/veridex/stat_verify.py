@@ -173,3 +173,43 @@ def interval_relation(claim, source):
     inside = lo < value < hi
     agrees = inside == (q[1] in ("includes","contains"))
     return ("supported" if agrees else "contradicted"), f"Compare {value:g} to [{lo:g}, {hi:g}]."
+
+
+def replication_scope(inputs):
+    """These are reviewer declarations. Distinct labels alone never establish independence."""
+    measured = inputs.get("measured_unit")
+    target = inputs.get("inference_unit")
+    if not measured and not target:
+        return "unverified"
+    if not all(isinstance(value,str) and value.strip() for value in (measured,target)):
+        raise ValueError("Supply both measured_unit and inference_unit")
+    return "different units" if measured.strip()!=target.strip() else "same declared unit"
+
+
+def stratified_counts(groups, lines, quoted_span):
+    """Compare two estimands without assuming independent observations."""
+    from fractions import Fraction
+    if not isinstance(groups, list) or len(groups)<2:
+        raise ValueError("Supply at least two named groups")
+    rates, used = {}, set()
+    total=successes=0
+    for row in groups:
+        if not isinstance(row,dict):
+            raise ValueError("Expected named counts")
+        name,x,n,line,quote=(row.get(k) for k in ("name","x","n","line","quote"))
+        if (not isinstance(name,str) or not name.strip() or name.strip().casefold() in rates
+            or any(type(v)!=int for v in (x,n,line)) or not 0<=x<=n or n<=0
+            or not isinstance(quote,str) or name not in quote
+            or not re.search(rf"(?<![.\d]){x}\s*/\s*{n}(?!\d|\.\d)",quote)
+            or (line,quote) in used):
+            raise ValueError("Bind each distinct group to its reported numerator and denominator")
+        quoted_span(lines,line,quote)
+        used.add((line,quote))
+        rates[name.strip().casefold()]=Fraction(x,n)
+        successes+=x
+        total+=n
+    pooled=Fraction(successes,total)
+    mean=sum(rates.values())/len(rates)
+    return dict(observation_weighted=str(pooled),group_weighted=str(mean),
+                minimum=str(min(rates.values())),maximum=str(max(rates.values())),
+                difference=str(pooled-mean),groups=len(rates))

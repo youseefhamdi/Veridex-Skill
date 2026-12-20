@@ -111,15 +111,11 @@ In contract and profile plans inspect the premises attached to weakness and ques
 
 Run `semantic --limit 10` inside a session for a read-only shortlist. For a local collection use `semantic_batch --input papers.jsonl --limit 50`. Each input line is a JSON object with a unique paper string, lines (array of manuscript lines) and comments (map of globally unique strings to comment texts). Both commands print protected manuscript excerpts. Use authorized local storage and a protected terminal. Batch input is independent of session policies. Do not export confidential session data to a batch.
 
-Optional `--model /absolute/local/model --device cuda` uses local PyTorch and Transformers with cross-encoder/nli-deberta-v3-small, revision fa2804872c3b4bd748f38c0185cc85775361e735. Use only trusted model files. CPU is the default. No model download occurs. The model takes evidence first and a review clause second, truncating to 192 tokens. It reranks only candidate pairs above the initial threshold. Maximum contradiction and entailment may come from different passages. Neither establishes truth. This model is optional and its weights are not bundled. The local ranking is always available without them.
+Use [CLOUD.md](CLOUD.md) for model judgments and semantic ranking.
 
 ### Grounded strategy
 
 Both semantic commands accept `--strategy grounded`. It retains up to two salient clauses and the first evidence-bearing clause if different. Each clause is compared to at most two passages. Inspect the selected premise, both quotes and surrounding text before deciding. For numerical or directional cues, confirm the entity, arm, endpoint, unit, comparator, time, negation and uncertainty. Do not combine different populations. Raw values are not converted. For an omission, try to locate the missing object under another name. If the available material cannot establish the answer, abstain. A score is only a ranking within the queue.
-
-Optional local NLI preserves each score beside its actual passage after length sorting. Short comments prioritize attributed claims, restrictions, proposed omissions and technical details. When comments on a paper average at least 60 words, the NLI variant relies more on contradiction and entailment. This threshold describes comment format, not scientific field. Slots follow comment counts, with unused slots reassigned to other evidence-backed entries. On small budgets some papers receive no slot. Use a separate batch for mandatory field coverage. A larger queue is more work and can include many correct comments. The grounded strategy is experimental. Keep the original gates and review all mandatory points even if the queue omits them.
-
-**Paired evidence.** Only for pre-aligned short statement and passage data use `semantic_batch --strategy paired --model /local/nli --input pairs.jsonl --limit 20`. Each record has one evidence passage in lines and one or more statements about that passage in comments. Rank globally by the model's contradiction output. Up to 512 tokens per pair are used, so long inputs may be truncated. Full input quotes are returned as locators. Inspect every selected pair yourself. This diagnostic cannot search a paper, judge clinical correctness or substitute for the paper-review workflow.
 
 ### Verifying claims with the active Codex host
 
@@ -140,3 +136,12 @@ The `host.evidence` field contains the lines supplied by the host. `result_bundl
 For an optional blinded tie-break on public records, first run each set of answers separately with `--astra-answers`. Take the union of IDs whose suggestion is contradicted. Have an authorized separate context read those assertions and source lines without labels or prior verdicts. Return exactly these IDs in the same answer format and original plan hash. Use `--astra-answers first.json --astra-counter second.json --astra-referee third.json`. Only an alert confirmed by the referee survives. The third pass cannot certify a proof. All passes may share a model and biases. Follow venue and confidentiality constraints. Never delegate confidential records.
 
 For a narrower list, examine `priority_alert` when a referee is present. It requires the second review and the referee to each identify a contradiction. Use the clause-diversified search in that second pass. Keep the broader alerts available to inspect missed cases. This optional filter was explored on the original cases and needs fresh validation.
+
+
+## [Session pilot](PILOT.md)
+
+Use reserved tasks and the final proofread packet in pilot mode. Self-checks, retries and fresh readers are distinct.
+
+### Venue-bound sessions
+
+When the pilot is active, use the reservation and evidence protocol in PILOT.md. A successful host handoff does not authorize export. Resolve each changed supplement, preserve contrary observations and reconcile all decision impacts. Validate summary inferences and individual rendered clauses before releasing the current draft. Never use a legacy import to bypass these steps.

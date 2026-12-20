@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Veridex pilot v1",
+  "oneOf": [{"$ref":"#/$defs/permit"},{"$ref":"#/$defs/task"},{"$ref":"#/$defs/answer"},{"$ref":"#/$defs/report"}],
+  "$defs": {
+    "text":{"type":"string","minLength":1},
+    "permit":{
+      "type":"object","additionalProperties":false,
+      "required":["version","role","venue","track","cycle","paper_type","rules","checked","expires","host","provider","model","retention","actions","confidential","host_authorized","scale","capabilities"],
+      "allOf":[{"if":{"properties":{"role":{"const":"assigned"}}},"then":{"required":["authority","revocation"]}}],
+      "properties":{
+        "authority":{"$ref":"#/$defs/text"},"revocation":{"$ref":"#/$defs/text"},"immediate_revocation":{"type":"boolean"},
+        "version":{"const":1},"role":{"enum":["author","assigned"]},"venue":{"$ref":"#/$defs/text"},"track":{"$ref":"#/$defs/text"},"cycle":{"$ref":"#/$defs/text"},"paper_type":{"$ref":"#/$defs/text"},
+        "rules":{"type":"string","pattern":"^https://"},"checked":{"type":"string","format":"date"},"expires":{"type":"string","format":"date"},
+        "host":{"enum":["codex","claude-code","opencode"]},"provider":{"$ref":"#/$defs/text"},"model":{"$ref":"#/$defs/text"},"retention":{"enum":["session","delete-after-review","institutional"]},
+        "actions":{"type":"array","contains":{"const":"review"},"items":{"enum":["review","search","delegate","export","snapshot","migrate"]}},
+        "confidential":{"type":"boolean"},"host_authorized":{"const":true},"scale":{"$ref":"#/$defs/text"},
+        "capabilities":{"type":"array","items":{"type":"string"},"allOf":[{"contains":{"const":"protected-local"}},{"contains":{"const":"cloud"}}]}
+      }
+    },
+    "key":{"type":"object","required":["version","session","generation","attempt","assignment","plan","question","parent","budget","role","source","policy","host","model","confidential","required_capabilities","exposure"],"properties":{"required_capabilities":{"type":"array","items":{"type":"string"},"uniqueItems":true},"exposure":{"enum":["session","fresh-context"]},"version":{"const":1},"generation":{"type":"integer","minimum":0},"budget":{"type":"integer","minimum":0,"maximum":500},"role":{"enum":["self","specialist","discovery"]}}},
+    "task":{"type":"object","required":["key","tasks"],"properties":{"key":{"$ref":"#/$defs/key"},"tasks":{"type":"object","minProperties":1}}},
+    "answer":{"type":"object","if":{"properties":{"key":{"properties":{"role":{"const":"discovery"}}}}},"then":{"required":["reader"],"properties":{"reader":{"$ref":"#/$defs/text"}}},"required":["key","answers"],"properties":{"key":{"$ref":"#/$defs/key"},"answers":{"type":"object","minProperties":1,"additionalProperties":{"type":"object","required":["status","finding"]}}}},
+    "report":{"type":"object","required":["plan","checks"],"properties":{"plan":{"type":"object","required":["session","revision","decision","statements","references","dependencies"]},"checks":{"type":"object","additionalProperties":{"type":"object","required":["supported","reason","references"],"properties":{"supported":{"const":true}}}}}}
+  }
+}

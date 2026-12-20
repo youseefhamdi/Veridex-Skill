@@ -132,51 +132,7 @@ def rerank(item,probabilities):
 
 
 def infer(items,model_dir,device="cpu",batch=32,max_length=192):
-    """Optional local inference. Only tokenizers, JSON configs and safetensors are read."""
-    import os
-    from pathlib import Path
-    os.environ["HF_HUB_OFFLINE"]="1"
-    os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
-    root=Path(model_dir).resolve()
-    if not (root/"model.safetensors").is_file() or not (root/"tokenizer.json").is_file():
-        raise ValueError("Provide a local DeBERTa NLI directory with tokenizer.json and model.safetensors")
-    try:
-        import torch
-        from transformers import DebertaV2ForSequenceClassification, PreTrainedTokenizerFast
-    except ImportError as exc:
-        raise ValueError("Local NLI requires PyTorch and Transformers") from exc
-    tokenizer=PreTrainedTokenizerFast(tokenizer_file=str(root/"tokenizer.json"),pad_token="[PAD]",
-                                     sep_token="[SEP]",cls_token="[CLS]",unk_token="[UNK]")
-    model=DebertaV2ForSequenceClassification.from_pretrained(str(root),local_files_only=True,
-                                                            use_safetensors=True).eval()
-    if [str(model.config.id2label.get(i)).lower() for i in range(3)]!=["contradiction","entailment","neutral"]:
-        raise ValueError("Unexpected NLI label mapping")
-    if device=="cuda":
-        model.half()
-    model.to(device)
-    # Restore passage identities after length bucketing.
-    pairs=[(i,j,ev["quote"],item["premise"]) for i,item in enumerate(items)
-           if item.get("check_all") or item["score"]>=1.3 for j,ev in enumerate(item["evidence"])]
-    pairs.sort(key=lambda x:len(x[2])+len(x[3]))
-    predictions=defaultdict(list)
-    with torch.inference_mode():
-        for start in range(0,len(pairs),batch):
-            block=pairs[start:start+batch]
-            tokens=tokenizer([p for _,_,p,_ in block],[h for _,_,_,h in block],padding=True,
-                             truncation=True,max_length=max_length,return_tensors="pt")
-            prob=model(**tokens.to(device)).logits.float().softmax(-1)
-            if not torch.isfinite(prob).all():
-                raise ValueError("Nonfinite entailment scores")
-            for (i,j,_,_),values in zip(block,prob.cpu().tolist(),strict=True):
-                predictions[i].append((j,values))
-    for i,indexed in predictions.items():
-        p=[v for _,v in sorted(indexed)]
-        if items[i].get("check_all"):
-            for ev,values in zip(items[i]["evidence"],p,strict=True):
-                ev.update(contradiction=round(values[0],5),entailment=round(values[1],5))
-        items[i]["nli_score"]=rerank(items[i],p)
-        items[i]["max_contradiction"]=round(max(v[0] for v in p),5)
-        items[i]["max_entailment"]=round(max(v[1] for v in p),5)
+    raise ValueError("The local DeBERTa adapter is disabled. Use reason_batch --cloud with the active host.")
 
 
 def shortlist(rows,limit,*,neural=False):
@@ -323,10 +279,10 @@ def commands(sub):
     from pathlib import Path
     for cmd in ("semantic","semantic_batch"):
         parser=sub.add_parser(cmd,help="Rank factual premises for verification, without assigning verdicts")
-        parser.add_argument("--strategy",choices=("balanced","grounded","paired") if cmd=="semantic_batch" else ("balanced","grounded"),default="balanced",
+        parser.add_argument("--strategy",choices=("balanced","grounded"),default="balanced",
                             help="Use grounded to compare multiple clauses and pool remaining checks")
         parser.add_argument("--limit",type=int,default=10)
-        parser.add_argument("--model",type=Path,help="Optional local DeBERTa NLI directory")
+        parser.set_defaults(model=None)
         parser.add_argument("--device",choices=("cpu","cuda"),default="cpu")
         if cmd=="semantic_batch":
             parser.add_argument("--input",type=Path,required=True,help="Local JSONL, one paper per line")
