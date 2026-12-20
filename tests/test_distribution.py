@@ -30,3 +30,30 @@ def test_marketplace_matches_source_and_archive():
             assert files == expected
             for name in files:
                 assert (base / name).read_bytes() == archive.read(name), name
+
+
+def test_plugin_pack_and_installed_versions(tmp_path):
+    import subprocess
+    import sys
+
+    version = json.loads((PLUGIN / "plugin.json").read_text())["version"]
+    with ZipFile(ROOT / "veridex-plugins.zip") as pack:
+        pack.extractall(tmp_path)
+        root = tmp_path / "veridex-plugins"
+        for name in [".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json",
+                     "plugins/veridex/plugin.json", "plugins/veridex/.claude-plugin/plugin.json",
+                     "plugins/veridex/assets/icon.png", "plugins/veridex/README.md", "requirements.txt", "LICENSE", "INSTALL.md"]:
+            assert (root / name).read_bytes() == (ROOT / name).read_bytes()
+        with ZipFile(ROOT / "veridex.zip") as editable:
+            for name in editable.namelist():
+                assert (root / "plugins/veridex/skills" / name).read_bytes() == editable.read(name)
+    paths = [root / "plugins/veridex/skills/veridex"]
+    for name in ["veridex", "veridex-compact"]:
+        with ZipFile(ROOT / f"{name}.zip") as bundle:
+            bundle.extractall(tmp_path / name)
+        paths.append(tmp_path / name / "veridex")
+    for path in paths:
+        assert f'version: "{version}"' in (path / "SKILL.md").read_text()
+        result = subprocess.check_output([sys.executable, str(path / "review_cli.py"), "--version"],
+                                         cwd=tmp_path, text=True)
+        assert result.strip() == f"Veridex {version}"

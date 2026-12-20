@@ -4,7 +4,7 @@
 
 # 用 AI 智能体审阅科学论文
 
-> 0.1.3 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
+> 0.1.4 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
 
 将 PDF、LaTeX 项目或 Markdown 草稿交给 **Veridex**。你的 AI 助手会从摘要中的论断追溯到原始数据，重新计算结果，并主动寻找能推翻自身质疑的证据。
 
@@ -57,45 +57,57 @@
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
 ```
 
-以下命令需要 Node.js 和 npx。`-g` 表示为当前用户的所有项目安装此技能。请开启新会话并要求智能体加载 `veridex` 技能。
+以下命令需要 Node.js 和 npx。`--global` 表示为当前用户的所有项目安装此技能。请开启新会话并要求智能体加载 `veridex` 技能。
 
-**为四个智能体一起安装 · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+**为五个智能体一起安装 · Codex, Claude Code, OpenCode, Hermes Agent, Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex claude-code opencode hermes-agent pi
+```
+
+**[更新技能](INSTALL.md)** · [Plugin ZIP](veridex-plugins.zip)
+
+```bash
+npx skills@latest update veridex --global
 ```
 
 <details>
 <summary><strong>仅为一个智能体安装</strong></summary>
 
+**Codex**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex
+```
+
 **OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent opencode
 ```
 
 **Hermes Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent hermes-agent
 ```
 
 **Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent pi
 ```
 
 **Claude Code**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent claude-code
 ```
 
 **交互式选择其他智能体**
 
 ```bash
-npx skills add youseefhamdi/Veridex-Skill --skill veridex
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
 </details>

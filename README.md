@@ -10,7 +10,7 @@ In the [sample paper](examples/response-study.md#results), both numbers are righ
 
 Veridex helps authors and authorized reviewers trace claims through **PDF, LaTeX and Markdown** manuscripts. Your agent reads the argument and challenges its own objections. Local Python tools check quotations, repeat calculations and record open questions.
 
-**[Install](#install)** · [Try the sample](#try-it-on-the-public-sample) · [Watch both videos](https://youseefhamdi.github.io/Veridex-Skill/watch.html) · [Explore the results](#benchmark-results) · [Download v0.1.3](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.3)
+**[Install](#install)** · [Try the sample](#try-it-on-the-public-sample) · [Watch both videos](https://youseefhamdi.github.io/Veridex-Skill/watch.html) · [Explore the results](#benchmark-results) · [Download v0.1.4](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.4)
 
 [![Animated sample review. Follow 32 responders through two calculations and check a reported p-value.](docs/veridex-cinema.gif)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#review)
 
@@ -34,10 +34,16 @@ With Node.js and npx installed, the command below installs the skill across proj
 **Install for Codex, Claude Code and OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex claude-code opencode
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex claude-code opencode
 ```
 
-[Compact ZIP](veridex-compact.zip) · [Editable ZIP](veridex.zip) · [Release notes](CHANGELOG.md)
+**Already installed with npx?** Finish active reviews before switching builds. Update only Veridex and start a fresh agent session.
+
+```bash
+npx skills@latest update veridex --global
+```
+
+[Install or update a plugin](INSTALL.md) · [Plugin ZIP](veridex-plugins.zip) · [Compact ZIP](veridex-compact.zip) · [Editable ZIP](veridex.zip) · [Release notes](CHANGELOG.md)
 
 <details>
 <summary><strong>Install for one agent</strong></summary>
@@ -45,37 +51,37 @@ npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex cla
 **Codex**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex
 ```
 
 **OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent opencode
 ```
 
 **Hermes Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent hermes-agent
 ```
 
 **Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent pi
 ```
 
 **Claude Code**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent claude-code
 ```
 
 **Choose a different agent interactively**
 
 ```bash
-npx skills add youseefhamdi/Veridex-Skill --skill veridex
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
 </details>
@@ -169,13 +175,13 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 The [optional SQLite pilot](veridex/PILOT.md) records the venue, track, cycle and paper type. When an appendix changes the population, the pilot reopens relevant comparisons. Use private POSIX storage for the pilot. Confidential sessions disable delegation and external search.
 
-For full contract reviews, run `proofread --output` and `proofread --reply` after the decision and before export. Follow the [host checkpoints](veridex/HOST.md#full-review-checkpoints). Finish active sessions with the installation that created them. If a plugin manager shows legacy 3.0.0, select [v0.1.3](CHANGELOG.md) explicitly for new reviews.
+For full contract reviews, run `proofread --output` and `proofread --reply` after the decision and before export. Follow the [host checkpoints](veridex/HOST.md#full-review-checkpoints). Finish active sessions with the installation that created them. If a plugin manager shows legacy 3.0.0, select [v0.1.4](CHANGELOG.md) explicitly for new reviews.
 
 ## Benchmark results
 
 ### Six fields, 12 papers, 48 synthetic statements
 
-An **experimental checker** evaluated four statements per arXiv paper. It got **45 of 48 right**. A false alert, a missed error and one undecided case account for the other three. These results describe a research prototype separate from the v0.1.3 package.
+An **experimental checker** evaluated four statements per arXiv paper. It got **45 of 48 right**. A false alert, a missed error and one undecided case account for the other three. These results describe a research prototype separate from the v0.1.4 package.
 
 [![Correct out of eight per field. Engineering 7, AI 7, Security 8, Computer Science 8, Physics 8, Mathematics 7.](docs/six-fields.png)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields)
 

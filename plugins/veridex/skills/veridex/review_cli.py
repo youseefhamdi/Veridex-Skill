@@ -930,6 +930,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Veridex — scientific peer review and evidence verification"
     )
+    parser.add_argument("--version", action="version", version="Veridex 0.1.4")
     parser.add_argument("--dir", help="Output directory (auto-detected if omitted)")
     sub = parser.add_subparsers(dest="command", required=True)
 

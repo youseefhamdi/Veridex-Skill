@@ -1,3 +1,12 @@
+# Veridex 0.1.4
+
+Released 20 December 2026. This packaging update adds an installable
+Codex and Claude Code marketplace ZIP, a CLI version check, and targeted
+npx upgrade instructions in five languages. The review engine is unchanged.
+The six-field experimental checker remains separate.
+
+[Installation and updates](INSTALL.md) · [Release downloads](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.4)
+
 # Veridex 0.1.3
 
 Released 20 December 2026. The project now uses patch releases in the 0.1.x series. Existing 3.0.0 installations may require an explicit reinstall because the new version sorts lower. Keep the same build throughout an active review.
@@ -17,7 +26,8 @@ Released 20 December 2026. The project now uses patch releases in the 0.1.x seri
 
 | Tag | Snapshot |
 |---|---|
-| [v0.1.3](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.3) | Current release |
+| [v0.1.4](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.4) | Current release |
+| [v0.1.3](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.3) | Previous release |
 | [v0.1.2](https://github.com/youseefhamdi/Veridex-Skill/tree/v0.1.2) | Previous main snapshot at `0f7eb00` |
 | [v0.1.0](https://github.com/youseefhamdi/Veridex-Skill/tree/v0.1.0) | First marketplace plugin at `e418381` |
 

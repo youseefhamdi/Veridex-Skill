@@ -34,7 +34,7 @@
 </div></header>
 <main id="main">
 <section class="hero"><div class="wrap">
-<p class="eyebrow">Veridex 0.1.3 · Open-source peer review</p>
+<p class="eyebrow">Veridex 0.1.4 · Open-source peer review</p>
 <h1>Check the paper.<br><em>Challenge the review.</em></h1>
 <p class="lede">Veridex helps your AI agent trace claims to figures and tables, rerun calculations and challenge its own criticism.</p>
 <div class="actions"><a class="primary" href="#install">Install Veridex <svg class="icon"><use href="#down"/></svg></a>
@@ -151,7 +151,7 @@
 <section id="install" class="wrap section split"><div>
 <p class="eyebrow">Get started</p><h2>Install <em>Veridex.</em></h2>
 <p>Use Python 3.10+ in an environment your agent can access. The skills installer also needs Node.js and npx.</p>
-<a class="textlink" href="https://github.com/youseefhamdi/Veridex-Skill#install">Manual setup &amp; plugin marketplaces ↗</a>
+<a class="textlink" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/INSTALL.md">Update instructions &amp; plugin pack ↗</a>
 <div class="guides" role="group" aria-label="Installation guides in five languages">
 <a lang="en" href="https://github.com/youseefhamdi/Veridex-Skill#install">English</a>
 <a lang="ar" href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/README.ar.md#install">العربية</a>
@@ -164,7 +164,7 @@
 <label for="agent">Choose your agent</label>
 <select id="agent"><option value="codex">Codex</option><option value="claude-code">Claude Code</option><option value="opencode">OpenCode</option><option value="hermes-agent">Hermes Agent</option><option value="pi">Pi</option></select>
 <div class="snippet"><code id="command">python3 -m pip install "pydantic&gt;=2,&lt;3" "pymupdf&gt;=1.24"
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a codex</code><button data-copy="command"><svg class="icon"><use href="#copy"/></svg><span>Copy commands</span></button></div>
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex</code><button data-copy="command"><svg class="icon"><use href="#copy"/></svg><span>Copy commands</span></button></div>
 <p>Start a fresh session. Save the <a href="https://raw.githubusercontent.com/youseefhamdi/Veridex-Skill/main/examples/response-study.md">sample paper</a> as <code>response-study.md</code> in your workspace and try this prompt.</p>
 <div class="snippet"><code id="prompt">Use the veridex skill to review response-study.md. Check both rates against Table 1, cite the evidence and recompute the two-sided p-value.</code><button data-copy="prompt"><svg class="icon"><use href="#copy"/></svg><span>Copy prompt</span></button></div>
 </div></section>

@@ -4,7 +4,7 @@
 
 # Revisión de artículos científicos con agentes de IA
 
-> La versión 0.1.3 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
+> La versión 0.1.4 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
 
 Entrega a **Veridex** un PDF, un proyecto LaTeX o un borrador en Markdown. Tu asistente rastrea una afirmación desde el resumen hasta los datos, repite los cálculos y busca pruebas que puedan refutar su propia crítica.
 
@@ -57,45 +57,57 @@ Elige un solo método. Instala las dependencias una vez en el entorno del asiste
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
 ```
 
-Estos comandos requieren Node.js y npx. La opción `-g` instala la habilidad para tu cuenta en todos los proyectos. Abre una sesión nueva y pide al agente que cargue la habilidad `veridex`.
+Estos comandos requieren Node.js y npx. La opción `--global` instala la habilidad para tu cuenta en todos los proyectos. Abre una sesión nueva y pide al agente que cargue la habilidad `veridex`.
 
-**Instalar para los cuatro agentes · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+**Instalar para los cinco agentes · Codex, Claude Code, OpenCode, Hermes Agent, Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex claude-code opencode hermes-agent pi
+```
+
+**[Actualizar la habilidad](INSTALL.md)** · [Plugin ZIP](veridex-plugins.zip)
+
+```bash
+npx skills@latest update veridex --global
 ```
 
 <details>
 <summary><strong>Instalar para un solo agente</strong></summary>
 
+**Codex**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex
+```
+
 **OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent opencode
 ```
 
 **Hermes Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent hermes-agent
 ```
 
 **Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent pi
 ```
 
 **Claude Code**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent claude-code
 ```
 
 **Elegir otro agente de forma interactiva**
 
 ```bash
-npx skills add youseefhamdi/Veridex-Skill --skill veridex
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
 </details>

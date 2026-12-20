@@ -4,7 +4,7 @@
 
 # مراجعة الأوراق العلمية باستخدام وكيل ذكي
 
-> الإصدار 0.1.3 يتضمن مراجعة اختيارية وفق متطلبات جهة النشر، وتتبّع الأدلة واستئناف العمل. [دليل الاستخدام](veridex/PILOT.md) · [نتائج التقييم وحدودها](docs/validation.md)
+> الإصدار 0.1.4 يتضمن مراجعة اختيارية وفق متطلبات جهة النشر، وتتبّع الأدلة واستئناف العمل. [دليل الاستخدام](veridex/PILOT.md) · [نتائج التقييم وحدودها](docs/validation.md)
 
 أعطِ **Veridex** مسوّدة بصيغة PDF أو LaTeX أو Markdown. يتتبّع مساعدك الذكي الادعاء من الملخّص إلى البيانات، ويعيد الحساب، ثم يبحث عن دليل قد يدحض اعتراضه.
 
@@ -57,45 +57,57 @@
 python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
 ```
 
-تتطلّب هذه الأوامر Node.js وnpx. يثبّت الخيار `-g` المهارة لحسابك في جميع المشاريع. افتح جلسة جديدة واطلب من الوكيل تحميل مهارة `veridex`.
+تتطلّب هذه الأوامر Node.js وnpx. يثبّت الخيار `--global` المهارة لحسابك في جميع المشاريع. افتح جلسة جديدة واطلب من الوكيل تحميل مهارة `veridex`.
 
-**تثبيت المهارة للوكلاء الأربعة · OpenCode, Hermes Agent, Pi Agent, Claude Code**
+**تثبيت المهارة للوكلاء الخمسة · Codex, Claude Code, OpenCode, Hermes Agent, Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode hermes-agent pi claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex claude-code opencode hermes-agent pi
+```
+
+**[تحديث المهارة](INSTALL.md)** · [Plugin ZIP](veridex-plugins.zip)
+
+```bash
+npx skills@latest update veridex --global
 ```
 
 <details>
 <summary><strong>تثبيت المهارة لوكيل واحد</strong></summary>
 
+**Codex**
+
+```bash
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent codex
+```
+
 **OpenCode**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a opencode
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent opencode
 ```
 
 **Hermes Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a hermes-agent
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent hermes-agent
 ```
 
 **Pi Agent**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a pi
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent pi
 ```
 
 **Claude Code**
 
 ```bash
-npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex -g -a claude-code
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex --global --agent claude-code
 ```
 
 **اختيار وكيل آخر تفاعليًا**
 
 ```bash
-npx skills add youseefhamdi/Veridex-Skill --skill veridex
+npx skills@latest add youseefhamdi/Veridex-Skill --skill veridex
 ```
 
 </details>

@@ -2,6 +2,8 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import io
+import re
+import json
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT/"veridex"
@@ -43,9 +45,27 @@ def archive(files):
             z.writestr(ZipInfo(name),data,compress_type=ZIP_DEFLATED,compresslevel=9)
     return stream.getvalue()
 
+def plugin_pack(skill):
+    """Build an installable marketplace from the release allowlist."""
+    root = "plugins/veridex/"
+    files = {name: (ROOT / name).read_bytes() for name in (
+        ".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json",
+        "LICENSE", "requirements.txt", "INSTALL.md", root + "assets/icon.png",
+        root + "plugin.json", root + ".claude-plugin/plugin.json", root + "README.md",
+    )}
+    version = re.search(rb'^  version: "([0-9]+[.][0-9]+[.][0-9]+)"$', skill["SKILL.md"], re.M)
+    if not version:
+        raise ValueError("Missing skill release version")
+    for manifest in ("plugin.json", ".claude-plugin/plugin.json"):
+        data = json.loads(files[root + manifest])
+        if data["name"] != "veridex" or data["version"] != version[1].decode():
+            raise ValueError(f"Plugin metadata mismatch in {manifest}")
+    files.update({root + "skills/veridex/" + name: data for name, data in skill.items()})
+    return archive({"veridex-plugins/" + name: data for name, data in files.items()})
+
+
 def build():
     files = {p.name:p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name!="local_models.py" and p.suffix in (".py",".md",".json")}
-    import json
     schema=json.loads(files["session_schema.json"])
     if "permit" not in schema["$defs"] or not files.get("PILOT.md"):
         raise ValueError("Missing pilot protocol")
@@ -57,6 +77,8 @@ def build():
     shared.update({f"native/{p.name}":p.read_bytes() for p in (SOURCE/"native").iterdir() if p.suffix in (".cpp",".rs",".R",".cu")})
     if shared["LICENSE"] != (ROOT/"LICENSE").read_bytes():
         raise ValueError("Refresh the bundled skill license")
+    plugin = plugin_pack(files | shared)
+    (ROOT/"veridex-plugins.zip").write_bytes(plugin)
     (ROOT/"veridex.zip").write_bytes(archive({"veridex/"+k:v for k,v in (files | shared).items()}))
     mirror = ROOT / "plugins/veridex/skills/veridex"
     for name, data in (files | shared).items():
