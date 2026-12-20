@@ -7,7 +7,7 @@
 | 0–5 s | Veridex. Check the paper. Challenge the criticism. |
 | 5–11 s | A fictional study reports two rates. The same 32 responders represent 32% of all 100 enrolled students, or about 41% of the 78 assessed. State the population in the abstract. |
 | 11–16 s | Three release checks blocked export. A summary lacked relevant support, a supplement needed reassessment, and a score lacked a decision-impact record. The reviewer must address the underlying questions. |
-| 16–23 s | An earlier text-only trial found five of eight seeded changes. The reviewer identified three of four in HIVE-3D and two of four in Deformable state estimation. No clean controls completed. Precision remains unknown. |
-| 23–30 s | The 3.0.0 standalone release passed 188 software tests. Nineteen native command-line denial cases were monitored and two installation archives tested. Whole-paper accuracy still requires independent expert review. |
+| 16–23 s | On two versions of one synthetic paper, all 24 verdicts were correct. Veridex found all 10 invalid claims with no false alarms. The two verdicts affected by the artwork changed correctly. The other ten stayed the same. |
+| 23–30 s | Across 2,933 sentences in 375 biomedical abstracts, the screen found 544 of 571 annotated claim sentences for 95.27% recall. Of 1,146 flagged sentences, 544 matched the annotations for 47.47% precision. Whole-paper accuracy remains unknown. |
 
-The trial used deliberately modified test copies. The injected changes do not describe errors in the original papers. [Read the fictional study](../examples/response-study.md) or [inspect the protocol](../benchmarks/review_skill/validation/README.md).
+[Read the fictional study](../examples/response-study.md) · [Visual scores](visual-trial.json) · [Biomedical counts](biomedical.json)

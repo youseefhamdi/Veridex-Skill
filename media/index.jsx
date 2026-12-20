@@ -304,32 +304,35 @@ function Checks() {
       </div>})}
   </Frame>;
 }
-function Trial(){
+function VisualTrial(){
   const f=useCurrentFrame();
-  return <Frame section="02   /   Earlier text-only trial" title="Two papers. Eight seeded changes." note="No clean controls completed. Precision remains unknown.">
-    <div style={{...pos(105,350),fontSize:251,letterSpacing:-12,color:mint,...reveal(f,10)}}>5 <i style={{color:faint,fontSize:126}}>of</i> 8</div>
-    <div style={{...pos(120,723),...sans,fontSize:48,...reveal(f,19)}}>changes detected</div>
-    {["HIVE-3D","Deformable state estimation"].map((text,i)=>
-      <div key={i} style={{...pos(910,396+221*i),width:870,...reveal(f,9+i*16)}}>
-        <div style={{...sans,fontSize:46,display:"flex",justifyContent:"space-between"}}>{text}<span style={{color:mint}}>{3-i} / 4</span></div>
-        <div style={{display:"flex",gap:18,marginTop:30}}>
-          {[0,1,2,3].map(j=><div key={j} style={{width:204,height:56,borderRadius:5,background:"#304442",overflow:"hidden"}}>
-            <div style={{background:j<3-i?mint:"repeating-linear-gradient(120deg,transparent 0px 12px,#526663 12px 15px)",height:56,width:204*ease(f,18+17*i+j*5,14)}}/>
+  return <Frame section="02   /   Synthetic visual test" title="One paper. Two versions of the figures." note="Both affected verdicts changed correctly. The other ten stayed the same.">
+    <div style={{...pos(105,348),fontSize:218,letterSpacing:-9,color:mint,...reveal(f,9)}}>100%</div>
+    <div style={{...pos(120,675),...sans,fontSize:47,...reveal(f,17)}}>accuracy · 24 of 24 correct</div>
+    {["Original artwork","Changed artwork"].map((text,i)=>
+      <div key={i} style={{...pos(902,400+214*i),width:880,...reveal(f,9+i*16)}}>
+        <div style={{...sans,fontSize:46,display:"flex",justifyContent:"space-between"}}>{text}<span style={{color:mint}}>12 / 12</span></div>
+        <div style={{display:"flex",gap:10,marginTop:30}}>
+          {Array.from({length:12},(_,j)=><div key={j} style={{width:64,height:56,borderRadius:5,background:"#304442",overflow:"hidden"}}>
+            <div style={{background:mint,height:56,width:64*ease(f,16+17*i+j*2,12)}}/>
           </div>)}
         </div>
       </div>)}
+    <div style={{...pos(120,794),...sans,fontSize:43,color:gold,...reveal(f,33)}}>10 of 10 invalid claims detected · 0 false alarms</div>
   </Frame>;
 }
-function Release(){
+function Biomedical(){
   const f=useCurrentFrame();
-  return <Frame section="03   /   Version 3.0.0" title="What did we verify?" note="Whole-paper accuracy still needs independent expert review.">
-    {[[188,"software tests passed"],[19,"access denials tested"],[2,"installation ZIPs tested"]].map(([n,t],i)=>
-      <div key={t} style={{...pos(120+i*566,399),width:548,...reveal(f,9+12*i)}}>
-        <div style={{height:5,background:i===0?mint:gold,width:506*ease(f,10+i*12,27)}}/>
-        <div style={{fontSize:223,lineHeight:1.26,color:i===0?mint:ivory,letterSpacing:-10}}>{n}</div>
-        <div style={{...sans,fontSize:44}}>{t}</div>
+  return <Frame section="03   /   Biomedical claim screening" title="375 abstracts. 2,933 sentences." note="These tests measure specific tasks. Whole-paper accuracy remains unknown.">
+    {[[544,571,"Recall","annotated sentences found"],[544,1146,"Precision","flagged sentences matched"]].map(([n,d,t,detail],i)=>
+      <div key={t} style={{...pos(120,375+242*i),width:1680,...reveal(f,7+15*i)}}>
+        <div style={{...sans,fontSize:48,display:"flex",justifyContent:"space-between"}}>{t}<span style={{fontSize:41,color:ivory}}>{n} of {d.toLocaleString("en-US")} {detail}</span></div>
+        <div style={{...pos(0,66),fontSize:115,color:i?gold:mint,letterSpacing:-4}}>{(100*n/d).toFixed(2)}%</div>
+        <div style={{...pos(410,122),width:1270,height:48,background:"#304442",borderRadius:5}}>
+          <div style={{height:48,background:i?gold:mint,width:1270*n/d*ease(f,13+15*i,36),borderRadius:5}}/>
+        </div>
       </div>)}
-  </Frame>
+  </Frame>;
 }
 function Shot({ length, children }) {
   const f = useCurrentFrame();
@@ -373,12 +376,12 @@ function Film() {
       </Sequence>
       <Sequence from={384} durationInFrames={168}>
         <Shot length={168}>
-          <Trial />
+          <VisualTrial />
         </Shot>
       </Sequence>
       <Sequence from={552} durationInFrames={168}>
         <Shot length={168}>
-          <Release />
+          <Biomedical />
         </Shot>
       </Sequence>
     </AbsoluteFill>

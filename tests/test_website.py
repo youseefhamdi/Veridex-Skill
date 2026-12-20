@@ -53,3 +53,18 @@ def test_screening_table_matches_recorded_counts():
         accuracy = (tp + 372 - fp) / 744
         assert (f"| {name} | {tp} | {fp} | {accuracy:.2%} | "
                 f"{tp/(tp+fp):.2%} | {tp/372:.2%} |") in readme
+
+
+def test_benchmark_highlights_match_saved_scores():
+    screen = json.loads((DOCS / "biomedical.json").read_text())["after"]
+    recall = screen["tp"] / screen["truth"]
+    precision = screen["tp"] / screen["flagged"]
+    visual = json.loads((DOCS / "visual-trial.json").read_text())
+    for version in ("original", "variant"):
+        assert visual[version]["accuracy"] == 1
+        assert visual[version]["false_alarms"] == 0
+    for page in (DOCS.parent / "README.md", DOCS / "index.html",
+                 DOCS / "veridex-evaluation.svg", DOCS / "film.md"):
+        text = page.read_text()
+        assert f"{recall:.2%}" in text and f"{precision:.2%}" in text
+        assert "24" in text and "synthetic" in text.lower()

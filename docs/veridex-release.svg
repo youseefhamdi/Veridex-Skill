@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="830" viewBox="0 0 1200 830" role="img" aria-labelledby="title desc">
+<title id="title">Veridex 3.0 release checks and earlier manuscript trial</title>
+<desc id="desc">188 standalone software tests passed, including two installed ZIPs. Nineteen monitored CLI denials had zero protected opens. In a separate exploratory text-only trial the reviewer found three of four seeded changes in HIVE-3D and two of four in Deformable state estimation. No clean controls completed. Whole-paper accuracy and precision remain unmeasured.</desc>
+<defs>
+ <radialGradient id="bg" cx=".9" cy="0" r="1.15"><stop stop-color="#273e37"/><stop offset=".62" stop-color="#0c1c1e"/><stop offset="1" stop-color="#061112"/></radialGradient>
+ <pattern id="miss" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="10" height="10" fill="#253a38"/><path d="M0 0V10" stroke="#93aaa4" stroke-width="3"/></pattern>
+ <style>text{fill:#fff1da;font-family:Arial,Helvetica,sans-serif;font-size:28px}.k{fill:#edc48c;font-size:21px;letter-spacing:3px}.h,.n{font-family:Georgia,'Times New Roman',serif}.h{font-size:54px}.n{font-size:84px}.teal{fill:#94ddc5}.muted{fill:#c1cfca;font-size:24px}.rule{stroke:#50645a;stroke-width:1.5}</style>
+ <rect id="hit" width="111" height="35" rx="4" fill="#94ddc5"/>
+ <rect id="gap" width="111" height="35" rx="4" fill="url(#miss)"/>
+</defs>
+<rect width="1200" height="830" fill="url(#bg)"/>
+<text x="52" y="58" class="k">VERIDEX   /   3.0.0</text>
+<text x="1148" y="58" class="k" text-anchor="end">20 DEC 2026</text>
+<path d="M52 86H1148M52 343H1148M52 704H1148" class="rule"/>
+<text x="52" y="153" class="h">Release verification</text>
+<text x="52" y="255" class="n teal">188</text>
+<text x="442" y="255" class="n">19</text>
+<text x="894" y="255" class="n">2</text>
+<text x="52" y="298">software tests passed</text>
+<text x="442" y="298">CLI access denials tested</text>
+<text x="894" y="298">ZIPs tested</text>
+<text x="52" y="396" class="k">EARLIER TRIAL   /   TEXT ONLY</text>
+<text x="52" y="461" class="h">5 of 8 seeded changes detected</text>
+<text x="52" y="537">HIVE-3D</text>
+<text x="52" y="608">Deformable state estimation</text>
+<g transform="translate(536,510)"><use href="#hit"/><use href="#hit" x="123"/><use href="#hit" x="246"/><use href="#gap" x="369"/></g>
+<g transform="translate(536,581)"><use href="#hit"/><use href="#hit" x="123"/><use href="#gap" x="246"/><use href="#gap" x="369"/></g>
+<text x="1148" y="537" text-anchor="end">3 / 4</text><text x="1148" y="608" text-anchor="end">2 / 4</text>
+<rect x="536" y="651" width="25" height="19" rx="2" fill="#94ddc5"/><text class="muted" x="576" y="670">Detected</text>
+<rect x="782" y="651" width="25" height="19" rx="2" fill="url(#miss)"/><text class="muted" x="822" y="670">Missed</text>
+<text x="52" y="755" class="muted">Two modified papers. No completed clean controls or independent adjudication.</text>
+<text x="52" y="795">Whole-paper accuracy and precision remain unmeasured.</text>
+</svg>

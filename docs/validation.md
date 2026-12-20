@@ -1,6 +1,6 @@
 # Veridex evaluation and limits
 
-![Release checks and earlier trial results](veridex-evaluation.svg)
+![Synthetic visual verdicts and biomedical screening results](veridex-evaluation.svg)
 
 ## What counts as an accurate review?
 
@@ -28,6 +28,17 @@ The paired screen caught 43 errors missed by the single pass and lost four earli
 
 GPT-6.3 Astra Medium reviewed two rendered versions of one synthetic paper in separate sessions with the key withheld. The original had six invalid claims among twelve. The changed artwork left four invalid claims among twelve. All 24 verdicts were correct, including both expected visual changes. The other ten verdicts stayed stable. [Recorded scores](visual-trial.json) give 100% accuracy and precision on this small matched exercise. The two versions share content and cannot establish generalization to other papers.
 
+## Biomedical claim screening
+
+On 18 December 2026, the abstract screening test used 375 held-out English biomedical abstracts from the [scientific claim dataset](https://github.com/titipata/detecting-scientific-claim/tree/7a6547c907e20c6df734e956b7fd04f9dd0faac5/dataset). Each sentence counted once. The training and validation splits used 750 and 375 separate abstracts, respectively. The screening threshold was selected on validation data.
+
+| Screening method | Claim sentences found | False alerts | Recall | Precision |
+|---|---:|---:|---:|---:|
+| Earlier screen | 517 of 571 | 1,675 | 90.54% | 23.59% |
+| Abstract screen | 544 of 571 | 602 | 95.27% | 47.47% |
+
+Of 2,933 sentences, the abstract screen flagged 1,146. It missed 27 annotated claim sentences. This measures which sentences warrant review. Determining whether a claim is true requires a separate evidence check. [Download the aggregate counts and intervals](biomedical.json).
+
 ## Comment prioritization
 
 On 540 previously annotated comments from 25 paper families in [PeerReview Bench](https://huggingface.co/datasets/prometheus-eval/peerreview-bench), the pilot selected 26 of 170 comments that both readers judged accurate and significant. The fixed baseline selected 23. Both used 150 estimated work units. The pilot selected 132 comments overall versus 93 for the baseline. The estimated gain was 0.12 significant comments per paper with a descriptive 95% bootstrap interval of −0.24 to +0.48. This leaves the benefit uncertain. [Aggregate results](prioritization.json) measure selection for further checking.
@@ -46,6 +57,8 @@ GPT-6.3 Astra at medium effort reviewed numbered TeX and reduced bibliography in
 The coordinator matched 5 of 8 injections manually after seeing the key. Two comments on the same defect counted once. A less specific qualifier may still be true. The 35 candidate comments also contain issues outside the key, so unmatched comments cannot simply be classified as false. This trial had no independent expert adjudication.
 
 ## Release checks and next study
+
+![Release checks and earlier trial results](veridex-release.svg)
 
 The development workspace passed 605 software tests across the research and skill code, including package tests and mocked adapters. The standalone 3.0.0 release passed 188 tests in a clean checkout. Its separate Linux monitor observed 19 command-line denials with zero protected opens or network connections. These checks do not establish remote provider behavior. Run it using [CONTRIBUTING.md](../CONTRIBUTING.md).
 

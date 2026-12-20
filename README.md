@@ -8,6 +8,8 @@
 
 **[Watch the 30-second overview](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · [Install](#install) · [Try a sample](#try-it-on-the-public-sample) · [Venue-bound pilot](veridex/PILOT.md) · [Benchmark results](#benchmark-results) · [Download the ZIP](veridex.zip)
 
+**[Benchmark highlights](#benchmark-results)** · Veridex got **24/24 visual verdicts correct** on two versions of one synthetic paper. On 375 biomedical abstracts, it detected **95.27%** of annotated claim sentences with **47.47% precision**.
+
 ## What changed in 3.0
 
 The new **opt-in SQLite pilot** keeps a review consistent across sessions. Choose the venue, track, cycle and paper type before sharing a manuscript. If a revised appendix changes the study population, the pilot reopens affected comparisons and requires a new assessment before export.
@@ -58,13 +60,14 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 ## Benchmark results
 
-[![Veridex 3.0.0 passed 188 software tests. An earlier two-paper trial detected 5 of 8 seeded changes. Whole-paper accuracy and precision remain unmeasured.](docs/veridex-evaluation.svg)](docs/validation.md)
+[![Synthetic visual accuracy was 100% across 24 verdicts. Biomedical claim screening reached 95.27% recall and 47.47% precision.](docs/veridex-evaluation.svg)](docs/validation.md)
 
-### Manuscript and figure checks · 20 December 2026
+### Visual and manuscript checks · 18–20 December 2026
 
 | Test | Result | What was tested |
 |---|---|---|
-| [Synthetic visual test](docs/validation.md#synthetic-visual-test) | **24/24 correct verdicts**, **10/10 invalid claims detected**, **0 false alarms** | Two versions of one paper with changed artwork. Both visually dependent verdicts changed correctly. |
+| [Synthetic visual test](docs/validation.md#synthetic-visual-test) | **100% accuracy, precision and recall** across 24 verdicts. All 10 invalid claims detected, zero false alarms. | Two versions of one paper with changed artwork. Both visually dependent verdicts changed correctly. |
+| [Biomedical claim screening](docs/validation.md#biomedical-claim-screening) | **95.27% recall**, **47.47% precision** | Across 2,933 sentences in 375 held-out abstracts, 544 of 571 annotated claim sentences appeared among 1,146 flagged sentences. |
 | [Exploratory manuscript trial](docs/validation.md#exploratory-manuscript-trial) | **5/8 seeded changes detected** | Two modified papers, text only. No clean controls completed. The remaining findings lack independent grading. |
 
 **Whole-paper accuracy and precision remain unknown for Veridex 3.0.** The synthetic test measured individual claims. The manuscript trial measured discovery of known changes.
