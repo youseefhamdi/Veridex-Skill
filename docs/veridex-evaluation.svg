@@ -1,34 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="830" viewBox="0 0 1200 830" role="img" aria-labelledby="title desc">
-<title id="title">Visual verdicts and biomedical claim screening</title>
-<desc id="desc">24 correct verdicts across two versions of one synthetic paper. Ten invalid claims found and zero false alarms. On 375 biomedical abstracts, recall was 95.27% and precision was 47.47%.</desc>
-<defs>
- <radialGradient id="bg" cx=".9" cy="0" r="1.15"><stop stop-color="#273e37"/><stop offset=".62" stop-color="#0c1c1e"/><stop offset="1" stop-color="#061112"/></radialGradient>
-
- <style>text{fill:#fff1da;font-family:Arial,Helvetica,sans-serif;font-size:28px}.k{fill:#edc48c;font-size:21px;letter-spacing:3px}.h,.n{font-family:Georgia,'Times New Roman',serif}.h{font-size:54px}.n{font-size:84px}.teal{fill:#94ddc5}.muted{fill:#c1cfca;font-size:24px}.rule{stroke:#50645a;stroke-width:1.5}</style>
-
-
-</defs>
-<rect width="1200" height="830" fill="url(#bg)"/>
-<text x="52" y="58" class="k">VERIDEX   /   BENCHMARKS</text>
-<text x="1148" y="58" class="k" text-anchor="end">18–20 DEC 2026</text>
-<path d="M52 86H1148M52 384H1148M52 738H1148" class="rule"/>
-<text x="52" y="155" class="h">Visual reasoning</text>
-<text x="1148" y="151" class="muted" text-anchor="end">One synthetic paper · Two versions</text>
-<text x="52" y="264" class="n teal">100%</text>
-<text x="52" y="320">accuracy · 24/24 correct</text>
-<text x="455" y="228">Original artwork</text><text x="1148" y="228" text-anchor="end">12 / 12</text><rect x="705" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="733" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="761" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="789" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="817" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="845" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="873" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="901" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="929" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="957" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="985" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="1013" y="205" width="22" height="25" rx="3" fill="#94ddc5"/><text x="455" y="306">Changed artwork</text><text x="1148" y="306" text-anchor="end">12 / 12</text><rect x="705" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="733" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="761" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="789" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="817" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="845" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="873" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="901" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="929" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="957" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="985" y="283" width="22" height="25" rx="3" fill="#94ddc5"/><rect x="1013" y="283" width="22" height="25" rx="3" fill="#94ddc5"/>
-<text x="52" y="458" class="h">Biomedical claim screening</text>
-<text x="52" y="512" class="muted">375 held-out abstracts · 2,933 sentences</text>
-
-<text x="52" y="590">Recall</text>
-<rect x="218" y="564" width="540" height="30" rx="4" fill="#324642"/>
-<rect x="218" y="564" width="514.47" height="30" rx="4" fill="#94ddc5"/>
-<text x="896" y="590" text-anchor="end" style="fill:#94ddc5;font-weight:bold">95.27%</text>
-<text x="1148" y="590" text-anchor="end">544 / 571</text>
-<text x="52" y="677">Precision</text>
-<rect x="218" y="651" width="540" height="30" rx="4" fill="#324642"/>
-<rect x="218" y="651" width="256.34" height="30" rx="4" fill="#edc48c"/>
-<text x="896" y="677" text-anchor="end" style="fill:#edc48c;font-weight:bold">47.47%</text>
-<text x="1148" y="677" text-anchor="end">544 / 1,146</text>
-<text x="52" y="794" class="muted">These tests measure individual verdicts and claim detection. Whole-paper accuracy is unknown.</text>
+<title id="title">What the checks measured</title><desc id="desc">The compact trial detected nine planted errors with zero false alerts. Biomedical recall was 95.27% and precision was 48.10%. Whole-paper performance remains unknown.</desc>
+<rect width="1200" height="830" fill="#0a211f"/>
+<text x="58" y="59" fill="#ffca79" font-family="monospace" font-size="23" text-anchor="start">03   /   v0.1.3     •     REPLAY RESULTS</text>
+<text x="1140" y="59" fill="#fff5df" font-family="Georgia,serif" font-size="33" text-anchor="end">Veridex</text>
+<path d="M58 83H1142" stroke="#fff5df" opacity=".35" stroke-width="2"/>
+<text x="55" y="157" fill="#fff5df" font-family="Georgia,serif" font-size="54" text-anchor="start">What the checks measured</text>
+<text x="58" y="220" fill="#ffca79" font-family="monospace" font-size="25" text-anchor="start">24 SYNTHETIC COMMENTS   /   COMPACT PACKAGE</text>
+<text x="58" y="311" fill="#fff5df" font-family="Georgia,serif" font-size="78" text-anchor="start">9 / 9</text>
+<text x="58" y="357" fill="#fff5df" font-family="Arial,sans-serif" font-size="28" text-anchor="start">planted errors found</text>
+<text x="454" y="311" fill="#fff5df" font-family="Georgia,serif" font-size="78" text-anchor="start">0 / 9</text>
+<text x="454" y="357" fill="#fff5df" font-family="Arial,sans-serif" font-size="28" text-anchor="start">false alerts on controls</text>
+<text x="878" y="311" fill="#fff5df" font-family="Georgia,serif" font-size="78" text-anchor="start">6 / 6</text>
+<text x="878" y="357" fill="#fff5df" font-family="Arial,sans-serif" font-size="28" text-anchor="start">requests excluded</text>
+<path d="M58 396H1142" stroke="#fff5df" opacity=".35" stroke-width="2"/>
+<text x="58" y="453" fill="#ffca79" font-family="monospace" font-size="25" text-anchor="start">375 BIOMEDICAL ABSTRACTS   /   PRIMARY SCREEN</text>
+<text x="58" y="531" fill="#fff5df" font-family="Arial,sans-serif" font-size="36" text-anchor="start">Recall</text>
+<text x="1142" y="531" fill="#fff5df" font-family="Georgia,serif" font-size="46" text-anchor="end">95.27%</text>
+<path d="M272 519h650" stroke="#36514c" stroke-width="24"/><path d="M272 519h619.26" stroke="#80d9bc" stroke-width="24"/>
+<text x="272" y="566" fill="#fff5df" font-family="Arial,sans-serif" font-size="26" text-anchor="start">544 of 571 annotated claims found</text>
+<text x="58" y="643" fill="#fff5df" font-family="Arial,sans-serif" font-size="36" text-anchor="start">Precision</text>
+<text x="1142" y="643" fill="#fff5df" font-family="Georgia,serif" font-size="46" text-anchor="end">48.10%</text>
+<path d="M272 631h650" stroke="#36514c" stroke-width="24"/><path d="M272 631h312.64" stroke="#ffca79" stroke-width="24"/>
+<text x="272" y="678" fill="#fff5df" font-family="Arial,sans-serif" font-size="26" text-anchor="start">544 of 1,131 flags matched a claim</text>
+<path d="M58 726H1142" stroke="#fff5df" opacity=".35" stroke-width="2"/>
+<text x="58" y="787" fill="#ffca79" font-family="Arial,sans-serif" font-size="32" text-anchor="start">Whole-paper accuracy and precision remain unknown.</text>
 </svg>

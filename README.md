@@ -14,7 +14,7 @@
 
 Full contract reviews now require `proofread --output` and `proofread --reply` after the decision and before export. See [the host instructions](veridex/HOST.md#full-review-checkpoints).
 
-**[3.0 benchmark highlights](#benchmark-results)** · Veridex got **24/24 visual verdicts correct** on two versions of one synthetic paper. On 375 biomedical abstracts, it detected **95.27%** of annotated claim sentences with **47.47% precision**.
+**[Compact package replay](#benchmark-results)** · On 24 synthetic reviewer comments, Veridex caught 9 of 9 planted errors, raised no false alerts on 9 controls and excluded 6 requests.
 
 ## What changed in 0.1.3
 
@@ -70,16 +70,16 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 ## Benchmark results
 
-The figures and film below describe the 3.0 evaluation. See the [screening replay and trade-offs](docs/precision-replay.md) for the revised screening logic.
+The [compact trial](benchmarks/review_skill/synthetic-fields/README.md) used short comments from engineering, computer science and science. The [biomedical replay](docs/precision-replay.md) measured how well the primary screen found annotated claims in abstracts. These tasks have different denominators.
 
-[![Synthetic visual accuracy was 100% across 24 verdicts. Biomedical claim screening reached 95.27% recall and 47.47% precision.](docs/veridex-evaluation.svg)](docs/validation.md)
+[![Compact replay found 9 of 9 errors with zero false alerts on 9 controls. Biomedical recall was 95.27% and precision was 48.10%.](docs/veridex-evaluation.svg)](docs/validation.md)
 
-### Visual and manuscript checks · 18–20 December 2026
+### Results by task
 
 | Test | Result | What was tested |
 |---|---|---|
 | [Synthetic visual test](docs/validation.md#synthetic-visual-test) | **100% accuracy, precision and recall** across 24 verdicts. All 10 invalid claims detected, zero false alarms. | Two versions of one paper with changed artwork. Both visually dependent verdicts changed correctly. |
-| [Biomedical claim screening](docs/validation.md#biomedical-claim-screening) | **95.27% recall**, **47.47% precision** | Across 2,933 sentences in 375 held-out abstracts, 544 of 571 annotated claim sentences appeared among 1,146 flagged sentences. |
+| [Biomedical screening replay](docs/precision-replay.md#biomedical-screening) | **95.27% recall**, **48.10% precision** | Across 2,933 sentences in 375 abstracts from the original test set, 544 of 571 annotated claim sentences appeared among 1,131 flagged sentences. |
 | [Exploratory manuscript trial](docs/validation.md#exploratory-manuscript-trial) | **5/8 seeded changes detected** | Two modified papers, text only. No clean controls completed. The remaining findings lack independent grading. |
 
 **Whole-paper accuracy and precision remain unknown for Veridex 0.1.3.** The synthetic test measured individual claims. The manuscript trial measured discovery of known changes.
@@ -227,7 +227,7 @@ The first command flags two discrepancies in a short excerpt. The second tests t
 <details>
 <summary><strong>See the denominators and the two tails of the test</strong></summary>
 
-![Response rates and a two-sided test in the fictional study](docs/veridex-notes.svg)
+![The two tails beyond ±0.83 give p ≈ .41, while the fictional study reports .002.](docs/veridex-notes.svg)
 
 **Is the response rate 32% or 41%?** Both figures use the same 32 responders. The primary analysis covers all 100 enrolled students. The secondary analysis covers 78 who completed the assessment. The abstract needs to name the group.
 

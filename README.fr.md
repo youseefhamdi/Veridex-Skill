@@ -39,6 +39,13 @@ Le rapport figure dans **`review.md`**. Les éléments de preuve et questions en
 
 </details>
 
+<details>
+<summary><strong>Résultats et limites</strong></summary>
+
+[![9 erreurs détectées sur 9 et aucune fausse alerte sur 9 témoins. Sur les résumés biomédicaux, rappel de 95,27 % et précision de 48,10 %.](docs/veridex-evaluation.svg)](docs/validation.md)
+
+</details>
+
 <a name="install"></a>
 
 ## Installation rapide
@@ -132,7 +139,7 @@ cp -R veridex "$HOME/.agents/skills/"
 
 [![Voir la vidéo avec le son · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
 
-[Voir la vidéo avec le son · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Lire l’étude fictive](examples/response-study.md) · [Télécharger l’exemple interactif](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+[Voir la vidéo avec le son · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Lire l’étude fictive](examples/response-study.md) · [Télécharger l’exemple interactif](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html) · [Transcription en anglais](docs/film.md)
 
 Ouvrez une nouvelle session dans le dépôt cloné. Avec npx, vous pouvez aussi enregistrer [l’étude](examples/response-study.md) dans votre espace de travail et adapter son chemin dans la consigne.
 
@@ -159,7 +166,7 @@ La première commande signale deux écarts dans un extrait. La seconde teste tro
 <details>
 <summary><strong>Voir les dénominateurs et les deux queues de la distribution</strong></summary>
 
-![Une relecture en 30 secondes](docs/veridex-notes.svg)
+![Le test bilatéral donne p ≈ 0,41. L’étude indique 0,002.](docs/veridex-notes.svg)
 
 **Le taux de réponse est-il de 32 % ou de 41 % ?** Les mêmes 32 étudiants ont répondu. L’analyse principale porte sur les 100 inscrits et l’analyse secondaire sur les 78 qui ont terminé l’évaluation. Le résumé doit préciser la population concernée.
 

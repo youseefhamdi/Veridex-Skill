@@ -2,7 +2,8 @@
   "name": "veridex-film",
   "private": true,
   "scripts": {
-    "render": "remotion render index.jsx Veridex ../docs/veridex-cinema.mp4 --concurrency=3"
+    "render": "remotion render index.jsx Veridex ../docs/veridex-cinema.mp4 --concurrency=3",
+    "cover": "remotion still index.jsx Cover ../docs/veridex-cinema.png --overwrite"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.2",

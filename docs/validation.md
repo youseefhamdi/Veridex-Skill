@@ -1,8 +1,8 @@
 # Veridex evaluation and limits
 
-[Screening replay and deferred cases](precision-replay.md) · The figures below are historical.
+[Screening replay and deferred cases](precision-replay.md) · [Compact synthetic trial](../benchmarks/review_skill/synthetic-fields/README.md) · The first figure summarizes the replays. The original trials below provide historical context.
 
-![Synthetic visual verdicts and biomedical screening results](veridex-evaluation.svg)
+![Synthetic comments, 9 errors found and no false alerts on 9 controls. Biomedical screening, 95.27% recall and 48.10% precision.](veridex-evaluation.svg)
 
 ## What counts as an accurate review?
 
@@ -62,6 +62,6 @@ The coordinator matched 5 of 8 injections manually after seeing the key. Two com
 
 ![Release checks and earlier trial results](veridex-release.svg)
 
-The development workspace passed 605 software tests across the research and skill code, including package tests and mocked adapters. The standalone 3.0.0 release passed 188 tests in a clean checkout. Its separate Linux monitor observed 19 command-line denials with zero protected opens or network connections. These checks do not establish remote provider behavior. Run it using [CONTRIBUTING.md](../CONTRIBUTING.md).
+For the legacy 3.0.0 release, the development workspace passed 605 software tests across the research and skill code, including package tests and mocked adapters. The standalone 3.0.0 release passed 188 tests in a clean checkout. Its separate Linux monitor observed 19 command-line denials with zero protected opens or network connections. These checks do not establish remote provider behavior. Run it using [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 The [evaluation tools](../benchmarks/review_skill/validation/README.md) support frozen assignments, independent judgments, interruption checkpoints and paired analysis by manuscript family. Keep incomplete assignments visible. Before claiming performance gains, set thresholds in advance, separate related versions from held-out families and complete the clean controls. Local denial tests cannot establish what a remote provider retains.

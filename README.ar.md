@@ -39,6 +39,13 @@
 
 </details>
 
+<details>
+<summary><strong>نتائج الاختبارات وحدودها</strong></summary>
+
+[![اكتشف الاختبار ٩ أخطاء من ٩ بلا إنذارات كاذبة في ٩ حالات سليمة. بلغ الاستدعاء في الملخصات الطبية ٩٥٫٢٧٪ والإحكام ٤٨٫١٠٪.](docs/veridex-evaluation.svg)](docs/validation.md)
+
+</details>
+
 <a name="install"></a>
 
 ## التثبيت السريع
@@ -132,7 +139,7 @@ cp -R veridex "$HOME/.agents/skills/"
 
 [![شاهد الفيديو بالصوت](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
 
-[شاهد الفيديو بالصوت](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [اقرأ الدراسة الافتراضية](examples/response-study.md) · [نزّل المثال التفاعلي](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+[شاهد الفيديو بالصوت](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [اقرأ الدراسة الافتراضية](examples/response-study.md) · [نزّل المثال التفاعلي](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html) · [نص الفيديو بالإنجليزية](docs/film.md)
 
 افتح جلسة جديدة في المستودع بعد استنساخه. إن ثبّتّ المهارة عبر npx، يمكنك حفظ [الدراسة](examples/response-study.md) في مساحة العمل وتعديل المسار في الطلب.
 
@@ -159,7 +166,7 @@ python3 examples/check_criticism.py
 <details>
 <summary><strong>شاهد المجموعتين وطرفي التوزيع</strong></summary>
 
-![مراجعة في ٣٠ ثانية](docs/veridex-notes.svg)
+![القيمة الاحتمالية للاختبار ثنائي الطرف نحو ٠٫٤١، بينما تذكر الدراسة ٠٫٠٠٢.](docs/veridex-notes.svg)
 
 **هل نسبة الاستجابة ٣٢٪ أم ٤١٪؟** استجاب ٣٢ طالبًا. يشمل التحليل الأساسي جميع المسجّلين وعددهم ١٠٠، بينما يشمل التحليل الثانوي ٧٨ طالبًا أكملوا التقييم. يحتاج الملخّص إلى تحديد المجموعة المقصودة.
 

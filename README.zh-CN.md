@@ -39,6 +39,13 @@
 
 </details>
 
+<details>
+<summary><strong>评测结果与局限</strong></summary>
+
+[![检出全部 9 个预设错误，9 个对照样本中无误报。生物医学摘要筛查的召回率为 95.27%，精确率为 48.10%。](docs/veridex-evaluation.svg)](docs/validation.md)
+
+</details>
+
 <a name="install"></a>
 
 ## 快速安装
@@ -132,7 +139,7 @@ cp -R veridex "$HOME/.agents/skills/"
 
 [![观看有声视频 · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
 
-[观看有声视频 · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [阅读虚构研究](examples/response-study.md) · [下载交互示例](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+[观看有声视频 · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [阅读虚构研究](examples/response-study.md) · [下载交互示例](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html) · [英文视频文字稿](docs/film.md)
 
 在克隆的仓库中开启新会话。如果通过 npx 安装，也可以将[示例论文](examples/response-study.md)保存到工作区，并在提示词中修改文件路径。
 
@@ -159,7 +166,7 @@ python3 examples/check_criticism.py
 <details>
 <summary><strong>查看两组分母及双侧检验的尾部区域</strong></summary>
 
-![30 秒看懂审阅过程](docs/veridex-notes.svg)
+![双侧检验得出 p ≈ 0.41，研究报告的数值为 0.002。](docs/veridex-notes.svg)
 
 **响应率是 32% 还是 41%？** 两个数字对应的是同样的 32 名学生。主要分析纳入全部 100 名入组学生，次要分析只纳入完成评估的 78 人。摘要需要说明采用了哪一组作为分母。
 

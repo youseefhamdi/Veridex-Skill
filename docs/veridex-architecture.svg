@@ -1,32 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="870" viewBox="0 0 1200 870" role="img" aria-labelledby="title desc">
-<title id="title">How the Veridex 0.1.3 pilot reviews a paper</title>
-<desc id="desc">Confirm venue and authorization first. Compare author claims with an independent reading of results. Reopen affected checks when evidence changes. Resolve decision impact, verify the current draft and check export permission. Pending reviews can only provide progress.</desc>
-<defs>
- <radialGradient id="lamp" cx=".91" cy="0" r="1"><stop stop-color="#443529"/><stop offset=".5" stop-color="#132423"/><stop offset="1" stop-color="#061112"/></radialGradient>
- <style>text{fill:#fff1da;font-family:Arial,Helvetica,sans-serif;font-size:26px}.step{font-size:21px;letter-spacing:3px;fill:#efc28c}.h,.t{font-family:Georgia,'Times New Roman',serif;font-size:40px}.h{font-size:55px}.s{fill:#c1cfca}.node{fill:#132728;stroke:#475f56;stroke-width:2}.trace{stroke:#95ddc3;stroke-width:3;fill:none}</style>
- <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path fill="#95ddc3" d="M0 0L7 4L0 8Z"/></marker>
-</defs>
-<rect width="1200" height="870" fill="url(#lamp)"/>
-<text class="step" x="50" y="53">VERIDEX 0.1.3   /   SQLITE PILOT</text>
-<text class="h" x="49" y="122">From manuscript to decision</text>
-<path stroke="#536459" d="M50 152H1150"/>
-<text class="step" x="50" y="210">01   PERMISSION</text>
-<text x="342" y="211">Confirm venue, role and host access before reading.</text>
-<path d="M600 236V253H311V277M600 253H890V277" class="trace" marker-end="url(#arrow)"/>
-<path d="M311 253V277" class="trace" marker-end="url(#arrow)"/>
-<rect class="node" x="50" y="288" width="522" height="161" rx="10"/><rect class="node" x="628" y="288" width="522" height="161" rx="10"/>
-<text class="t" x="82" y="348">What the authors claim</text>
-<text class="s" x="82" y="400">Scope, novelty and assumptions</text>
-<text class="t" x="660" y="348">What the data show</text>
-<text class="s" x="660" y="400">Tables, figures and appendices</text>
-<path class="trace" d="M311 449V477H890V449M600 477V503" marker-end="url(#arrow)"/>
-<text class="step" x="50" y="556">02   EVIDENCE</text>
-<text x="342" y="556">Recheck calculations and challenge each objection.</text>
-<text class="s" x="342" y="597">New evidence reopens affected judgments.</text>
-<path stroke="#536459" d="M50 632H1150"/>
-<text class="step" x="50" y="686">03   DECISION</text>
-<text x="342" y="686">Withhold a score if uncertainty could reverse it.</text>
-<text class="s" x="342" y="727">Unfinished checks allow progress updates only.</text>
-<rect x="50" y="766" width="1100" height="70" rx="8" fill="#94ddc5"/>
-<text x="600" y="811" text-anchor="middle" style="fill:#09201e;font-weight:bold">Verify the current draft and confirm permission before export.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="754" viewBox="0 0 1200 754" role="img" aria-labelledby="title desc">
+<title id="title">From venue choice to a review</title><desc id="desc">Choose the venue and permissions. Trace claims, check evidence, challenge objections and proofread the report.</desc>
+<rect width="1200" height="754" fill="#fff5df"/>
+<text x="58" y="59" fill="#a83726" font-family="monospace" font-size="23" text-anchor="start">02   /   REVIEW PROCESS</text>
+<text x="1140" y="59" fill="#0a211f" font-family="Georgia,serif" font-size="33" text-anchor="end">Veridex</text>
+<path d="M58 83H1142" stroke="#0a211f" opacity=".35" stroke-width="2"/>
+<text x="55" y="157" fill="#0a211f" font-family="Georgia,serif" font-size="54" text-anchor="start">From venue choice to a review</text>
+<path d="M86 225V653" stroke="#a83726" stroke-width="3"/>
+<circle cx="86" cy="226" r="27" fill="#0a211f"/>
+<text x="86" y="234" fill="#ffca79" font-family="monospace" font-size="24" text-anchor="middle">1</text>
+<text x="139" y="237" fill="#0a211f" font-family="Georgia,serif" font-size="35" text-anchor="start">Set the scope</text>
+<text x="543" y="222" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">The author selects a venue. Check its policies</text>
+<text x="543" y="257" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">and agree on what the agent may access.</text>
+<circle cx="86" cy="333" r="27" fill="#0a211f"/>
+<text x="86" y="341" fill="#ffca79" font-family="monospace" font-size="24" text-anchor="middle">2</text>
+<text x="139" y="344" fill="#0a211f" font-family="Georgia,serif" font-size="35" text-anchor="start">Trace the claim</text>
+<text x="543" y="329" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">Follow each claim through the text, tables and</text>
+<text x="543" y="364" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">figure panels. Mark anything unreadable.</text>
+<circle cx="86" cy="440" r="27" fill="#0a211f"/>
+<text x="86" y="448" fill="#ffca79" font-family="monospace" font-size="24" text-anchor="middle">3</text>
+<text x="139" y="451" fill="#0a211f" font-family="Georgia,serif" font-size="35" text-anchor="start">Repeat the check</text>
+<text x="543" y="436" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">Verify quotes, units, denominators and arithmetic</text>
+<text x="543" y="471" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">against the cited source.</text>
+<circle cx="86" cy="547" r="27" fill="#0a211f"/>
+<text x="86" y="555" fill="#ffca79" font-family="monospace" font-size="24" text-anchor="middle">4</text>
+<text x="139" y="558" fill="#0a211f" font-family="Georgia,serif" font-size="35" text-anchor="start">Challenge the finding</text>
+<text x="543" y="543" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">Look for evidence that resolves the objection.</text>
+<text x="543" y="578" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">Withdraw it if the paper already answers it.</text>
+<circle cx="86" cy="654" r="27" fill="#0a211f"/>
+<text x="86" y="662" fill="#ffca79" font-family="monospace" font-size="24" text-anchor="middle">5</text>
+<text x="139" y="665" fill="#0a211f" font-family="Georgia,serif" font-size="35" text-anchor="start">Deliver the report</text>
+<text x="543" y="650" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">Explain the judgment, cite the evidence and</text>
+<text x="543" y="685" fill="#0a211f" font-family="Arial,sans-serif" font-size="26" text-anchor="start">proofread the report before export.</text>
 </svg>

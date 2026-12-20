@@ -39,6 +39,13 @@ El informe se guarda en **`review.md`** y las pruebas y preguntas pendientes en 
 
 </details>
 
+<details>
+<summary><strong>Resultados y límites</strong></summary>
+
+[![9 de 9 errores detectados y ninguna falsa alarma en 9 controles. En resúmenes biomédicos, exhaustividad del 95,27 % y precisión del 48,10 %.](docs/veridex-evaluation.svg)](docs/validation.md)
+
+</details>
+
 <a name="install"></a>
 
 ## Instalación rápida
@@ -132,7 +139,7 @@ cp -R veridex "$HOME/.agents/skills/"
 
 [![Ver con sonido · MP4](docs/veridex-cinema.gif)](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)
 
-[Ver con sonido · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Leer el estudio ficticio](examples/response-study.md) · [Descargar el ejemplo interactivo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html)
+[Ver con sonido · MP4](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4) · [Leer el estudio ficticio](examples/response-study.md) · [Descargar el ejemplo interactivo](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-explorer.html) · [Transcripción en inglés](docs/film.md)
 
 Abre una sesión nueva en el repositorio clonado. Si usaste npx, también puedes guardar [el estudio](examples/response-study.md) en tu espacio de trabajo y adaptar la ruta de la solicitud.
 
@@ -159,7 +166,7 @@ El primer comando señala dos discrepancias. El segundo comprueba tres objecione
 <details>
 <summary><strong>Ver los denominadores y las dos colas de la distribución</strong></summary>
 
-![Una revisión en 30 segundos](docs/veridex-notes.svg)
+![La prueba bilateral da p ≈ 0,41. El estudio indica 0,002.](docs/veridex-notes.svg)
 
 **¿Respondió el 32 % o el 41 %?** En ambos casos respondieron los mismos 32 estudiantes. El análisis principal incluye a los 100 inscritos y el secundario a los 78 que completaron la evaluación. El resumen debe identificar al grupo.
 
