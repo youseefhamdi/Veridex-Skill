@@ -39,12 +39,13 @@
 
 </details>
 
-<details>
-<summary><strong>评测结果与局限</strong></summary>
+## 六个研究领域
 
-[![检出全部 9 个预设错误，9 个对照样本中无误报。生物医学摘要筛查的召回率为 95.27%，精确率为 48.10%。](docs/veridex-evaluation.svg)](docs/validation.md)
+实验性检查器在基于 12 篇论文构造的 48 条陈述中判断正确 45 条，24 次警报中有 23 次正确。整篇论文的审稿准确率仍未知。
 
-</details>
+[![六个研究领域](docs/six-fields.png)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields)
+
+[观看 24 秒结果短片](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields) · [方法与结果](benchmarks/review_skill/six-field/README.md)
 
 <a name="install"></a>
 

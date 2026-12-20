@@ -13,3 +13,5 @@ The soundtrack is instrumental. All commentary appears on screen.
 | 23–30 s | A separate replay of 24 short synthetic reviewer comments with the compact package detected 9 of 9 planted errors, raised zero false alerts on 9 controls and left all 6 requests unscored. Whole-paper accuracy and precision remain unknown. |
 
 [Study and table](../examples/response-study.md) · [Synthetic trial design and counts](../benchmarks/review_skill/synthetic-fields/README.md)
+
+[Watch both films](https://youseefhamdi.github.io/Veridex-Skill/watch.html) · [Transcript for the six-field research video](../benchmarks/review_skill/six-field/README.md)

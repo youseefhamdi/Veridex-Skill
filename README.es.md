@@ -39,12 +39,13 @@ El informe se guarda en **`review.md`** y las pruebas y preguntas pendientes en 
 
 </details>
 
-<details>
-<summary><strong>Resultados y límites</strong></summary>
+## Seis disciplinas
 
-[![9 de 9 errores detectados y ninguna falsa alarma en 9 controles. En resúmenes biomédicos, exhaustividad del 95,27 % y precisión del 48,10 %.](docs/veridex-evaluation.svg)](docs/validation.md)
+El verificador experimental acertó en 45 de 48 afirmaciones sintéticas sobre 12 artículos. De 24 alertas, 23 fueron correctas. Se desconoce la precisión de las revisiones completas.
 
-</details>
+[![Seis disciplinas](docs/six-fields.png)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields)
+
+[Ver los resultados en 24 segundos](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields) · [Método y resultados](benchmarks/review_skill/six-field/README.md)
 
 <a name="install"></a>
 

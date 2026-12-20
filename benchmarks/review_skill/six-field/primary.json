@@ -1,0 +1,162 @@
+{
+  "diagnostic_only": true,
+  "fields": {
+    "AI": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "status": "inconclusive"
+    },
+    "Computer Science": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": 0.004166666666666667,
+        "n": 1,
+        "success": 1
+      },
+      "status": "inconclusive"
+    },
+    "Engineering": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": null,
+        "n": 0,
+        "success": 0
+      },
+      "status": "inconclusive"
+    },
+    "Mathematics": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": 0.004166666666666667,
+        "n": 1,
+        "success": 1
+      },
+      "status": "inconclusive"
+    },
+    "Physics": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "status": "inconclusive"
+    },
+    "Security": {
+      "accuracy": {
+        "lower": 0.06454972243679027,
+        "n": 2,
+        "success": 2
+      },
+      "failed": [],
+      "missing": [
+        "precision",
+        "accuracy",
+        "families",
+        "independence",
+        "blind grading",
+        "clean",
+        "coverage",
+        "recall",
+        "pairs",
+        "confidentiality"
+      ],
+      "precision": {
+        "lower": null,
+        "n": 0,
+        "success": 0
+      },
+      "status": "inconclusive"
+    }
+  },
+  "primary_papers": 12
+}

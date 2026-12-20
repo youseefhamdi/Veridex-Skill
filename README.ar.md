@@ -39,12 +39,13 @@
 
 </details>
 
-<details>
-<summary><strong>نتائج الاختبارات وحدودها</strong></summary>
+## تجربة في ستة مجالات
 
-[![اكتشف الاختبار ٩ أخطاء من ٩ بلا إنذارات كاذبة في ٩ حالات سليمة. بلغ الاستدعاء في الملخصات الطبية ٩٥٫٢٧٪ والإحكام ٤٨٫١٠٪.](docs/veridex-evaluation.svg)](docs/validation.md)
+أصاب الفاحص التجريبي في ٤٥ من ٤٨ حالة مصطنعة مبنية على ١٢ ورقة. صحّ ٢٣ من ٢٤ تنبيهًا. لم تُقَس دقة مراجعة أوراق كاملة.
 
-</details>
+[![تجربة في ستة مجالات](docs/six-fields.png)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields)
+
+[شاهد النتائج في ٢٤ ثانية](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields) · [المنهج والنتائج](benchmarks/review_skill/six-field/README.md)
 
 <a name="install"></a>
 

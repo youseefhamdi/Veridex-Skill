@@ -4,9 +4,13 @@
 
 ![Synthetic comments, 9 errors found and no false alerts on 9 controls. Biomedical screening, 95.27% recall and 48.10% precision.](veridex-evaluation.svg)
 
+## Six-field statement checks
+
+The [prototype study](../benchmarks/review_skill/six-field/README.md) covered 12 arXiv papers and 48 synthetic judgments. It recorded 23 correct alerts in 24 and 45 correct decisions overall. [Watch the results](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields).
+
 ## What counts as an accurate review?
 
-A reviewer can identify a true discrepancy, miss a second one and raise a false alarm in the same report. For whole papers we therefore track serious defects discovered, major objections verified, false objections on clean papers, strengths preserved, completion and abstention separately. A target above 97% requires a preregistered population, a specific denominator and an independent held-out evaluation. We have no whole-paper accuracy or precision estimate for 3.0.
+A reviewer can identify a true discrepancy, miss a second one and raise a false alarm in the same report. For whole papers we therefore track serious defects discovered, major objections verified, false objections on clean papers, strengths preserved, completion and abstention separately. A target above 97% requires a preregistered population, a specific denominator and an independent held-out evaluation. We have no whole-paper accuracy or precision estimate for full reviews with v0.1.3.
 
 ## Earlier ReviewFact screening
 

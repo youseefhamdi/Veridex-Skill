@@ -55,16 +55,45 @@ def test_screening_table_matches_recorded_counts():
                 f"{tp/(tp+fp):.2%} | {tp/372:.2%} |") in readme
 
 
-def test_benchmark_highlights_match_saved_scores():
-    screen = json.loads((DOCS / "biomedical.json").read_text())["after"]
-    recall = screen["tp"] / screen["truth"]
-    precision = screen["tp"] / screen["flagged"]
+def test_archived_benchmarks():
+    screen = json.loads((DOCS / "abstract-replay.json").read_text())["groups"]["primary"]
     visual = json.loads((DOCS / "visual-trial.json").read_text())
     for version in ("original", "variant"):
         assert visual[version]["accuracy"] == 1
         assert visual[version]["false_alarms"] == 0
-    for page in (DOCS.parent / "README.md", DOCS / "index.html",
-                 DOCS / "veridex-evaluation.svg", DOCS / "film.md"):
+    for page in (DOCS / "validation.md", DOCS / "veridex-evaluation.svg"):
         text = page.read_text()
-        assert f"{recall:.2%}" in text and f"{precision:.2%}" in text
+        assert f"{screen['recall']:.2%}" in text
+        assert f"{screen['precision']:.2%}" in text
         assert "24" in text and "synthetic" in text.lower()
+
+
+def test_six_field_report():
+    root = DOCS.parent / "benchmarks/review_skill/six-field"
+    data = json.loads((root / "results.json").read_text())
+    roster = json.loads((root / "papers.lock.json").read_text())
+    fields = {record["field"] for record in roster.values()}
+    assert len(roster) == 12 and len(fields) == 6
+    readme = (DOCS.parent / "README.md").read_text()
+    for arm in ("previous", "decision"):
+        group = data[arm]
+        total = group["all"]
+        for name in ("correct", "tp", "fp", "fn", "pending", "n"):
+            assert sum(group[field][name] for field in fields) == total[name]
+        for success, n in [(total["tp"], total["tp"] + total["fp"]),
+                           (total["correct"], total["n"]),
+                           (total["tp"], total["tp"] + total["fn"])]:
+            assert f"{success}/{n} ({success/n:.2%})" in readme
+            if arm == "decision":
+                assert f"{success/n:.2%}" in (DOCS / "index.html").read_text()
+    for field in fields:
+        row = data["decision"][field]
+        assert f"| {field} | {row['correct']}/8 |" in (root / "README.md").read_text()
+    for name in ("six-fields", "veridex-cinema"):
+        assert (DOCS / (name + ".mp4")).read_bytes()[4:8] == b"ftyp"
+        assert f'src="{name}.mp4"' in (DOCS / "watch.html").read_text()
+    for page in DOCS.parent.glob("README*.md"):
+        assert "watch.html#fields" in page.read_text()
+        for link in re.findall(r"\]\(([^)]+)\)", page.read_text()):
+            if not link.startswith(("#", "https://", "http://")):
+                assert (page.parent / link.split("#")[0]).is_file(), link

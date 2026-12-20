@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veridex films · Sample review and six-field results</title>
+<link rel="icon" href="mark.svg">
+<style>
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-500-normal.woff2)}
+@font-face{font-family:Source;src:url(fonts/source-serif-4-latin-400-normal.woff2)}
+body{background:#081a1b;color:#fff6e4;font:17px/1.6 Manrope,sans-serif;margin:0 auto;width:min(91%,940px);padding-bottom:12vh}
+nav,footer{display:flex;gap:1em;flex-wrap:wrap;align-items:center;padding:1.3em 0}
+nav{border-bottom:1px solid #355150}
+nav a:first-child{margin-right:auto;font:30px Source,serif;text-decoration:none;color:inherit}
+a{color:#90e2cb;text-underline-offset:4px}
+a:hover,a:focus{color:#ffd08c}
+h1,h2{font:clamp(30px,5vw,50px)/1.12 Source,serif;margin:.3em 0}
+p{max-width:70ch;color:#c3d4cc}
+small{color:#ffd08c;font:15px monospace;letter-spacing:.09em}
+section{padding-top:2rem;margin-bottom:2rem}
+video{width:100%;aspect-ratio:16/9;background:#041111;object-fit:contain;display:block;border-radius:8px}
+</style>
+</head>
+<body>
+<nav><a href="./">Veridex</a><a href="#review">Sample review</a><a href="#fields">Six fields</a><a href="https://github.com/youseefhamdi/Veridex-Skill#install">Install</a></nav>
+<main>
+<section id="review">
+<small>01 / 30 SECONDS · MUSIC</small>
+<h1>Can 32% and 41% both be right?</h1>
+<p>Follow the same 32 students through two calculations. Then check a reported p-value against the test statistic in a fictional paper.</p>
+<video controls playsinline preload="metadata" aria-label="Worked example with a fictional study" src="veridex-cinema.mp4"></video>
+<footer><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/docs/film.md">Read transcript</a><a href="veridex-cinema.mp4" download>Download MP4</a><a href="veridex-explorer.html">Explore evidence</a></footer>
+</section>
+<section id="fields">
+<small>02 / 24 SECONDS · SILENT</small>
+<h2>Where did the checker stumble?</h2>
+<p>The experimental checker got 45 of 48 synthetic statements right. See how the results changed when we reworded claims. Whole-paper performance remains unknown.</p>
+<video controls playsinline preload="none" aria-label="Results from twelve papers in six fields" poster="six-fields.png" src="six-fields.mp4"></video>
+<footer><a href="https://github.com/youseefhamdi/Veridex-Skill/blob/main/benchmarks/review_skill/six-field/README.md">Transcript and methods</a><a href="six-fields.mp4" download>Download MP4</a><a href="./#accuracy">Other evaluations</a></footer>
+</section>
+</main>
+</body>
+</html>

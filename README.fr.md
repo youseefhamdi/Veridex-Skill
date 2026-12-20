@@ -39,12 +39,13 @@ Le rapport figure dans **`review.md`**. Les éléments de preuve et questions en
 
 </details>
 
-<details>
-<summary><strong>Résultats et limites</strong></summary>
+## Six disciplines
 
-[![9 erreurs détectées sur 9 et aucune fausse alerte sur 9 témoins. Sur les résumés biomédicaux, rappel de 95,27 % et précision de 48,10 %.](docs/veridex-evaluation.svg)](docs/validation.md)
+Le vérificateur expérimental a correctement évalué 45 des 48 énoncés synthétiques tirés de 12 articles. Sur 24 alertes, 23 étaient justifiées. La précision des évaluations complètes reste inconnue.
 
-</details>
+[![Six disciplines](docs/six-fields.png)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields)
+
+[Voir les résultats en 24 secondes](https://youseefhamdi.github.io/Veridex-Skill/watch.html#fields) · [Méthode et résultats](benchmarks/review_skill/six-field/README.md)
 
 <a name="install"></a>
 

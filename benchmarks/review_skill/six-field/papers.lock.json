@@ -1,0 +1,86 @@
+{
+  "2301.05168": {
+    "field": "Engineering",
+    "sha256": "97458f647026d16d2b4d82d42de40237275bc6e974670711cb3366ab4af4c030",
+    "version": "2301.05168v1",
+    "pages": 13,
+    "characters": 64041
+  },
+  "2302.13674": {
+    "field": "Engineering",
+    "sha256": "0246914797d6863c57a6ea593a34874239ec8c356af3ea490664bea600c50734",
+    "version": "2302.13674v3",
+    "pages": 18,
+    "characters": 82376
+  },
+  "1409.1556": {
+    "field": "AI",
+    "sha256": "83728f9efc21081792902b4c17a4657022d1e4a92ec81655c2427f4ef0755e50",
+    "version": "1409.1556v6",
+    "pages": 14,
+    "characters": 55068
+  },
+  "2010.11929": {
+    "field": "AI",
+    "sha256": "8ce7b83971a14508ca711a27c875c9b6914c4f6767cf3150fb1ca6c07aa056d6",
+    "version": "2010.11929v2",
+    "pages": 22,
+    "characters": 67941
+  },
+  "1808.05096": {
+    "field": "Security",
+    "sha256": "41d5a34f4b8f569dd1bb23f2b3b536b03367bcfad3279ba8bd7c98b39360d9ee",
+    "version": "1808.05096v4",
+    "pages": 20,
+    "characters": 109806
+  },
+  "1212.1984": {
+    "field": "Security",
+    "sha256": "41969623c248a18be01b977fdca30c489d5d0b6967d1d064598441181fd3d452",
+    "version": "1212.1984v3",
+    "pages": 15,
+    "characters": 88664
+  },
+  "2205.14135": {
+    "field": "Computer Science",
+    "sha256": "ca7f9fda10b90fc05dd291a3accc85e9c1a4a860b99b31928dab03ed3fcb14e4",
+    "version": "2205.14135v2",
+    "pages": 34,
+    "characters": 110596
+  },
+  "2104.01305": {
+    "field": "Computer Science",
+    "sha256": "a2ecb6f731ee2ecc2a1addbde0d8fd09196ef98cb875b5f634fc4485387264ef",
+    "version": "2104.01305v2",
+    "pages": 20,
+    "characters": 118097
+  },
+  "2405.18485": {
+    "field": "Physics",
+    "sha256": "f29aff6be74543e112b4c792985c0c97b2641beed7cf5b56838095c39cf30ace",
+    "version": "2405.18485v2",
+    "pages": 36,
+    "characters": 79001
+  },
+  "1906.11238": {
+    "field": "Physics",
+    "sha256": "be6604770bb0d0a6c2a81071518e89d5bc2f9b460f91390518804e0a1f454472",
+    "version": "1906.11238",
+    "pages": 17,
+    "characters": 111279
+  },
+  "2111.09924": {
+    "field": "Mathematics",
+    "sha256": "5b6797ebab9583fb4b62e28c10aad75fb166149a73b67b504899862754e10317",
+    "version": "2111.09924v2",
+    "pages": 43,
+    "characters": 121902
+  },
+  "0906.0510": {
+    "field": "Mathematics",
+    "sha256": "0b9212169ef044f5ce8211784f70d0d2a0953e46931bd0824260a9410734eab4",
+    "version": "0906.0510v10",
+    "pages": 67,
+    "characters": 143755
+  }
+}
