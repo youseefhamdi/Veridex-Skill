@@ -120,6 +120,76 @@
         "abstained": 55,
         "automatically_contradicted": 0
       }
+    },
+    "single": {
+      "all": {
+        "total": 744,
+        "positive": 372,
+        "tp": 131,
+        "fp": 39,
+        "fn": 241,
+        "precision": 0.77059,
+        "recall": 0.35215,
+        "fpr": 0.10484,
+        "abstained": 374
+      },
+      "nlp": {
+        "total": 616,
+        "positive": 308,
+        "tp": 103,
+        "fp": 21,
+        "fn": 205,
+        "precision": 0.83065,
+        "recall": 0.33442,
+        "fpr": 0.06818,
+        "abstained": 318
+      },
+      "science": {
+        "total": 128,
+        "positive": 64,
+        "tp": 28,
+        "fp": 18,
+        "fn": 36,
+        "precision": 0.6087,
+        "recall": 0.4375,
+        "fpr": 0.28125,
+        "abstained": 56
+      }
+    },
+    "paired": {
+      "all": {
+        "total": 744,
+        "positive": 372,
+        "tp": 170,
+        "fp": 61,
+        "fn": 202,
+        "precision": 0.73593,
+        "recall": 0.45699,
+        "fpr": 0.16398,
+        "abstained": 319
+      },
+      "nlp": {
+        "total": 616,
+        "positive": 308,
+        "tp": 131,
+        "fp": 30,
+        "fn": 177,
+        "precision": 0.81366,
+        "recall": 0.42532,
+        "fpr": 0.0974,
+        "abstained": 290
+      },
+      "science": {
+        "total": 128,
+        "positive": 64,
+        "tp": 39,
+        "fp": 31,
+        "fn": 25,
+        "precision": 0.55714,
+        "recall": 0.60938,
+        "fpr": 0.48438,
+        "abstained": 29
+      }
     }
   },
   "bootstrap_changes": {

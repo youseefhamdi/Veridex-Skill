@@ -36,3 +36,20 @@ def test_operation_recording():
     assert {row["kind"] for row in log[2]["output"]["audits"]} == {"test", "cross-section"}
     assert log[3]["output"] == json.loads((DOCS.parent / "examples/objections.json").read_text())
     assert "before export" in log[4]["output"]
+
+
+def test_screening_table_matches_recorded_counts():
+    runs = json.loads((DOCS / "reviewfact.json").read_text())["runs"]
+    readme = (DOCS.parent / "README.md").read_text().replace("**", "")
+    html = (DOCS / "index.html").read_text()
+    assert 'value="paired" selected' in html
+    for key, name, tp, fp in [
+        ("paired_after", "Revised search", 92, 26),
+        ("single", "Single-pass screen", 131, 39),
+        ("paired", "Paired screen (experimental)", 170, 61),
+    ]:
+        row = runs[key]["all"]
+        assert (row["tp"], row["fp"]) == (tp, fp)
+        accuracy = (tp + 372 - fp) / 744
+        assert (f"| {name} | {tp} | {fp} | {accuracy:.2%} | "
+                f"{tp/(tp+fp):.2%} | {tp/372:.2%} |") in readme

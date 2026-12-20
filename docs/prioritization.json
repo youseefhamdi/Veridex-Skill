@@ -1,0 +1,41 @@
+{
+  "frozen_reproduced": true,
+  "source": "f1af8e07dfdc7f72d7ed6fdf7eeb44fb8778e69d1d1875aaa9e1de91a7f54b9c",
+  "excluded": [
+    81,
+    82
+  ],
+  "paper_count": 25,
+  "selection_digest": "d655487321963d78b4bbf281df0517e234504a88a8785a65ecbd293c4b7b674b",
+  "ids": {
+    "other_correct": 274,
+    "significant": 170,
+    "dispute": 75,
+    "incorrect": 21,
+    "selected": 540,
+    "spent": 2004
+  },
+  "baseline": {
+    "other_correct": 49,
+    "significant": 23,
+    "dispute": 17,
+    "incorrect": 4,
+    "selected": 93,
+    "spent": 150
+  },
+  "pilot": {
+    "other_correct": 77,
+    "significant": 26,
+    "dispute": 23,
+    "incorrect": 6,
+    "selected": 132,
+    "spent": 150
+  },
+  "significant_difference_per_paper": {
+    "mean": 0.12,
+    "percentile95": [
+      -0.24,
+      0.48
+    ]
+  }
+}

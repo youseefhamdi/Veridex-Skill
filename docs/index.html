@@ -116,9 +116,9 @@
 <p class="eyebrow">Earlier comment screening · ReviewFact · 19 Dec 2026</p>
 <h2>How did the earlier <em>screening perform?</em></h2>
 <p class="scope">We tested whether Veridex could flag factual errors in <strong>744 reviewer comments across 155 papers</strong>. This measures comment screening with GPT-6.3 Astra Medium. It does not measure the quality of a full manuscript review.</p>
-<script type="application/json" id="counts">{"paired_before": {"all": [744, 372, 78, 26, 272], "nlp": [616, 308, 61, 18, 219], "science": [128, 64, 17, 8, 53]}, "paired_after": {"all": [744, 372, 92, 26, 177], "nlp": [616, 308, 76, 15, 138], "science": [128, 64, 16, 11, 39]}, "referee": {"all": [744, 372, 95, 29, 276], "nlp": [616, 308, 76, 19, 221], "science": [128, 64, 19, 10, 55]}}</script>
+<script type="application/json" id="counts">{"paired_before": {"all": [744, 372, 78, 26, 272], "nlp": [616, 308, 61, 18, 219], "science": [128, 64, 17, 8, 53]}, "paired_after": {"all": [744, 372, 92, 26, 177], "nlp": [616, 308, 76, 15, 138], "science": [128, 64, 16, 11, 39]}, "referee": {"all": [744, 372, 95, 29, 276], "nlp": [616, 308, 76, 19, 221], "science": [128, 64, 19, 10, 55]}, "single": {"all": [744, 372, 131, 39, 374], "nlp": [616, 308, 103, 21, 318], "science": [128, 64, 28, 18, 56]}, "paired": {"all": [744, 372, 170, 61, 319], "nlp": [616, 308, 131, 30, 290], "science": [128, 64, 39, 31, 29]}}</script>
 <div class="filters">
-<div><label for="run">Review workflow</label><select id="run"><option value="paired_before">Previous workflow</option><option value="paired_after" selected>Revised search + fresh review</option><option value="referee">Third-pass adjudication</option></select></div>
+<div><label for="run">Review workflow</label><select id="run"><option value="paired_before">Previous workflow</option><option value="paired_after">Revised search + fresh review</option><option value="referee">Third-pass adjudication</option><option value="single">Single-pass screen</option><option value="paired" selected>Paired screen (experimental)</option></select></div>
 <div><label for="field">Research field</label><select id="field"><option value="all">All fields</option><option value="nlp">Natural language processing</option><option value="science">Natural sciences</option></select></div>
 </div>
 <p id="strategy"></p>
@@ -129,13 +129,13 @@
 </div>
 <div id="results" aria-live="polite" aria-atomic="true">
 <div class="metrics">
-<div><span>Screening accuracy</span><strong id="acc">58.9%</strong><small id="acc-n">438 of 744 decisions correct</small></div>
-<div><span>Precision</span><strong id="precision">78.0%</strong><small id="precision-n">92 of 118 alerts matched errors</small></div>
-<div><span>Recall</span><strong id="recall">24.7%</strong><small id="recall-n">92 of 372 errors flagged</small></div>
+<div><span>Screening accuracy</span><strong id="acc">64.7%</strong><small id="acc-n">481 of 744 decisions correct</small></div>
+<div><span>Precision</span><strong id="precision">73.6%</strong><small id="precision-n">170 of 231 alerts matched errors</small></div>
+<div><span>Recall</span><strong id="recall">45.7%</strong><small id="recall-n">170 of 372 errors flagged</small></div>
 </div>
 <div class="distribution">
-<div><div class="bar-label"><b id="hits">92 errors caught</b><span id="misses">280 missed</span></div><div class="meter"><i id="caught"></i></div></div>
-<div><div class="bar-label"><b id="false">26 false alerts</b><span id="true">346 correct comments unflagged</span></div><div class="meter"><i id="incorrect"></i></div></div>
+<div><div class="bar-label"><b id="hits">170 errors caught</b><span id="misses">202 missed</span></div><div class="meter"><i id="caught"></i></div></div>
+<div><div class="bar-label"><b id="false">61 false alerts</b><span id="true">311 correct comments unflagged</span></div><div class="meter"><i id="incorrect"></i></div></div>
 </div>
 <p id="takeaway"></p>
 </div>

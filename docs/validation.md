@@ -8,18 +8,29 @@ A reviewer can identify a true discrepancy, miss a second one and raise a false 
 
 ## Earlier ReviewFact screening
 
-The [published counts](reviewfact.json) cover 744 labeled comments from 155 papers, with equal numbers of erroneous and valid comments matched by field. The updated Astra workflow treated a contradicted suggestion as an alert. Every other result, including 177 abstentions, counted as no alert.
+The [published counts](reviewfact.json) cover 744 comments from 155 papers. Each run reused 372 erroneous comments and 372 valid controls matched by field. An alert on an erroneous comment is a true positive. All other decisions, including abstentions, count as no alert.
 
-| Ground truth | Alert | No alert |
-|---|---:|---:|
-| Erroneous comment | 92 | 280 |
-| Valid comment | 26 | 346 |
+| Workflow | True positives | False positives | True negatives | False negatives | Abstentions |
+|---|---:|---:|---:|---:|---:|
+| Revised search | 92 | 26 | 346 | 280 | 177 |
+| Single-pass screen | 131 | 39 | 333 | 241 | 374 |
+| Paired screen | 170 | 61 | 311 | 202 | 319 |
 
-- Precision was 92 / 118, or **78.0%**.
-- Recall was 92 / 372, or **24.7%**.
-- Accuracy was (92 + 346) / 744, or **58.9%**.
+The experimental paired screen combined a full-text review and an independent excerpt pass using the same model. A provider refusal left four comments with only the excerpt pass. The paired workflow is optional.
 
-These are comment-level results from an earlier workflow. The balanced sample changes the expected precision relative to deployments with different error prevalence. [Retrieval](retrieval-v2.md) measures a separate task.
+- Accuracy was (170 + 311) / 744 = **64.65%**.
+- Precision was 170 / 231 = **73.59%**.
+- Recall was 170 / 372 = **45.70%**.
+
+The paired screen caught 43 errors missed by the single pass and lost four earlier detections. It added 22 false alerts. Precision depends on the prevalence of errors. The results apply to this reused balanced sample. [Version 2.0 retrieval](retrieval-v2.md) tracks recovery of previously cited lines.
+
+## Synthetic visual test
+
+GPT-6.3 Astra Medium reviewed two rendered versions of one synthetic paper in separate sessions with the key withheld. The original had six invalid claims among twelve. The changed artwork left four invalid claims among twelve. All 24 verdicts were correct, including both expected visual changes. The other ten verdicts stayed stable. [Recorded scores](visual-trial.json) give 100% accuracy and precision on this small matched exercise. The two versions share content and cannot establish generalization to other papers.
+
+## Comment prioritization
+
+On 540 previously annotated comments from 25 paper families in [PeerReview Bench](https://huggingface.co/datasets/prometheus-eval/peerreview-bench), the pilot selected 26 of 170 comments that both readers judged accurate and significant. The fixed baseline selected 23. Both used 150 estimated work units. The pilot selected 132 comments overall versus 93 for the baseline. The estimated gain was 0.12 significant comments per paper with a descriptive 95% bootstrap interval of −0.24 to +0.48. This leaves the benefit uncertain. [Aggregate results](prioritization.json) measure selection for further checking.
 
 ## Exploratory manuscript trial
 

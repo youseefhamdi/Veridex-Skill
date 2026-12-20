@@ -60,13 +60,28 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 [![Veridex 3.0.0 passed 188 software tests. An earlier two-paper trial detected 5 of 8 seeded changes. Whole-paper accuracy and precision remain unmeasured.](docs/veridex-evaluation.svg)](docs/validation.md)
 
-**97% accuracy and 97% precision are targets.** Whole-paper performance for version 3.0 has yet to be established in a blinded evaluation on unseen papers. The following results measure different tasks.
+### Manuscript and figure checks · 20 December 2026
 
-| Evaluation | Observed result | Scope |
+| Test | Result | What was tested |
 |---|---|---|
-| [ReviewFact comment screening](docs/reviewfact.json) | **78.0% precision**, **24.7% recall**, **58.9% accuracy** | Earlier Astra workflow on 744 balanced comments from 155 papers. It flagged 92 of 372 errors and raised 26 false alerts. Abstentions counted as no alert. |
-| [Citation retrieval](docs/retrieval-v2.md) | **466 of 741** comments recovered every historical citation | Up to 25 passages per comment. Recovery of a citation alone cannot establish whether a criticism is valid. |
-| [Exploratory manuscript review](docs/validation.md) | **5 of 8** injected changes detected | Two modified manuscripts, text only. No completed clean controls or independent human adjudication. Precision cannot be inferred. |
+| [Synthetic visual test](docs/validation.md#synthetic-visual-test) | **24/24 correct verdicts**, **10/10 invalid claims detected**, **0 false alarms** | Two versions of one paper with changed artwork. Both visually dependent verdicts changed correctly. |
+| [Exploratory manuscript trial](docs/validation.md#exploratory-manuscript-trial) | **5/8 seeded changes detected** | Two modified papers, text only. No clean controls completed. The remaining findings lack independent grading. |
+
+**Whole-paper accuracy and precision remain unknown for Veridex 3.0.** The synthetic test measured individual claims. The manuscript trial measured discovery of known changes.
+
+### ReviewFact comment screening · 19 December 2026
+
+Each workflow screened the same 744 comments from 155 papers. The sample contained 372 erroneous and 372 valid comments. Abstentions counted as no alert.
+
+| [Workflow](docs/validation.md#earlier-reviewfact-screening) | Errors caught | False alerts | Accuracy | Precision | Recall |
+|---|---:|---:|---:|---:|---:|
+| Revised search | 92 | 26 | 58.87% | 77.97% | 24.73% |
+| Single-pass screen | 131 | 39 | 62.37% | 77.06% | 35.22% |
+| **Paired screen (experimental)** | **170** | **61** | **64.65%** | **73.59%** | **45.70%** |
+
+The paired screen caught 39 more errors than the single pass and raised 22 more false alerts. [Download the counts by field](docs/reviewfact.json).
+
+[Version 2.0 retrieval results](docs/retrieval-v2.md) and [comment prioritization](docs/validation.md#comment-prioritization) measure separate tasks.
 
 [How to interpret the measurements](docs/validation.md) · [Blinded evaluation protocol](benchmarks/review_skill/validation/README.md) · [Run the local checks](CONTRIBUTING.md)
 

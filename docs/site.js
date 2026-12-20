@@ -204,7 +204,7 @@ function showScores(){
     const accuracy=percent(size-errors-wrong+hits,size);
     const row=document.createElement('button');
     row.setAttribute('aria-pressed',String(key===run));
-    row.innerHTML='<span>'+['Previous workflow','Updated search','Third pass'][index]+'</span><span class="compare-bar"><i style="width:'+accuracy+'"></i></span><b>'+accuracy+'</b><small>'+hits+' caught · '+wrong+' false alerts</small>';
+    row.innerHTML='<span>'+get('#run').options[index].textContent+'</span><span class="compare-bar"><i style="width:'+accuracy+'"></i></span><b>'+accuracy+'</b><small>'+hits+' caught · '+wrong+' false alerts</small>';
     row.setAttribute('aria-label',row.firstChild.textContent+', '+accuracy+' accuracy, '+row.lastChild.textContent);
     row.onclick=()=>{get('#run').value=key;showScores();get('#comparisons').children[index].focus({preventScroll:true});};
     return row;
@@ -212,6 +212,8 @@ function showScores(){
   const strategy={
     paired_before:'The earlier search returned two keyword matches per target, with at most four lines of context.',
     paired_after:'The updated search checks individual clauses and retrieves four matches across them. A fresh review looks for mistaken assumptions and alternative readings.',
+    single:'A single Astra pass screened all 744 comments using the revised evidence plan.',
+    paired:'The experimental workflow combined full-text and excerpt reviews for 740 comments. Four had only an excerpt review after a provider refusal.',
     referee:'A third review rechecks objections proposed by either earlier pass. Errors missed by both passes stay out of reach.'
   };
   const set=(id,value)=>{get('#'+id).textContent=value};
@@ -231,7 +233,7 @@ function showScores(){
   const difference=(n,kind)=>n===0?'the same number of '+kind:
     Math.abs(n)+(n>0?' more ':' fewer ')+(Math.abs(n)===1?kind.slice(0,-1):kind);
   const change=run==='paired_before'?'This run is the comparison baseline.':
-    'Compared with the previous workflow, this run caught '+difference(tp-baseline[2],'errors')+
+    'Compared with the original baseline, this run caught '+difference(tp-baseline[2],'errors')+
     ' and raised '+difference(fp-baseline[3],'false alerts')+'.';
   set('takeaway',change+' The agent abstained on '+abstentions+' comments. These count as no alert.');
 }
