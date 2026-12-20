@@ -193,6 +193,10 @@ Les traductions, les signalements reproductibles et les tests sur données ficti
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GitHub Issues](https://github.com/youseefhamdi/Veridex-Skill/issues)
 
+## Contributeurs
+
+[OpenAI Codex](https://github.com/openai/codex) a contribué aux outils d’évaluation, aux tests automatisés, à la documentation et à la création des paquets de plugins.
+
 ## Origine et licence
 
 Cette version autonome adapte la compétence ProReviewer d’origine et conserve sa mention de droits d’auteur. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [Notice MIT d’origine](veridex/THIRD_PARTY_NOTICES.txt)

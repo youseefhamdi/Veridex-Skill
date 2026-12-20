@@ -230,6 +230,10 @@ Help translate the guides, report a reproducible issue or add a test with fictio
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GitHub Issues](https://github.com/youseefhamdi/Veridex-Skill/issues)
 
+## Contributors
+
+[OpenAI Codex](https://github.com/openai/codex) contributed to the benchmark tools, automated tests, documentation and plugin packaging.
+
 ## Attribution and license
 
 This standalone skill adapts the original ProReviewer skill and retains its copyright notice. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [Upstream MIT notice](veridex/THIRD_PARTY_NOTICES.txt)

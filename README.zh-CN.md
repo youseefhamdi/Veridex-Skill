@@ -193,6 +193,10 @@ python3 examples/check_criticism.py
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GitHub Issues](https://github.com/youseefhamdi/Veridex-Skill/issues)
 
+## 贡献者
+
+[OpenAI Codex](https://github.com/openai/codex) 参与了评测工具开发、自动化测试、文档编写和插件打包工作。
+
 ## 来源与许可
 
 此独立版本改编自 ProReviewer 原始技能，并保留原版权声明。 [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [上游 MIT 许可声明](veridex/THIRD_PARTY_NOTICES.txt)

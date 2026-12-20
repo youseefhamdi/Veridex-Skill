@@ -193,6 +193,10 @@ Puedes traducir las guías, informar de errores reproducibles o añadir pruebas 
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [GitHub Issues](https://github.com/youseefhamdi/Veridex-Skill/issues)
 
+## Colaboradores
+
+[OpenAI Codex](https://github.com/openai/codex) contribuyó a las herramientas de evaluación, las pruebas automatizadas, la documentación y el empaquetado de complementos.
+
 ## Autoría y licencia
 
 Esta versión independiente adapta la habilidad original de ProReviewer y conserva su aviso de derechos de autor. [UKP Lab · ProReviewer](https://github.com/UKPLab/arxiv2026-ProReviewer) · [Fang, Feng & Gurevych (2026)](https://arxiv.org/abs/2606.13349) · [Apache License 2.0](LICENSE) · [Aviso MIT original](veridex/THIRD_PARTY_NOTICES.txt)
