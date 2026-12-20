@@ -52,8 +52,7 @@ for counterexamples to equations. Use the statistics and mathematics roles for t
 questions. Use the tables and vision roles on PDF sessions. For each definite
 finding add an integer page field to the part after inspecting the original page.
 Page membership alone cannot prove image inspection. For the citations role supply
-citation_excerpts in public batch data, as described in DEEP.md. Use U without a
-linked excerpt. For novelty use only verified editions and passages. A citation link alone
+citation_excerpts in public batch data, as described in DEEP.md. For each definite citation anchor include a string field `number` and an exact quote containing its single [number] marker. Use U for ambiguous groups or missing excerpts. For novelty use only verified editions and passages. A citation link alone
 leaves support unknown. Use the evidence role for neglected material and methodology
 for mistaken interpretations. Test every objection against the strongest opposing reading.
 Distinguish absence from poor quality, and correlation from causality.
@@ -97,7 +96,7 @@ in a separate JSONL file, for example `{"paper":"p","uid":"W1","label":1}`.
 
     python review_cli.py benchmark --input labels.jsonl --cloud-report report.json --threshold 0.5
 
-This scores the maximum part error score per comment. It measures thresholded risk,
+This scores the maximum part error score per comment. Ties count as positive risk. Inspect `threshold_ties`, `abstentions`, `withheld_above_threshold` and the separate `suggestions` counts. The selected part includes start and end offsets. Its `alert_score` is null when withheld. It measures thresholded risk,
 not the number of confirmed meta alerts. Compare a matched --baseline and optionally
 fit --calibration on separate papers using the same score definition. See DEEP.md.
 
@@ -119,7 +118,7 @@ For public text approved for full-paper disclosure, use the following commands.
 
 Keep both readers isolated. Give each session only its instruction, response schema and one packet. Recovery includes the full numbered text and requires a defense of the reviewer. Counter uses ranked passages plus opening and nearby context. Neither reader sees the other's judgment. Store answers as a JSON object with recovery and counter arrays of complete batch replies. Each reply must match the source digest of its own view. Split oversized individual papers manually only when the numbering and document identity can be maintained across both views.
 
-The paired result exposes both readings, lines, disagreement status and an experimental probability. Direct conflicts on the same clause and challenges below 0.65 are withheld. An abstention is neutral. A definite reading paired with an abstention is shrunk toward 0.5. Independent clauses can contain different mistakes. The bundled calibration was estimated on 80 fictional examples with 20 sources. Treat it as experimental and verify its transfer before operational use. No local neural inference is involved.
+The paired result exposes both readings, lines, disagreement status and an experimental probability. Withhold challenges below 0.65, conflicts, single-reader challenges and challenges without the same clause, target and overlapping evidence lines. Inspect both original readings for each ID in `pending_adjudication`. Each F row must include matching verbatim strings premise and correction drawn from the clause and a common sequence of consecutive cited lines respectively. Join adjacent lines with a single space. Use empty strings otherwise. Generate new packets after prompt or schema changes. Stale batches are rejected. F pairs missing spans in a matching batch stay pending. Exclude unscored_requests from factual metrics, retaining raw benchmark counts. Verify that both readers actually propose the same correction before using an alert. An abstention is neutral. A definite reading paired with an abstention is shrunk toward 0.5. Independent clauses can contain different mistakes. The bundled calibration was estimated on 80 fictional examples with 20 sources. Treat it as experimental and verify its transfer before operational use. No local neural inference is involved.
 
 If the provider explicitly refuses a packet, keep its refusal in the run record. Never submit that packet again. The import format accepts {"batch":"<original batch digest>","unavailable":"provider refusal"} in place of that reply. Do not use this for a timeout or quota error. The remaining reading is marked as single-source, and a pair with no valid reading fails closed. Report coverage for both readers separately.
 

@@ -10,6 +10,7 @@ DOC=dict(paper="fixture",lines=["Test accuracy is 85 percent.","Appendix reports
 def response(p,label="F"):
     r=dict(id="x",label=label,clause=1,false_percent={"F":95,"T":8,"U":50}[label],
            reason="Appendix gives the seeds.",lines=[2])
+    r.update(premise="did not report the seeds",correction="Appendix reports all seeds")
     if "defense" in p["schema"]["properties"]["rows"]["items"]["properties"]:
         r["defense"]="The abstract omits them."
     return [dict(batch=p["packets"][0]["batch"],rows=[r])]
@@ -66,3 +67,24 @@ def test_provider_refusal(tmp_path):
         else:
             with pytest.raises(ValueError,match="No valid reading"):
                 pr.review([DOC],path)
+
+@pytest.mark.parametrize("change",["different","missing","wrong","request","same"])
+def test_atomic_pair(tmp_path,change):
+    doc=dict(DOC,lines=["Intro","The model uses 8 layers and 16 heads."],
+             comments={"x":"The model uses 4 layers and 12 heads."})
+    if change=="request":
+        doc["comments"]["x"]="Please report the seed values."
+    answers={k:response(p) for k,p in pr.review([doc],None).items()}
+    for reading in answers.values():
+        reading[0]["rows"][0].update(premise=doc["comments"]["x"][:-1] if change=="request" else "uses 4 layers",
+                                     correction="uses 8 layers",reason="See the architecture description.")
+    other=answers["counter"][0]["rows"][0]
+    if change=="different": other.update(premise="12 heads",correction="16 heads")
+    if change=="missing": del other["correction"]
+    if change=="wrong":
+        for reading in answers.values(): reading[0]["rows"][0]["correction"]="uses 9 layers"
+    path=tmp_path/"reply"
+    path.write_text(json.dumps(answers))
+    result=pr.review([doc],path)
+    assert (result["claims"][0]["suggestion"]=="contradicted") == (change=="same")
+    assert result["unscored_requests"] == (["x"] if change=="request" else [])

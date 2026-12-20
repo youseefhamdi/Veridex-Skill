@@ -2,15 +2,16 @@
 from decimal import Decimal, ROUND_HALF_UP
 import re
 from prose_math import relations
+from unit_checks import UNIT as SYMBOL, binary, compact_units, PERCENT
 
 N = r"[-+]?(?:\d+(?:\.\d+)?|\.\d+)"
 UNIT = r"(?:ns|[µμu]s|ms|s|seconds?|minutes?|min|hours?|h)"
 SCALE = {"ns": "1e-9", "μs": "1e-6", "µs": "1e-6", "us": "1e-6", "ms": ".001",
          "min": "60", "minute": "60", "minutes": "60", "h": "3600", "hour": "3600", "hours": "3600"}
-RESULT = rf"\s*(?:=|≈|equals?|yields?|gives?|is|implies|results? in)\s*(?:a\s+)?(?:about\s+|approximately\s+)?(?P<r>{N})(?!\d|\.\d)(?P<percent>\s*(?:%|percent\b))?"
+RESULT = rf"\s*(?:=|≈|equals?|yields?|gives?|is|implies|results? in)\s*(?:a\s+)?(?:about\s+|approximately\s+)?(?P<r>{N})(?!\d|\.\d)(?P<percent>\s*{PERCENT})?"
 EXPRESSION = re.compile(
-    rf"(?<![\w.])(?P<a>{N})\s*(?P<u>{UNIT})?\s*(?P<op>divided by|minus|plus|times|[÷/*×+−-])"
-    rf"\s*(?P<b>{N})\s*(?P<v>{UNIT})?{RESULT}", re.I)
+    rf"(?<![\w.])(?P<open>(?:\(\s*)*)(?P<a>{N})\s*(?P<u>{SYMBOL})?\s*(?P<op>divided by|minus|plus|times|[÷/*×+−-])"
+    rf"\s*(?P<b>{N})\s*(?P<v>{SYMBOL})?(?P<close>(?:\s*\))*){RESULT}(?:\s*(?P<out>{SYMBOL}))?", re.I)
 SPEED = re.compile(rf"(?<![\w.])({N})\s*[x×]\s*speed[ -]?up\b|\bspeed[ -]?up(?: of| is|:)?\s*({N})\s*[x×]", re.I)
 TIMING = re.compile(rf"\bbaseline\s*[:=]?\s*({N})\s*({UNIT})\b.{{0,48}}?\bproposed\s*[:=]?\s*({N})\s*({UNIT})\b",re.I)
 CHANGE = re.compile(rf"\bfrom\s+({N})\s*%?\s+to\s+({N})\s*%?\s*,?\s*(?:a(?:n)?\s+)?({N})\s*(percentage points?|percent|%)\s*(decrease|increase|drop|reduction|gain|rise)\b",re.I)
@@ -42,15 +43,40 @@ def timing(value, unit):
     return Decimal(value) * Decimal(SCALE.get((unit or "").lower(), "1"))
 
 
-def problems(text, ratios=()):
+DISPUTE = re.compile(
+    rf"The paper incorrectly claims (({N} [+-] {N}) = ({N}))\. The correct (sum|difference) is ({N})\."
+)
+
+
+def verified_disputes(text, quotes):
+    """Replace only a quoted, false equation with its independently checked correction."""
+    from constraints import literal
+    def replace(m):
+        equation, expr, wrong, kind, right = m.groups()
+        operator = " + " if kind == "sum" else " - "
+        if operator in expr and any(re.search(r"(?<![\w.])"+re.escape(equation)+r"(?!\w|\.\d)",q) for q in quotes):
+            try:
+                value = literal(expr)
+            except (ValueError,SyntaxError):
+                return m.group()
+            if value == Decimal(right) and value != Decimal(wrong):
+                return expr+" = "+right+"."
+        return m.group()
+    return DISPUTE.sub(replace,text or "")
+
+
+def problems(text, ratios=(), quotes=()):
+    text = compact_units(verified_disputes(text,quotes))
     for line in re.split(r"(?<=[.!?])\s+|[;\n]", text or ""):
         line = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", line)
         from constraints import conflicts, equations, partial
         yield from conflicts(line)
         spans = []
+        invalid = set()
         for equation, ok in equations(line):
             spans.append(equation.span())
             if not ok:
+                invalid.add(equation.start())
                 yield f"invalid comparison {equation.group()}"
         for kind, a, b, raw, value, phrase in relations(line):
             if kind=="share" and not 0 <= a <= b:
@@ -60,23 +86,13 @@ def problems(text, ratios=()):
             elif not matches(value, raw):
                 yield f"{phrase} conflicts with {value.normalize():f} ({kind})"
         for m in EXPRESSION.finditer(line):
-            if partial(line,m.start()) or any(start <= m.start() < end for start,end in spans):
+            if m.start() in invalid or partial(line,m.start()) or (not (m["out"] or m["percent"]) and any(start <= m.start() < end for start,end in spans)):
                 continue
-            a, u, op, b, v, raw, percent = m.groups()
-            op = op.lower()
-            a, b = Decimal(a), Decimal(b)
-            if op in ("/", "÷", "divided by"):
-                if not b:
-                    yield "division by zero"
-                    continue
-                result = timing(a,u)/timing(b,v)
-                if percent:
-                    result *= 100
-            elif op in ("*", "×", "times"):
-                result = a*b
-            elif u == v:
-                result = a+b if op in ("plus","+") else a-b
-            else:
+            raw = m["r"]
+            try:
+                result = binary(m)
+            except ValueError as error:
+                yield str(error)
                 continue
             if not matches(result,raw):
                 yield f"{m.group()} conflicts with {result.normalize():f}"
@@ -119,7 +135,14 @@ def issues(log, points):
                   for field in ("reason", "revision", "acceptance", "alternative", "optional"))
     fields.extend((criterion, entry["finding"], rows)
                   for criterion, entry in log.audit.get("journal", {}).items())
-    fields.extend((name,item.text,item.related_claims) for name,item in points)
+    from audit import premises
+    checks = log.audit.get("checks",{})
+    for name,item in points:
+        clauses = premises(item)
+        for number,clause in enumerate(clauses,1):
+            keys = [key for key in item.related_claims if len(clauses)==1 or
+                    checks.get(f"{name}/{key}",{}).get("premise")==number]
+            fields.append((name,clause,keys))
     for field,text,keys in fields:
         ratios = set()
         for key in keys:
@@ -128,6 +151,7 @@ def issues(log, points):
                 a,b = map(Decimal,row["values"])
                 if b:
                     ratios.add(a/b)
-        for problem in problems(text,ratios):
+        quotes = [log.audit.get("checks",{}).get(f"{field}/{key}",{}).get("evidence",{}).get("quote","") for key in keys]
+        for problem in problems(text,ratios,quotes):
             detail = "" if log.audit.get("confidential") else f": {problem}"
             yield f"Arithmetic mismatch in {field}{detail}. Recheck operands, units and rounding."

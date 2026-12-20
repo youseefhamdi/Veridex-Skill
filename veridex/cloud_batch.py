@@ -118,7 +118,7 @@ def adjudicate(docs,answers,probabilities):
     from reasoning import evaluate
     packet=plan(docs)
     response={k:packet[k] for k in ("plan","model","effort")}
-    result=apply(evaluate(docs),packet,dict(response,answers=answers))
+    result=apply(evaluate(docs),packet,dict(response,answers=answers),explicit_only=True)
     for row in result["claims"]:
         row["uncalibrated_error_score"]=probabilities[row["uid"]]
     result["mode"]="codex-screen"

@@ -30,6 +30,7 @@ def add_commands(sub):
     p.add_argument("query")
     p.add_argument("--limit", type=int, default=5)
     p = sub.add_parser("panel_read", help="Commit a panel observation before the prose comparison")
+    p.add_argument("--recheck", help="Explain prior exposure when reopening an already compared display")
     p.add_argument("page", type=int)
     p.add_argument("label")
     for key in ("panel", "axes", "legend", "denominator", "unit", "uncertainty", "readout", "run"):

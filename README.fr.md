@@ -4,7 +4,7 @@
 
 # Relecture d’articles scientifiques par un agent IA
 
-> La version 3.0 ajoute un mode facultatif adapté à la revue ou à la conférence, avec suivi des preuves et reprise de session. [Guide](veridex/PILOT.md) · [Résultats et limites](docs/validation.md)
+> La version 0.1.3 inclut un mode facultatif adapté à la revue ou à la conférence, avec suivi des preuves et reprise de session. [Guide](veridex/PILOT.md) · [Résultats et limites](docs/validation.md)
 
 Confiez à **Veridex** un PDF, un projet LaTeX ou un brouillon Markdown. Votre assistant remonte du résumé aux données, refait les calculs et cherche ce qui pourrait invalider sa propre critique.
 

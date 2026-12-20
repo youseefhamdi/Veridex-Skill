@@ -6,11 +6,11 @@ from test_review_skill import submit
 import review_queue
 
 
-def prepare(pilot):
+def prepare(pilot, assertion="The baseline is 100 ms"):
     root, run = pilot
     run("read 1 5")
     run(
-        'add_claim --text "The baseline is 100 ms" --section Results --claim_type method'
+        f'add_claim --text "{assertion}" --section Results --claim_type method'
     )
     run(
         'update_claim --id C1 --status supported --reason "Baseline explicitly reported"'

@@ -1,4 +1,29 @@
-# Veridex 3.0.0
+# Veridex 0.1.3
+
+Released 20 December 2026. The project now uses patch releases in the 0.1.x series. Existing 3.0.0 installations may require an explicit reinstall because the new version sorts lower. Keep the same build throughout an active review.
+
+- Verify quantities against their own premise and manuscript location. Preserve case-sensitive units and check derived values and percentage changes.
+- Trace conflicting measurements through dependent conclusions. Distinguish hypotheses, requests and bounds from reported observations.
+- Check each citation against its numbered excerpt. Disclose unreadable panels and require independent evidence for a firm claim.
+- Retain relevant engineering, computer science and science checks across mixed-field reviews.
+- Regenerate paired screening packets after upgrading. The prompt and response schema now form part of each batch identifier.
+
+- Require final draft verification for contract reviews. Recheck changed supplements and keep source exclusions with the correct issue after withdrawal.
+- Track exact span dispositions and quantitative panel observations. Require a same-scope contradiction for invalid claims in evidence maps.
+- Separate deferred objections from corroborated suggestions. Report risk ties and independent review limitations.
+- See the [offline replay](docs/precision-replay.md) for the loss of paired recall and the small improvement in biomedical screening.
+
+## Version history
+
+| Tag | Snapshot |
+|---|---|
+| [v0.1.3](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.3) | Current release |
+| [v0.1.2](https://github.com/youseefhamdi/Veridex-Skill/tree/v0.1.2) | Previous main snapshot at `0f7eb00` |
+| [v0.1.0](https://github.com/youseefhamdi/Veridex-Skill/tree/v0.1.0) | First marketplace plugin at `e418381` |
+
+The two earlier tags were added retrospectively. Those snapshots retain their original embedded version numbers. The original [v3.0.0 release](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v3.0.0) remains available for existing links.
+
+# Veridex 3.0.0 · Legacy release
 
 Released 20 December 2026. This release adds an opt-in, venue-bound workflow for author review and authorized peer review.
 

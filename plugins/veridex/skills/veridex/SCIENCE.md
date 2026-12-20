@@ -80,3 +80,5 @@ The observation-weighted result is 9/10 and the equally weighted result is 3/4. 
 ### Cross-section evidence
 
 Use the pilot synthesis trace index as a reading aid. Compare definitions, aliases and assumptions at each use, including appendices. A changed letter alone need not imply a changed quantity. For directional claims identify the intervention and actual comparison. For each consequential panel connect the rendered legend, axis, units, uncertainty and subgroup to the precise text claim. State what survives a contradiction. Ask authors to resolve discrepancies themselves.
+
+For literal arithmetic, retain case-sensitive symbols and verify operand and result dimensions. Check compound units, aliases and products manually when the parser cannot represent them. For an explicit false literal sum or difference on a review point, cite the exact expression in the linked quote and write “The paper incorrectly claims 2 + 2 = 5. The correct sum is 4.” The checker recomputes this narrow form. Describe unsupported disputes in prose with the source location and a separate verified calculation.

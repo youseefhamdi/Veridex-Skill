@@ -78,7 +78,16 @@ host_plan --budget 12 --output session/plan.json
 host_review --answers session/answers.json
 ```
 
-Supply actual findings between these commands. After importing all required answers, record a decision or abstention, then use the appropriate check below. Both expect the requested privacy mode and zero blockers. The informational `audit` command may exit successfully while listing blockers.
+Supply actual findings between these commands. Every full contract review now requires a final draft check after the decision. Use new session-local filenames and keep both files private.
+
+```text
+proofread --output session/proof.json
+proofread --reply session/checked.json
+```
+
+Read the entire draft and compare each factual clause with the cited passage. Return the unchanged plan as `plan` and a `checks` object keyed by every statement ID, including rendered clauses. Each entry needs `supported` true, the exact reference list from its dependency, and a specific `reason`. For W and RQ points supply a `countercheck`. Each summary sentence needs `support` keyed by every reference with the original `anchor` from the plan and a specific `inference`. Correct unsupported statements and obtain a fresh plan. Use `--no-evidence` consistently if omitting the appendix. Never copy an approval to a changed draft.
+
+ After proofreading, use the appropriate check below. Both expect the requested privacy mode and zero blockers. The informational `audit` command may exit successfully while listing blockers.
 
 ```text
 ready --contracts --public
@@ -89,7 +98,7 @@ Only after success run `finalize`. Legacy public answer packets without a confid
 
 ## Enhanced profile and independent decisions
 
-Use `profile --domain auto` or select clinical, biology, ml, causal or theory. Auto uses claim wording and may assign multiple checks. Domain tasks are prompts for the same host. For each supported extract task include `"spans":[{"line":2,"quote":"exact source phrase"}]` or an empty list with a finding explaining why. Compare adjacent blocks for split claims. Changes invalidate previous plans. The optional `profile --domain ml --adaptive` weights a competing passage (+6), a graph tension (+5) and absence language (+2) after the grouped solver preserves disputes and coverage. This experimental tie-breaker has no demonstrated gain over the default.
+Use `profile --domain auto` or select engineering, cs, science, systems, security, clinical, biology, ml, causal or theory. Explain unrelated domain checks in finding with status inapplicable. Missing evidence requires uncertain. Every profile retains additional checks matched by claim wording. Explicit selection adds the chosen field. Domain tasks are prompts for the same host. For each supported extract task include `"spans":[{"line":2,"quote":"exact source phrase","disposition":"claim","claim":"C1"}]` or an empty list with a finding explaining why. For evidence-only or excluded excerpts use disposition `evidence` or `excluded` and explain the reason in `reason`. Mark the task uncertain for unresolved spans. Compare adjacent blocks for split claims. Changes invalidate previous plans. The optional `profile --domain ml --adaptive` weights a competing passage (+6), a graph tension (+5) and absence language (+2) after the grouped solver preserves disputes and coverage. This experimental tie-breaker has no demonstrated gain over the default.
 
 `challenge W1` returns one list per premise. Read each possible counterexample. Cite an exact suggested passage using --counter-line and --counter-quote and address why it fails in --challenge, or withdraw or narrow the point. No matches cannot prove absence. The screen checks a limited topic dictionary and can miss negations, aliases or appendices after references.
 

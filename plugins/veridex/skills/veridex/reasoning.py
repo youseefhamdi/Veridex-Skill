@@ -1,32 +1,63 @@
 """Local consistency audit. Each decision concerns the supplied evidence only."""
 from decimal import Decimal
+from unit_checks import SYMBOL, CONTINUATION, scaled, UNITS as SI_UNITS
 from numeric_evidence import scan, locate, coverage, table_rate, wilson
 import re
 from semantic import CUT, Index, infer
 from stat_verify import checks, interval_relation
-from propositions import canonical as norm, negatives, quantified, arithmetic
+from propositions import canonical, negatives, quantified, arithmetic
 
 NUM = r"[+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
-MEASURE = re.compile(r"(?<![\w.,+−-])("+NUM+r")\s*(%|mmHg|observations?|participants?|patients?|samples?|cases?|subjects?|ms|s|seconds?|minutes?|hours?|days?|µm|μm|mg|kg|ml|nm|mm|hz|khz|mhz|ghz|fold|times|×)(?!\w)",re.I)
-UNITS = {"seconds":("ms",1000),"second":("ms",1000),"s":("ms",1000),
-         "minutes":("ms",60000),"hours":("ms",3600000),"kg":("mg",1000000)}
+MEASURE = re.compile(r"(?<![\w.,+−-])("+NUM+r")\s*("+SYMBOL+
+    r"|%|mmHg|observations?|participants?|patients?|samples?|cases?|subjects?|days?|ml|fold|times|×)(?!\w)",re.I)
+SYMBOL_CASE = re.compile(r"(?<=\d)(\s*)([a-zA-ZµμΩ°]*[A-ZΩ][a-zA-ZµμΩ°]*)(?!\w)")
+
+
+COMPOUND = re.compile(
+    r"(?<=\d)(\s*)([a-zA-ZµμΩ°]+(?:\s*(?:[/·⋅*]|\bper\b)\s*(?:\d+(?:\.\d+)?\s*)?[a-zA-ZµμΩ°]+)+[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]*)")
+NONEXACT = re.compile(
+    r"\b(?:not|never|neither|nor|no|less|more|greater than|fewer|above|below|within|"
+    r"a minimum of|a maximum of|at most|at least|exceeds?|exceeded|bounded|or (?:higher|lower|better|worse))\b"
+    r"|n['’]t\b|(?:±|≠)",re.I)
+
+
+# Keep unsupported dimensions case-sensitive even when only literal comparison is possible.
+POWER_OR_PRODUCT = re.compile(
+    rf"(?<=\d)(\s*)((?:{SYMBOL})(?:\s+{SYMBOL})+|"
+    r"[a-zA-ZµμΩ°]+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^[-+]?\d+))")
+
+
+def norm(text):
+    # Protect case-sensitive quantity symbols before normalizing ordinary words.
+    text=POWER_OR_PRODUCT.sub(lambda m: m[1]+"_product_"+m[2].encode().hex(),text)
+    text=COMPOUND.sub(lambda m: m[1]+"_compound_"+m[2].encode().hex(),text)
+    return canonical(SYMBOL_CASE.sub(lambda m: m[1]+"_unit_"+m[2].encode().hex(),text))
+
+
 DIRECTION = re.compile(r"\b(increased?|decreased?|higher|lower|greater|smaller|rose|fell)\b",re.I)
-HEDGE = re.compile(r"[<>≤≥~≈?]|\b(?:about|around|approximately|at least|at most|over|under|between|may|could|if|nearly|roughly|up to|perhaps)\b",re.I)
+HEDGE = re.compile(r"[<>≤≥~≈?]|\b(?:about|around|approximately|at least|at most|over|under|between|may|might|could|possibly|potentially|usually|probably|should|must|ought to|would|shall|required to|recommended|recommend|unless|if|nearly|roughly|up to|perhaps)\b",re.I)
 HEADER = re.compile(r"^\s*#*\s*(?:(?:[IVX]+|\d+(?:\.\d+)*)\.?\s+)?(abstract|methods|results|discussion|conclusion[s]?|table (?:\d+|[ivx]+)|figure \d+)\s*:?\s*$",re.I)
 
 
 def measure(text):
     matches=list(MEASURE.finditer(text))
-    if len(matches)!=1 or HEDGE.search(text):
+    if len(matches)!=1 or HEDGE.search(text) or NONEXACT.search(text):
         return None
     m=matches[0]
+    if CONTINUATION.match(text,m.end()):
+        return None
     if re.search(r"(?:\d\s*[-–—]|±|\d[.,])\s*$",text[:m.start()]):
         return None
-    unit=m[2].casefold()
-    unit,scale=UNITS.get(unit,(unit,1))
+    unit=m[2]
     if len(m[1])>20:
         return None
-    value=Decimal(m[1].replace(",","").replace("−","-"))*scale
+    value=Decimal(m[1].replace(",","").replace("−","-"))
+    if unit in SI_UNITS:
+        value,unit=scaled(value,unit)
+    elif unit in ("ml","mL"):
+        value,unit=scaled(value,"mL")
+    else:
+        unit=unit.casefold()
     context=norm(text[:m.start()]+" @ "+text[m.end():])
     return context,unit,value
 
@@ -58,11 +89,29 @@ def literal(s):
     return positive,positive!=s
 
 
+QUESTION = re.compile(r"[?？؟]")
+
+
+def statements(lines):
+    """Filter questions sentence by sentence, preserving their original line IDs."""
+    for i,line in enumerate(lines,1):
+        for part in re.split(r"(?<=[.!?？؟])\s+",line):
+            if part.strip() and not QUESTION.search(part):
+                yield i,part
+
+
+class FactIndex(dict):
+    """Proof type remains independent of the number of physical source lines."""
+
+
 def facts(lines):
     """Forward chain explicit propositional rules, retaining complete derivations."""
-    known={}
+    known=FactIndex()
+    known.derived=set()
+    parents={}
+    measurements={}
     rules=[]
-    for i,t in enumerate(lines,1):
+    for i,t in statements(lines):
         s=norm(t)
         m=re.fullmatch(r"if (.+?)(?:, then | then |, )(.+)",s)
         if m:
@@ -70,23 +119,45 @@ def facts(lines):
                 continue
             inputs=[literal(x) for x in m[1].split(" and ")]
             out=literal(m[2])
+            raw_rule=re.fullmatch(r"if (.+?)(?:, then | then |, )(.+)"," ".join(t.split()),re.I)
+            if raw_rule:
+                measurements[out]=measure(raw_rule[2])
             rules.append((inputs,out,i))
             if len(inputs)==1:
                 key,neg=inputs[0]
                 rules.append(([(out[0],not out[1])],(key,not neg),i))
         elif s and not HEDGE.search(t) and not HEADER.match(t):
-            known.setdefault(literal(t),[i])
+            key=literal(t)
+            measurements[key]=measure(t)
+            known.setdefault(key,[i])
     for _ in range(len(rules)):
         changed=False
         for inputs,out,i in rules:
             if out not in known and all(x in known and (x[0],not x[1]) not in known for x in inputs):
+                parents[out]=tuple(inputs)
+                known.derived.add(out)
                 known[out]=list(dict.fromkeys([j for x in inputs for j in known[x]]+[i]))
                 changed=True
         if not changed:
             break
     # Do not use a conflicted premise as the basis for a derived conclusion.
-    conflicts={i for (key,neg),path in known.items() if (key,not neg) in known for i in path}
-    return {k:v for k,v in known.items() if len(v)==1 or not conflicts.intersection(v)}
+    # A line can contain unrelated assertions. Track dependencies by proposition.
+    conflicts={k for k in known if (k[0],not k[1]) in known}
+    observations={}
+    for key,reading in measurements.items():
+        if key in known and reading is not None:
+            observations.setdefault(reading[:2],[]).append((key,reading[2]))
+    for (_,unit),entries in observations.items():
+        values=[v for _,v in entries]
+        if len(values)>1 and differs(unit,min(values),max(values)):
+            conflicts.update(k for k,_ in entries)
+    # Insertion order is topological since each premise must exist before use.
+    for key,inputs in parents.items():
+        if key in conflicts or conflicts.intersection(inputs):
+            conflicts.add(key)
+            del known[key]
+            known.derived.remove(key)
+    return known
 
 
 def audit(lines, layout=None):
@@ -147,6 +218,8 @@ def bound_rates(lines, findings):
             continue
         ids = row["lines"]
         span = "\n".join(lines[ids[0]-1:ids[-1]])
+        if QUESTION.search(span):
+            continue
         prefix, _, suffix = span.partition(row["quote"])
         if suffix.strip(" .") or not row["quote"].startswith(row["reported"]):
             continue
@@ -157,8 +230,10 @@ def bound_rates(lines, findings):
 
 def resolve(claim,lines,known,rates=()):
     edges=[]
-    if claim.rstrip().endswith("?"):
+    if QUESTION.search(claim):
         return edges
+    # Retain source numbering, but no question can witness a proposition.
+    assertions = list(statements(lines))
     def edge(kind,verdict,ids,reason):
         edges.append(dict(kind=kind,verdict=verdict,lines=ids,reason=reason))
     for row in checks(claim):
@@ -168,7 +243,7 @@ def resolve(claim,lines,known,rates=()):
                 r"\b(?:wrong|incorrect|misreport\w*|inconsistent|not|error|dispute\w*)\b",claim,re.I):
             edges.append(dict(row,lines=[]))
     if not HEDGE.search(claim) and norm(claim) and len(claim)<4000:
-        for i,t in enumerate(lines,1):
+        for i,t in assertions:
             s,u=norm(claim),norm(t)
             relation=interval_relation(s,u)
             if relation:
@@ -189,7 +264,8 @@ def resolve(claim,lines,known,rates=()):
         for sign,v in [(neg,"supported"),(not neg,"contradicted")]:
             path=known.get((key,sign))
             if path:
-                edge("inference" if len(path)>1 else "literal",v,path,"Matched proposition and polarity." if sign==neg else "Opposite polarity.")
+                derived=(key,sign) in getattr(known,"derived",()) or len(path)>1
+                edge("inference" if derived else "literal",v,path,"Matched proposition and polarity." if sign==neg else "Opposite polarity.")
         x=measure(claim)
         if x:
             for result, ids, reason in rates:
@@ -197,7 +273,7 @@ def resolve(claim,lines,known,rates=()):
                     verdict = "contradicted" if differs(x[1],x[2],result[2]) else (
                         "supported" if x[2]==result[2] else "insufficient")
                     edge("bound rate",verdict,ids,reason)
-            for i,t in enumerate(lines,1):
+            for i,t in assertions:
                 y=measure(t)
                 if y and x[1]==y[1] and DIRECTION.sub("*",x[0])==DIRECTION.sub("*",y[0]):
                     dx,dy=DIRECTION.findall(x[0]),DIRECTION.findall(y[0])
@@ -209,7 +285,7 @@ def resolve(claim,lines,known,rates=()):
                     edge("measurement",verdict,[i],
                          f"Aligned {x[1]} values: {x[2]} versus {y[2]}.")
         if re.search(r"\b(?:causes?|caused|causal effect|proves? causation)\b",claim,re.I):
-            for i,t in enumerate(lines,1):
+            for i,t in assertions:
                 if re.search(r"\b(?:observational|correlat\w*|association)\b",t,re.I):
                     edge("causal gap","insufficient",[i],"Check confounding and identification assumptions.")
     return edges

@@ -313,6 +313,8 @@ def update(log, root, args):
                 if not key["question"] and task_id.startswith("page/")
                 else ("supported", "unsupported", "uncertain")
             )
+            if task_id.startswith("domain/"):
+                statuses += ("inapplicable",)
             if answer.get("status") not in statuses:
                 raise ValueError("Invalid staged answer status")
             if (
@@ -328,7 +330,8 @@ def update(log, root, args):
             raise ValueError("Answer the assigned question only")
         answer = answers[key["question"]]
         if (
-            answer.get("status") not in ("supported", "unsupported", "uncertain")
+            answer.get("status") not in (("supported", "unsupported", "uncertain", "inapplicable") if key["question"].startswith("domain/") else ("supported", "unsupported", "uncertain"))
+            or not isinstance(answer.get("finding"), str) or not answer["finding"].strip()
             or not isinstance(answer.get("evidence"), list)
             or not answer["evidence"]
         ):

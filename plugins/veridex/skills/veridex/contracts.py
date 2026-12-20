@@ -95,6 +95,16 @@ def coverage(audit, claims):
         for figure in data["record"].get("figures",[]):
             key = str(figure["page"]),figure["label"]
             covered.add(key)
+            if figure["role"] in ("plot", "table"):
+                reads = audit.get("panel_reads", {}).get(key[0], {}).get(key[1], {})
+                panel = figure.get("panel")
+                if not isinstance(panel, str) or not panel.strip() or panel not in reads:
+                    if not (figure.get("support") == "indeterminate" and
+                            isinstance(figure.get("limitation"), str) and figure["limitation"].strip()):
+                        yield f"Record panel_read or an indeterminate limitation for {key[1]} on page {key[0]}"
+            if "panel" in figure and not isinstance(figure["panel"], str):
+                yield "Use a named panel"
+                continue
             key += (figure.get("panel"),)
             if roles.setdefault(key,figure["role"]) != figure["role"]:
                 yield f"Conflicting display roles on page {key[0]}"

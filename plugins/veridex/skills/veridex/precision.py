@@ -30,9 +30,20 @@ def features(sentence, i, n):
             bool(re.search(r"\b(?:that|potential|might|may|could)\b",sentence,re.I))]
 
 
-def abstract_score(sentence,i,n):
+def abstract_penalty(sentence):
+    """Keep mixed method/result statements eligible for full-context reading."""
+    mixed = re.search(r"\b(?:but|however|whereas|although|yet|and found|survived|improved|increased|decreased)\b|;", sentence, re.I)
+    procedure = PROTOCOL.search(sentence) and not (INTERPRET.search(sentence) or STRONG.search(sentence) or mixed)
+    return int(sentence.strip().endswith("?") or bool(procedure))
+
+
+def abstract_score(sentence, i, n):
+    """Validation-selected ranking score, not a probability of truth."""
     from discourse_weights import BIAS, WEIGHTS
-    return BIAS + sum(x*w for x,w in zip(features(sentence,i,n),WEIGHTS,strict=True))
+    values = features(sentence, i, n)
+    score = BIAS + sum(x*w for x,w in zip(values, WEIGHTS, strict=True))
+    position = sum(x*w for x,w in zip(values[:6], WEIGHTS[:6]))
+    return score - .25 * position - abstract_penalty(sentence)
 
 
 CONTRIBUTION = re.compile(

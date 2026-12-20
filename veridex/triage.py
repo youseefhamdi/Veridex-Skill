@@ -78,21 +78,44 @@ def priority(assertion, hits, conflict=False):
 
 
 PROFILES = {
+    "engineering": (r"\b(?:sensors?|actuators?|calibration|controllers?|circuits?|tolerances?|mechanical|"
+                    r"generators?|finite[- ]element|strain|(?:power|voltage|current) transformers?|solar cells?|photovoltaic|kW|mW|mV)\b",
+                    "Check operating envelope, load, calibration, tolerance, stability, failure modes and uncertainty. "
+                    "Distinguish simulated performance from bench measurements and field validation."),
+    "cs": (r"\b(?:algorithms?|complexity|memory|data structures?|compilers?|distributed|protocols?|"
+           r"linear time|runtime|programs?|software|schedulers?|solvers?|concurrency)\b",
+           "Check specifications, invariants, boundary inputs, asymptotic versus measured cost, "
+           "implementation assumptions, reproducibility and baseline parity."),
+    "science": (r"\b(?:spectr(?:um|a|oscopy)|temperature|thermodynamic\w*|uncertaint(?:y|ies)|"
+                r"dimensional analysis|spectral|samples?|measurements?|replicates?|experimental data|observations?)\b",
+                "Trace physical dimensions, instrument resolution, uncertainty propagation, controls, "
+                "independent samples, competing explanations and limits on extrapolation."),
     "security": (r"\b(?:adversar\w*|confidentiality|authorization|authorisation|privacy|tenant|forensic\w*)\b",
                  "Separate research instrumentation from actor permissions. Check the intended policy, actual observation, defensive scope and disclosure record."),
-    "systems": (r"\b(?:latency|throughput|allocator|workload|overhead)\b",
+    "systems": (r"\b(?:latency|throughput|allocator|workload|overhead|speed[ -]?up|runtime|cache misses)\b",
                  "Match build, workload, warmup, timing path, trial counts and independent restarts before comparing costs."),
     "clinical": (r"\b(?:patient\w*|clinical|randomized trial|mortality|placebo)\b",
                  "Check allocation, attrition, harms, endpoint timing and absolute denominators."),
-    "ml": (r"\b(?:training|classifier|benchmark|neural|accuracy|dataset|transformer)\b",
+    "ml": (r"\b(?:training|classifier|neural network|machine learning|deep learning|dataset|(?<!power )(?<!voltage )(?<!current )transformers?)\b",
            "Trace held-out tuning, duplicate families, baseline parity, seeds and compute."),
-    "biology": (r"\b(?:assay|cells?|gene\w*|protein\w*|mice)\b",
+    "biology": (r"\b(?:assay|(?<!solar )(?<!fuel )(?<!battery )(?<!memory )(?<!unit )(?<!photovoltaic )cells?|genes?|genetic\w*|genom\w*|protein\w*|mice)\b",
                 "Separate biological and technical replicates, batch effects and controls."),
     "causal": (r"\b(?:causal\w*|confound\w*|treatment effect|instrumental variable)\b",
                "Identify estimand, exchangeability, overlap, time order and sensitivity."),
     "theory": (r"\b(?:proof|theorem|lemma|convergence)\b|∀|∃",
                "Check quantifier order, boundary examples and dependence on assumptions."),
 }
+
+
+def domains(text, selected="auto"):
+    """Explicit choice sets the primary field. Keep matched specialist checks."""
+    text = ' '.join(text.split())
+    matched = {name for name, (pattern, _) in PROFILES.items() if re.search(pattern, text, re.I)}
+    if selected != "auto":
+        if selected not in PROFILES:
+            raise ValueError("Unknown review domain")
+        matched.add(selected)
+    return sorted(matched)
 
 
 def graph(log):

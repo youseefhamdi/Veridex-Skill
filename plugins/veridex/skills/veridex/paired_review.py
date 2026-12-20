@@ -46,9 +46,33 @@ def views(docs):
     return {"recovery":(recovery,groups(papers)), "counter":(counter_review,split_docs(papers))}
 
 
+def paired_schema(module):
+    schema = module.schema()
+    item = schema["properties"]["rows"]["items"]
+    for key in ("premise", "correction"):
+        item["properties"][key] = {"type": "string"}
+        item["required"].append(key)
+    return schema
+
+
+SPAN_RULE = (" For F copy one atomic factual assertion verbatim from the selected clause in premise "
+             "and its shortest complete corrective assertion verbatim from one or more consecutive cited lines in correction. Join adjacent lines with one space. "
+             "Include the object and disputed property in both. No isolated numbers or keywords. "
+             "Use empty strings for other labels. Pure requests are U even when already answered. "
+             "Verify whether X and Why did the authors omit X? are U without a separate assertion. Score only an explicit factual premise such as "
+             "the paper omits the sample size.")
+
+
+def paired_batch(module,group):
+    packet = module.make_batch(group)
+    binding = [packet, module.PROMPT+SPAN_RULE, paired_schema(module)]
+    packet["batch"] = sha256(json.dumps(binding,sort_keys=True).encode()).hexdigest()[:20]
+    return packet
+
+
 def packets(docs):
-    return {k:dict(instruction=module.PROMPT,schema=module.schema(),
-                   packets=[module.make_batch(group) for group in batches])
+    return {k:dict(instruction=module.PROMPT+SPAN_RULE,schema=paired_schema(module),
+                   packets=[paired_batch(module,group) for group in batches])
             for k,(module,batches) in views(docs).items()}
 
 
@@ -62,7 +86,7 @@ def collect(module,batches,replies,unavailable=None):
         pending[reply["batch"]]=reply
     rows={}
     for group in batches:
-        packet=module.make_batch(group)
+        packet=paired_batch(module,group)
         reply=pending.pop(packet["batch"],None)
         if reply is None:
             raise ValueError("Missing or stale review batch")
@@ -71,7 +95,11 @@ def collect(module,batches,replies,unavailable=None):
                 for item in paper["reviews"]:
                     unavailable.add(item["id"])
             continue
-        answers=module.validate(packet,reply)
+        raw = reply.get("rows")
+        if not isinstance(raw,list) or not all(isinstance(r,dict) for r in raw):
+            raise ValueError("Expected paired rows")
+        base = [{k:v for k,v in r.items() if k not in ("premise","correction")} for r in raw]
+        answers=module.validate(packet,dict(reply,rows=base))
         for r in reply["rows"]:
             uid=r["id"]
             if uid in rows:
@@ -85,6 +113,8 @@ def collect(module,batches,replies,unavailable=None):
 def combine(a,b):
     """Choose evidence, preserving refusal and unresolved conflicts separately."""
     x,y=a["false_percent"]/100,b["false_percent"]/100
+    if a["label"] == b["label"] == "F" and a["clause"] != b["clause"]:
+        return int(y>x), (x+y)/2, "different premises"
     if a["label"]==b["label"]:
         return int(y>x) if a["label"]=="F" else int(y<x),(x+y)/2,"agreement"
     if "U" in (a["label"],b["label"]):
@@ -146,9 +176,21 @@ def adjust(p,curve):
     raise ValueError("Invalid forecast")
 
 
+def cited_span(correction, lines, common):
+    """Do not bridge uncited intervening text or change source order."""
+    for start in sorted(common):
+        end = start
+        while end+1 in common:
+            end += 1
+        if correction in " ".join(lines[start-1:end]):
+            return True
+    return False
+
+
 def decide(docs,readers,profile,unavailable=None):
     if any(fingerprint(d) in profile["sources"] for d in docs):
         raise ValueError("Calibration paper overlap")
+    sources = {uid:d["lines"] for d in docs for uid in d["comments"]}
     first,second=readers
     unavailable=unavailable or (set(),set())
     if unavailable[0] & unavailable[1]:
@@ -161,7 +203,7 @@ def decide(docs,readers,profile,unavailable=None):
             answer,r=first.get(uid) or second[uid]
             raw=.5+.8*(r["false_percent"]/100-.5)
             probability=adjust(raw,profile["curve"])
-            withheld=r["label"]=="F" and probability<.65
+            withheld=r["label"]=="F"
             answers[uid]=dict(answer,label="U") if withheld else answer
             scores[uid]=raw
             meta[uid]=dict(status="provider refusal",withheld=withheld,probability=probability,
@@ -172,9 +214,24 @@ def decide(docs,readers,profile,unavailable=None):
         choice,raw,status=combine(a,b)
         probability=adjust(raw,profile["curve"])
         chosen=pair[choice][0].copy()
-        withheld=status=="conflict" or (chosen["label"]=="F" and probability<.65)
+        if status == "agreement" and chosen["label"] == "F":
+            # The readers must locate a common correction, not just vote F.
+            common = set(a["lines"]).intersection(b["lines"])
+            premise, correction = a.get("premise"), a.get("correction")
+            if not common or pair[0][0].get("target") != pair[1][0].get("target"):
+                status = "different evidence"
+            elif (not all(isinstance(s,str) and len(s.strip()) >= 6 and len(s.split()) >= 2
+                          for s in (premise,correction))
+                  or premise != b.get("premise") or correction != b.get("correction")
+                  or premise not in chosen.get("target","")
+                  or not cited_span(correction, sources[uid], common)):
+                status = "unconfirmed correction"
+            else:
+                chosen["target"] = premise
+        withheld = status == "conflict" or (chosen["label"] == "F" and
+                    (status != "agreement" or probability < .65))
         if withheld:
-            chosen.update(label="U",reason="Conflicting readings or low confidence. Verify cited evidence.")
+            chosen.update(label="U",reason="Uncorroborated or low-confidence challenge. Adjudicate the premise and correction against both sources.")
         answers[uid]=chosen
         scores[uid]=raw
         meta[uid]=dict(status=status,withheld=withheld,probability=probability,
@@ -185,7 +242,16 @@ def decide(docs,readers,profile,unavailable=None):
         detail=meta[row["uid"]]
         row["paired"]=detail
         if detail["withheld"]:
-            row["gate"]="counter-review withheld"
+            row.update(gate="counter-review withheld", suggestion="insufficient", verdict="insufficient", risk=0)
+    # Keep every challenged but unconfirmed premise visible, including requests
+    # suppressed by the question gate. These must not count as cleared comments.
+    result["pending_adjudication"] = sorted(
+        row["uid"] for row in result["claims"]
+        if row["suggestion"] != "contradicted" and any(
+            (row["paired"][reader] or {}).get("label") == "F"
+            for reader in ("recovery", "counter")
+        )
+    )
     return result
 
 

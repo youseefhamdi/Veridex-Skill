@@ -2,17 +2,27 @@
 
 **English** · [العربية](README.ar.md) · [Español](README.es.md) · [Français](README.fr.md) · [简体中文](README.zh-CN.md)
 
-# Veridex 3.0 · Scientific peer review for AI agents
+# Veridex · Scientific peer review for AI agents
+
+**[v0.1.3](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.3)** · [Release history](CHANGELOG.md) · [Download the compact ZIP](veridex-compact.zip)
 
 **Trace a claim from the abstract to the evidence behind it.** Veridex helps authors and authorized reviewers check PDF, LaTeX and Markdown manuscripts with Codex, Claude Code, OpenCode and other compatible agents. The agent reads the paper and judges the argument. Local Python tools verify quotations, repeat calculations and track what still needs review.
 
 **[Watch the 30-second overview](https://github.com/youseefhamdi/Veridex-Skill/raw/main/docs/veridex-cinema.mp4)** · [Install](#install) · [Try a sample](#try-it-on-the-public-sample) · [Venue-bound pilot](veridex/PILOT.md) · [Benchmark results](#benchmark-results) · [Download the ZIP](veridex.zip)
 
-**[Benchmark highlights](#benchmark-results)** · Veridex got **24/24 visual verdicts correct** on two versions of one synthetic paper. On 375 biomedical abstracts, it detected **95.27%** of annotated claim sentences with **47.47% precision**.
+**[Screening results and limitations](docs/precision-replay.md)** · Biomedical precision rose from 47.47% to 48.10% at 95.27% recall. The earlier line-overlap screen reached 77.46% precision while recall fell from 45.70% to 29.57%. The current screen also requires matching premise and correction spans. [Synthetic checks](benchmarks/review_skill/synthetic-fields/README.md) cover short comments. Real-world precision remains unmeasured.
 
-## What changed in 3.0
+Full contract reviews now require `proofread --output` and `proofread --reply` after the decision and before export. See [the host instructions](veridex/HOST.md#full-review-checkpoints).
 
-The new **opt-in SQLite pilot** keeps a review consistent across sessions. Choose the venue, track, cycle and paper type before sharing a manuscript. If a revised appendix changes the study population, the pilot reopens affected comparisons and requires a new assessment before export.
+**[3.0 benchmark highlights](#benchmark-results)** · Veridex got **24/24 visual verdicts correct** on two versions of one synthetic paper. On 375 biomedical abstracts, it detected **95.27%** of annotated claim sentences with **47.47% precision**.
+
+## What changed in 0.1.3
+
+Veridex now traces calculations to the exact premise under review. It checks unit conversions, distinguishes measured values from targets and bounds, and flags conflicting measurements before using them in a conclusion. When a panel is unreadable, the reviewer must disclose the limitation and verify any independent evidence supporting the claim.
+
+This release starts the 0.1.x series. If your plugin manager still shows the legacy 3.0.0 version, install v0.1.3 explicitly before starting a new review. Finish active reviews with the original installation.
+
+The **opt-in SQLite pilot** keeps a review consistent across sessions. Choose the venue, track, cycle and paper type before sharing a manuscript. If a revised appendix changes the study population, the pilot reopens affected comparisons and requires a new assessment before export.
 
 | Review step | What Veridex checks |
 |---|---|
@@ -60,6 +70,8 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 ## Benchmark results
 
+The figures and film below describe the 3.0 evaluation. See the [screening replay and trade-offs](docs/precision-replay.md) for the revised screening logic.
+
 [![Synthetic visual accuracy was 100% across 24 verdicts. Biomedical claim screening reached 95.27% recall and 47.47% precision.](docs/veridex-evaluation.svg)](docs/validation.md)
 
 ### Visual and manuscript checks · 18–20 December 2026
@@ -70,7 +82,7 @@ The pilot stores checkpoints in a protected local database and exports revision-
 | [Biomedical claim screening](docs/validation.md#biomedical-claim-screening) | **95.27% recall**, **47.47% precision** | Across 2,933 sentences in 375 held-out abstracts, 544 of 571 annotated claim sentences appeared among 1,146 flagged sentences. |
 | [Exploratory manuscript trial](docs/validation.md#exploratory-manuscript-trial) | **5/8 seeded changes detected** | Two modified papers, text only. No clean controls completed. The remaining findings lack independent grading. |
 
-**Whole-paper accuracy and precision remain unknown for Veridex 3.0.** The synthetic test measured individual claims. The manuscript trial measured discovery of known changes.
+**Whole-paper accuracy and precision remain unknown for Veridex 0.1.3.** The synthetic test measured individual claims. The manuscript trial measured discovery of known changes.
 
 ### ReviewFact comment screening · 19 December 2026
 

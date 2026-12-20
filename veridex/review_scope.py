@@ -70,6 +70,9 @@ def checked(root, record):
 
 def dependencies(inv, point):
     excluded = inv.get("exclusions", {}).get(point, {})
+    required = set(inv.get("absence", {}).get(point, {}).get("sources", []))
+    if required.intersection(excluded) or required - {"paper"} - inv.get("sources", {}).keys():
+        raise ValueError("Required absence source missing or excluded. Refresh inventory.")
     return {
         name: row
         for name, row in inv.get("sources", {}).items()
@@ -186,6 +189,8 @@ def draft(log, root, formatter, evidence, origins=None):
     options = {} if origins is None else {"origins": origins}
     text = formatter(log, include_evidence=evidence, **options)
     text += audit.report(log, root, evidence)
+    if not log._session:
+        return text
     policy = log._permit
     text += (
         f"\nTarget venue · {policy['venue']} · {policy['track']} · {policy['cycle']}\n"
@@ -194,7 +199,7 @@ def draft(log, root, formatter, evidence, origins=None):
     return text + f"Statement verification · {mode} (host declaration)\n"
 
 
-def check_report(log, root, args, formatter):
+def check_report(log, root, args, formatter, save_legacy=None):
     import audit
     from session_store import commit
 
@@ -202,13 +207,13 @@ def check_report(log, root, args, formatter):
     if problems:
         raise ValueError(problems[0])
     plan = dict(
-        session=log._session[0],
-        revision=log._session[1],
+        session=log._session[0] if log._session else "contract",
+        revision=log._session[1] if log._session else audit.decision_key(log),
         decision=audit.fingerprint(log.audit["decision"]),
         statements=statements(log),
         references=sorted(log.audit["checks"]),
         mode="fresh-context"
-        if "blind-review" in log._permit["capabilities"]
+        if log._session and "blind-review" in log._permit["capabilities"]
         else "self-check",
         anchors={k: v["evidence"] for k, v in log.audit["checks"].items()},
     )
@@ -216,7 +221,7 @@ def check_report(log, root, args, formatter):
     origins = []
     body = draft(log, root, formatter, evidence, origins)
     plan.update(
-        draft=body, include_evidence=evidence, publication_revision=log._session[1] + 2
+        draft=body, include_evidence=evidence, publication_revision=log._session[1] + 2 if log._session else None
     )
     plan["sources"] = dict(
         paper=log.audit["source"],
@@ -353,7 +358,10 @@ def check_report(log, root, args, formatter):
         evidence=evidence,
         publication_revision=plan["publication_revision"],
     )
-    commit(root, log)
+    if log._session:
+        commit(root, log)
+    else:
+        save_legacy(log, str(root))
     return {"checked": len(checks)}
 
 
@@ -365,8 +373,8 @@ def verified(log):
         log.audit.get("decision")
         and proof.get("dependencies")
         and proof.get("draft_digest")
-        and log._session[1]
-        in (proof.get("publication_revision"), proof.get("publication_revision", 0) - 1)
+        and (not log._session or (isinstance(proof.get("publication_revision"), int)
+             and log._session[1] in (proof["publication_revision"], proof["publication_revision"] - 1)))
         and proof.get("binding") == audit.fingerprint(log.audit["decision"])
         and proof.get("sentences") == audit.fingerprint(statements(log))
     )
@@ -519,4 +527,9 @@ def assess_sources(root, task, row):
             or quote not in lines[line - 1]
         ):
             raise ValueError("Cite an exact supplement line and quote")
+    for item in responses.values():
+        if item.get("outcome") == "changes" and row["status"] == "supported":
+            resolution = item.get("resolution")
+            if not isinstance(resolution, str) or not resolution.strip() or resolution.strip() == item["reason"].strip():
+                raise ValueError("Explain how the changed supplement was reconciled with the supported point")
     return responses

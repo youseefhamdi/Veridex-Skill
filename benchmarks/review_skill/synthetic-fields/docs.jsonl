@@ -1,0 +1,24 @@
+{"paper": "p00", "lines": ["The measured wavelength is 0.65 micrometers."], "comments": {"u00": "The measurement corresponds to 650 nm."}}
+{"paper": "p01", "lines": ["Switching losses contributed 5 W of the total loss of 20 W."], "comments": {"u01": "The switching contribution was a quarter of total losses."}}
+{"paper": "p02", "lines": ["The load was constant during all tests."], "comments": {"u02": "Report the load used in these tests."}}
+{"paper": "p03", "lines": ["Vibration amplitude was 0.1 mm."], "comments": {"u03": "Check if the resonant frequency is 50 Hz."}}
+{"paper": "p04", "lines": ["The lowest tested temperature was 2 \u00b0C."], "comments": {"u04": "Verify whether the response persists below freezing."}}
+{"paper": "p05", "lines": ["We used a deterministic seed."], "comments": {"u05": "Please specify the seed value."}}
+{"paper": "p06", "lines": ["Training minimized mean absolute error.", "Model selection used accuracy."], "comments": {"u06": "The authors selected the final model using mean absolute error."}}
+{"paper": "p07", "lines": ["The memory budget excludes the operating system cache."], "comments": {"u07": "The stated memory limit omits the OS cache."}}
+{"paper": "p08", "lines": ["We verified termination for finite inputs only."], "comments": {"u08": "The termination argument is limited to finite inputs."}}
+{"paper": "p09", "lines": ["The evaluation excludes data loading.", "Preprocessing contributes to the reported runtime."], "comments": {"u09": "The measured runtime excludes preprocessing."}}
+{"paper": "p10", "lines": ["We ran each workload 15 times and discarded the first five runs."], "comments": {"u10": "Ten runs per workload contributed to the final results."}}
+{"paper": "p11", "lines": ["An external reference clock was used for the bench test."], "comments": {"u11": "The test used an external timing reference."}}
+{"paper": "p12", "lines": ["Workers share an immutable table.", "Every worker maintains a private queue."], "comments": {"u12": "The implementation shares one queue between workers."}}
+{"paper": "p13", "lines": ["The study included an untreated control."], "comments": {"u13": "Please document how controls were selected."}}
+{"paper": "p14", "lines": ["The dry mass declined by 12%.", "Wet mass remained constant."], "comments": {"u14": "The study reports a 12% decrease in wet mass."}}
+{"paper": "p15", "lines": ["The actuator moved 2 mm in 500 ms."], "comments": {"u15": "The actuator took half a millisecond to move 2 mm."}}
+{"paper": "p16", "lines": ["We detected no signal above the threshold.", "Smaller signals cannot be ruled out."], "comments": {"u16": "The experiment does not rule out signals below the threshold."}}
+{"paper": "p17", "lines": ["The converter was tested up to 48 V.", "Simulations extended to 72 V."], "comments": {"u17": "The highest experimentally tested input was 72 V."}}
+{"paper": "p18", "lines": ["All runs used one compute node."], "comments": {"u18": "Could the authors test whether scaling is linear?"}}
+{"paper": "p19", "lines": ["An independent observer recorded all outcomes before unblinding."], "comments": {"u19": "Outcomes were logged before unblinding."}}
+{"paper": "p20", "lines": ["The sample was incubated for 30 min before the 10 min measurement."], "comments": {"u20": "Incubation lasted ten minutes."}}
+{"paper": "p21", "lines": ["We obtained two images from each of nine independent sites."], "comments": {"u21": "The survey used eighteen independent sites."}}
+{"paper": "p22", "lines": ["The data sheet quotes 90% efficiency.", "Our best measured efficiency was 85%."], "comments": {"u22": "The measured efficiency peaked at 90%."}}
+{"paper": "p23", "lines": ["No-load measurements exclude bearing drag.", "Under load the readings include drag."], "comments": {"u23": "Drag is included in the loaded measurements."}}

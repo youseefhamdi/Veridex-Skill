@@ -155,7 +155,7 @@ def read(root, path, lines, audit):
         row["role"] = text(row, "role")
         if "panel" in row and row["role"] in ("plot","table"):
             reads = audit.get("panel_reads",{}).get(str(page),{}).get(label,{})
-            if reads:
+            if reads and not (row.get("support") == "indeterminate" and row.get("limitation") and row.get("panel") not in reads):
                 observation = reads.get(text(row,"panel"))
                 if not observation:
                     raise ValueError("Missing panel readout")
@@ -188,12 +188,42 @@ def read(root, path, lines, audit):
     return dict(record=record,files=files,concerns=concerns)
 
 
+def panel_gap(record,status):
+    """An unreadable panel is never itself proof for or against a claim."""
+    expected = {"supported":"supports","invalid":"contradicts"}.get(status)
+    sections = record.get("sections",[])
+    for f in record.get("figures",[]):
+        if f.get("support")!="indeterminate":
+            continue
+        index = f.get("independent_section")
+        if not expected or type(index)!=int or not 1<=index<=len(sections):
+            return True
+        section = sections[index-1]
+        if (section.get("relation")!=expected or not section.get("line") or
+                not section.get("quote") or section.get("section")==f.get("label") or
+                not all(isinstance(s,str) and s.strip() for s in (
+                    f.get("limitation"),f.get("independence"),section.get("scope")))):
+            return True
+    return False
+
+
 def issues(root, claim, dossier):
+    record = dossier["record"]
+    if claim.status == "supported" and (
+            record.get("critique",{}).get("outcome")=="sustained" or
+            any(f.get("support")=="contradiction" for f in record.get("figures",[]))):
+        yield f"Resolve the sustained objection or contradictory figure for {claim.id} before supporting it"
     if claim.status == "supported" and dossier["concerns"]:
         yield f"Reconcile dossier {claim.id} or narrow the claim before supporting it"
-    if (claim.status == "invalid" and dossier["concerns"]
-            and all(c.endswith(" unavailable") for c in dossier["concerns"])):
-        yield f"Missing evidence cannot refute {claim.id}. Anchor a contradiction or mark weak."
+    if claim.status == "invalid":
+        conflicts = [row for row in dossier["record"].get("sections", [])
+                     if row.get("relation") == "contradicts" and row.get("quote")
+                     and row.get("line") and isinstance(row.get("scope"), str)
+                     and row["scope"].strip()]
+        if not conflicts:
+            yield f"Missing evidence cannot refute {claim.id}. Anchor a contradiction with a same-scope explanation or mark weak."
+    if claim.status in ("invalid", "supported") and panel_gap(record,claim.status):
+        yield f"Resolve the quantitative panel limitation or mark {claim.id} weak"
     yield from changed(root, claim.id, dossier)
 
 
@@ -218,6 +248,10 @@ def render(key, dossier):
             location = f" {item['source']} {item.get('version','')}" + location
         yield f"- {item.get('section',item.get('text'))} · {item['relation']}{location}"
     for figure in r.get("figures", []):
+        if figure.get("support")=="indeterminate":
+            yield f"- {figure['label']} · inspection limit · {figure.get('limitation','unresolved')}"
+            if "independent_section" in figure:
+                yield f"  - Independent section {figure['independent_section']} · {figure.get('independence','')}"
         if "panel" in figure:
             yield (f"- p. {figure['page']} {figure['label']} ({figure['panel']}) · "
                    f"{figure['role']} · {figure.get('finding', '')}")
@@ -266,7 +300,7 @@ def add_tasks(log, tasks, bindings):
     for key, data in log.audit.get("dossiers",{}).items():
         claim = log.get_claim(key)
         prompt = prompts(data)
-        prompt["claim"] = claim.text
+        prompt.update(claim=claim.text, verdict=claim.status, reason=claim.verifier_reason)
         if data.get("comparisons"):
             prompt["comparisons"] = data["comparisons"]
         if "critique" in data["record"]:
@@ -276,9 +310,9 @@ def add_tasks(log, tasks, bindings):
             tasks["page/"+page]["input"].setdefault("role_checks",[]).append(figure)
         name = "map/"+key
         tasks[name] = dict(input=prompt, instruction=(
-            "Audit the evidence map against the manuscript. Compare scope, missing qualifiers, "
+            "Audit the verdict and reason against the manuscript. For invalid claims verify the quoted contradiction under matching assumptions and scope. Compare scope, missing qualifiers, "
             "contrary results, plausible alternatives, figure roles and run provenance. Verify "
-            "any claimed revisions. Support only an accurate map, including honest limitations."))
+            "any claimed revisions. Verify independent_section identifies a distinct, same-scope result, not the unreadable panel, its caption or a repetition of the claim. Support only an accurate map, including honest limitations."))
         bindings[name] = fingerprint([data,claim.model_dump(),log.audit.get("science",{}).get(key)])
         for i, clause in enumerate(data["record"].get("clauses",[]),1):
             name = f"clause/{key}/{i}"

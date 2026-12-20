@@ -4,7 +4,7 @@
 
 # 用 AI 智能体审阅科学论文
 
-> 3.0 版新增可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
+> 0.1.3 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
 
 将 PDF、LaTeX 项目或 Markdown 草稿交给 **Veridex**。你的 AI 助手会从摘要中的论断追溯到原始数据，重新计算结果，并主动寻找能推翻自身质疑的证据。
 

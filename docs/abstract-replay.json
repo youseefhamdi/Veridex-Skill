@@ -1,0 +1,29 @@
+{
+  "test_sha256": "574672e34b3ebbf605f84d9266cec468729453e6b1e5babf9d2f6eeba711ee53",
+  "papers": 375,
+  "sentences": 2933,
+  "annotated_sentences": 571,
+  "groups": {
+    "primary": {
+      "selected": 1131,
+      "correct": 544,
+      "false_prompts": 587,
+      "precision": 0.48099027409372236,
+      "recall": 0.9527145359019265
+    },
+    "additional": {
+      "selected": 1179,
+      "correct": 17,
+      "false_prompts": 1162,
+      "precision": 0.01441899915182358,
+      "recall": 0.0297723292469352
+    },
+    "union": {
+      "selected": 2310,
+      "correct": 561,
+      "false_prompts": 1749,
+      "precision": 0.24285714285714285,
+      "recall": 0.9824868651488616
+    }
+  }
+}

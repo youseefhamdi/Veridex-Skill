@@ -1,5 +1,7 @@
 # Veridex evaluation and limits
 
+[Screening replay and deferred cases](precision-replay.md) · The figures below are historical.
+
 ![Synthetic visual verdicts and biomedical screening results](veridex-evaluation.svg)
 
 ## What counts as an accurate review?

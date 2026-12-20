@@ -215,7 +215,7 @@ def score(key, runs, roster=None):
                 if totals["completed"]
                 else None,
                 precision=None
-                if totals["ungraded_runs"]
+                if totals["ungraded_runs"] or totals["major_unresolved"]
                 else ratio(
                     totals["major_verified"],
                     totals["major_verified"] + totals["major_false"],

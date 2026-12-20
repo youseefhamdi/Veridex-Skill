@@ -124,12 +124,13 @@ def scan(log, lines, *, reference=True, abstract=False):
         previous = set(spans(line))
         if abstract and line.strip():
             use = abstract_score(line,order[i],len(order)) >= THRESHOLD
-            chunks = sorted(previous) or [(len(line)-len(line.lstrip()),len(line.rstrip()))]
+            # A cue may cover the method but omit the outcome. Keep full context.
+            chunks = [(len(line)-len(line.lstrip()),len(line.rstrip()))]
         else:
             chunks = list(spans(line,all_chunks=True))
         for start, end in chunks:
             excerpt = line[start:end]
-            known = (start,end) in previous
+            known = bool(previous) if abstract else (start,end) in previous
             if not abstract:
                 use = body_claim(excerpt,known)
             if not use and not known:
@@ -148,12 +149,16 @@ def scan(log, lines, *, reference=True, abstract=False):
                 use = False
             queue = candidates if use else secondary
             queue.append(dict(id=uid, role=role(excerpt),
-                                   reference=calibration(line) if reference and line.strip()==excerpt else None, line=i, start=start, end=end, excerpt=excerpt[:400],
+                                   reference=calibration(line) if reference and line.strip()==excerpt else None, line=i, start=start, end=end, excerpt=excerpt if abstract else excerpt[:400],
                                    anchored_claims=sorted(exact), same_line_only=sorted(partial-exact),
                                    exclusion=log.audit.get("screen_exclusions", {}).get(uid),
                                    possible_links=[k for k, words in terms.items() if tokens & words]))
     from science import normal_pairs
+    primary_lines = {row["line"] for row in candidates}
+    other_lines = {row["line"] for row in secondary} - primary_lines
     return dict(candidates=candidates, secondary=secondary,
+                workload=dict(primary_lines=len(primary_lines), secondary_only_lines=len(other_lines),
+                              unique_lines=len(primary_lines | other_lines)),
                 priority=[r["id"] for r in candidates if r["role"] in ("relation","qualified") and not r["exclusion"]],
                 normal_pairs=[dict(line=i,quote=m.group()) for i,line in enumerate(cleaned,1)
                               for m in normal_pairs(line)], latex=lint(cleaned) if tex else [],

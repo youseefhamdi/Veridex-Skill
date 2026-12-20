@@ -749,7 +749,7 @@ def write_review(log, output_dir, filename, include_evidence):
     target = Path(output_dir) / filename
     if target.is_symlink():
         raise ValueError("Cannot export through a symlink")
-    if log._session:
+    if log._session or log.audit.get("contracts"):
         import review_scope
         from hashlib import sha256
         text = review_scope.draft(log, Path(output_dir), format_review, include_evidence)
@@ -757,10 +757,12 @@ def write_review(log, output_dir, filename, include_evidence):
         if (not review_scope.verified(log) or proof["evidence"] != include_evidence
                 or proof["draft_digest"] != sha256(text.encode()).hexdigest()):
             raise ValueError("Verify report sentences with proofread for this export variant")
-        log._export=session_store.publish(Path(output_dir),log,filename,text)
-        return text
-    appendix = audit.report(log, Path(output_dir), include_evidence)
-    text = format_review(log, include_evidence=include_evidence) + appendix
+        if log._session:
+            log._export=session_store.publish(Path(output_dir),log,filename,text)
+            return text
+    else:
+        appendix = audit.report(log, Path(output_dir), include_evidence)
+        text = format_review(log, include_evidence=include_evidence) + appendix
     if filename not in log.audit["exports"]:
         log.audit["exports"].append(filename)
         save_log(log, output_dir)
@@ -1107,6 +1109,14 @@ def _dispatch(parser, args):
             return
         if args.dir:
             pilot.guard(Path(args.dir).absolute(),args)
+        if args.command == "proofread" and not session_store.pilot(Path(get_output_dir(args))):
+            import review_scope
+            root = Path(get_output_dir(args))
+            log = load_log(str(root))
+            if not log.audit.get("contracts"):
+                raise ValueError("Proofreading requires a contract review")
+            print(json.dumps(review_scope.check_report(log, root, args, format_review, save_log)))
+            return
         if args.command in pilot.COMMANDS:
             print(json.dumps(pilot.run(args,Path(get_output_dir(args)),load_log,format_review)))
             return

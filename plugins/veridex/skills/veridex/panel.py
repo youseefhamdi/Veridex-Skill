@@ -148,9 +148,15 @@ def run(docs,args,tools):
             if cloud and role in ("vision","tables"):
                 info["image_available"] = bool(base["source_binding"][task["paper"]]["pdf"])
             if role in ("counter","recovery"):
-                if role=="recovery" and any(r[uid]["suggestion"]=="contradicted"
-                        for k,r in decisions.items() if k!="recovery"):
-                    continue
+                if role=="recovery":
+                    reviewed = [r[uid] for k,r in decisions.items() if k!="recovery" and uid in r]
+                    challenged = any(row["suggestion"]=="contradicted" for row in reviewed)
+                    unresolved = cloud and any(
+                        part["label"]=="U" or (part["label"]=="F" and
+                        (row["suggestion"]!="contradicted" or part != row["host"]["selected"]))
+                        for row in reviewed for part in row["host"]["parts"])
+                    if challenged and not unresolved:
+                        continue
                 graph = graphs[task["paper"]]
                 extra = [i for i in graph.find(task["claim"],10,True,tools["rerank"]) if i not in task["candidates"]]
                 # Counter gets ranks 11–20. Recovery prioritizes previously unseen
@@ -227,7 +233,17 @@ def run(docs,args,tools):
                 # Agreement must address the same disputed words.
                 target = row["host"]["target"]
                 row["agreement"] = [k for k in row["agreement"] if target and
-                    decisions[k][uid]["host"]["target"]==target]
+                    decisions[k][uid]["host"]["target"]==target and
+                    all(decisions[k][uid]["host"]["selected"][field] == row["host"]["selected"][field]
+                        for field in ("start","end","category")) and
+                    {e["line"] for e in row["host"]["selected"]["evidence"]}.intersection(
+                        e["line"] for e in decisions[k][uid]["host"]["selected"]["evidence"])]
             if row["suggestion"]=="contradicted" and not row["agreement"]:
-                row.update(gate="unconfirmed meta alert",suggestion="insufficient",verdict="insufficient",risk=0)
+                row.update(alert_score=None,gate="unconfirmed meta alert",suggestion="insufficient",verdict="insufficient",risk=0)
+            if cloud:
+                row["pending_parts"] = [
+                    part for part in row["host"]["parts"]
+                    if part["label"] == "U" or (part["label"] == "F" and
+                        (row["suggestion"] != "contradicted" or part != row["host"]["selected"]))
+                ]
     return result

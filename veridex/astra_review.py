@@ -1,6 +1,7 @@
 """Manual Codex host bridge. No credentials, downloads or provider calls."""
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 from symbolic import derive, relation
 from result_graph import bundle
@@ -52,7 +53,30 @@ def plan(docs):
     return payload
 
 
-def apply(result,packet,response):
+REQUEST = re.compile(
+    r"^\s*(?:(?:investigate|assess|examine|explore|establish|ascertain|evaluate|find out|study|"
+    r"determine|analyze|analyse|tell us|indicate|say|show|disclose|specify|discuss)\s+(?:whether|if)|please|kindly|report|provide|clarify|explain|list|add|include|show|describe|discuss|"
+    r"consider|specify|compare|give|state|supply|present|evaluate|justify|define|revise|remove|"
+    r"cite|verify|fix|correct|expand|address|check|confirm|test|determine|why did (?:the )?authors? omit|(?:can|could|would|will|should)\s+(?:you|(?:the\s+)?authors?))\b",re.I)
+
+
+def request_only(comment, focus=None):
+    """Preserve asserted reasons and separate sentences in mixed requests."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?;])\s+",comment) if s.strip()]
+    relevant = [s for s in sentences if focus and focus in s] or sentences
+    for sentence in relevant:
+        if not REQUEST.match(sentence):
+            return False
+        embedded = re.match(r"(?i)^(?:check|test|report|verify|confirm|determine)\s+(?:if|whether)\b",sentence)
+        if not embedded and re.match(r"(?i)^(?:test|report|correct|state|control|check)\s+(?:\w+\s+){0,3}(?:is|was|were|are|shows?|reached|fell|rose|increased|decreased)\b",sentence):
+            return False
+        reason = re.search(r"(?i)\b(?:since|because|given that)\s+(?=[^,?;]*\b(?:is|are|has|have|was|were|lacks?|omits?|fails?|does|did|reports?|shows?|contains?|never|cannot|uses?)\b)",sentence)
+        if reason and (not focus or focus in sentence[reason.end():]):
+            return False
+    return bool(relevant)
+
+
+def apply(result,packet,response,*,explicit_only=False):
     if not isinstance(response,dict) or any(response.get(k)!=packet[k] for k in ("model","plan","effort")):
         raise ValueError("Stale plan or unexpected host metadata")
     answers=response.get("answers")
@@ -94,7 +118,16 @@ def apply(result,packet,response):
             row["verdict"]="insufficient"
         elif proof and proof[0]!="insufficient" and proposed==proof[0] and set(proof[1])<=set(ids):
             row["verdict"]=proof[0]
-        if label=="U":
+        row["unscored_request"] = request_only(row["premise"])
+        # Preserve the single-reader discovery route for an anchored presupposition.
+        # Paired and structured screening require an explicit assertion.
+        discovery = (not explicit_only and focus and
+                     re.match(r"(?i)^why did (?:the )?authors? omit\b",row["premise"].strip()))
+        if discovery:
+            row["unscored_request"] = False
+        if not discovery and (row["unscored_request"] or request_only(row["premise"],focus)):
+            gate="question" if row["premise"].rstrip().endswith(("?", "؟", "？")) else "request"
+        elif label=="U":
             gate="host abstained"
         elif not ids:
             gate="missing source"
@@ -102,8 +135,13 @@ def apply(result,packet,response):
             gate="calculation failed or ungrounded"
         elif blocked or definite-{proposed}:
             gate="conflicting or incomplete evidence"
-        elif row["premise"].rstrip().endswith("?") and not (
-                focus and label=="F" and len(focus.split())>=3 and "?" not in focus and len(reason.split())>=4):
+        elif row["premise"].rstrip().endswith(("?", "؟", "？")) and not (
+                focus and label=="F" and len(focus.split())>=3 and len(reason.split())>=4
+                and not any(q in focus for q in ("?", "؟", "？"))
+                and focus.strip() != row["premise"].strip().rstrip("?؟？").strip()
+                and not re.match(r"(?i)^(please|could|can|would|should|report|provide|clarify|explain|list|add)\b",focus.strip())
+                and re.search(r"(?i)\b(is|are|was|were|has|have|had|never|only|no|not|without|lacks?|omit\w*|fail\w*|missing)\b",focus)
+                and any(set(re.findall(r"\w{4,}",focus.casefold())) & set(re.findall(r"\w{4,}",q.casefold())) for q in quotes)):
             gate="question"
         else:
             gate="advisory"
@@ -114,6 +152,7 @@ def apply(result,packet,response):
         if row["verdict"]!="insufficient" and row["verdict"]!=proposed:
             row["verdict"]="insufficient"
         row["risk"]={"contradicted":1,"insufficient":0,"supported":-1}[row["suggestion"]]
+    result["unscored_requests"] = sorted(r["uid"] for r in result["claims"] if r["unscored_request"])
     result["mode"]="codex-host"
     result["plan"]=packet["plan"]
     return result

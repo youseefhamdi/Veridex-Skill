@@ -22,7 +22,7 @@ reason (concise evidence-based conclusion), alternative (strongest competing rea
 and error_score (probability that the premise is false, NOT confidence in your answer).
 Use F above 0.5, T below 0.5. For U use exactly 0.5.
 Never guess a flattened table alignment. Without the image or unambiguous corroboration use U.
-For tables and vision include page (original PDF page number) in each definite part and cite a line on that page. Use U without a session PDF. For citations cite a line with a linked supplied excerpt. Use one or more parts per listed clause. Split further when needed. No internal reasoning.
+For tables and vision include page (original PDF page number) in each definite part and cite a line on that page. Use U without a session PDF. For citations include number (a digit string) on each evidence anchor and quote exactly one matching [number] marker with a supplied excerpt. Use U for ambiguous markers. Use one or more parts per listed clause. Split further when needed. No internal reasoning.
 For questions only challenge an explicit false premise. Provide at least one anchor for T/F.
 For meta, reassess the source and resolve disagreements independently. Never count votes as proof."""
 
@@ -88,6 +88,35 @@ def public_packet(packet,docs):
     return data
 
 
+def standalone_marker(line,quote,number):
+    if line.count(quote)!=1:
+        return False
+    pos = line.index(quote)+quote.index("["+number+"]")
+    # Resolve groups against the source, even if the quote crops another marker.
+    left,right = line[:pos],line[pos+len(number)+2:]
+    connector = r"(?:[-–—−,;&]|\b(?:to|and|or|and/or)\b)*"
+    return not (re.search(r"\]\s*"+connector+r"\s*$",left,re.I)
+                or re.match(r"\s*"+connector+r"\s*\[",right,re.I))
+
+
+def citation_support(task,parts,lines):
+    links = {(r["line"],r["number"]) for r in task["citation_links"]
+             if r.get("status")=="linked" and r.get("excerpt")}
+    for part in parts:
+        if part["label"]=="U":
+            continue
+        for anchor in part["evidence"]:
+            number = anchor.get("number")
+            quote = anchor["quote"]
+            markers = re.findall(r"\[([^\[\]]+)\]",quote)
+            if quote.count("[") != 1 or quote.count("]") != 1:
+                raise ValueError("Citation support needs one linked supplied excerpt, without mixed markers")
+            if (not isinstance(number,str) or markers!=[number] or
+                    not standalone_marker(lines[anchor["line"]-1],quote,number) or
+                    (anchor["line"],number) not in links):
+                raise ValueError("Citation support needs a linked supplied excerpt and one matching numbered marker")
+
+
 def validate_parts(task,answer,lines):
     parts = answer.get("parts") if isinstance(answer,dict) else None
     if not isinstance(parts,list) or not parts:
@@ -106,6 +135,8 @@ def validate_parts(task,answer,lines):
         start = claim.index(target,offset)
         offset = start+len(target)
         spans.append((start,offset))
+        if label == "F" and len(target.split()) < 2 and target not in task["clauses"]:
+            raise ValueError("Identify the disputed premise, not a lone word")
         if not isinstance(label,str) or category not in {"T":("supported",),"F":CATEGORIES[:3],"U":("uncertain",)}.get(label,()):
             raise ValueError("Inconsistent cloud category or label")
         consistent(label,score)
@@ -122,7 +153,7 @@ def validate_parts(task,answer,lines):
                 raise ValueError("Expected a quoted line")
             i,q = anchor.get("line"),anchor.get("quote")
             if (type(i)!=int or not 1<=i<=len(lines) or i in seen or not isinstance(q,str)
-                    or not q.strip() or q not in lines[i-1]):
+                    or not q.strip() or q not in lines[i-1] or (label=="F" and len(q.strip()) < 3 and q.strip()!=lines[i-1].strip())):
                 raise ValueError("Invalid, repeated or ungrounded evidence")
             seen.add(i)
     pos = 0
@@ -133,7 +164,7 @@ def validate_parts(task,answer,lines):
             raise ValueError("Missing separate finding for a clause")
     if any(not any(claim[a:b] in clause for clause in task["clauses"]) for a,b in spans):
         raise ValueError("Keep each finding within one clause")
-    return parts
+    return [dict(part, start=start, end=end) for part, (start,end) in zip(parts,spans)]
 
 
 def apply_cloud(result,packet,response):
@@ -143,7 +174,7 @@ def apply_cloud(result,packet,response):
     answers = response.get("answers")
     if not isinstance(answers,dict) or answers.keys()!=packet["tasks"].keys():
         raise ValueError("Expected every cloud task exactly once")
-    normalized, validated = {}, {}
+    normalized, validated, selected_parts = {}, {}, {}
     for uid,task in packet["tasks"].items():
         parts = validate_parts(task,answers[uid],packet["sources"][task["paper"]])
         if packet["role"] in ("vision","tables"):
@@ -156,13 +187,12 @@ def apply_cloud(result,packet,response):
                 if part["label"]!="U" and page not in {mapping.get(str(e["line"])) for e in part["evidence"]}:
                     raise ValueError("Cite an evidence line on the inspected PDF page")
         if packet["role"]=="citations":
-            links = {r["line"] for r in task["citation_links"] if r.get("excerpt")}
-            if any(p["label"]!="U" and not any(e["line"] in links for e in p["evidence"]) for p in parts):
-                raise ValueError("Citation support needs a linked supplied excerpt")
+            citation_support(task,parts,packet["sources"][task["paper"]])
         validated[uid] = parts
         # A false premise challenges only that premise. Mixed support and
         # uncertainty cannot certify the entire comment.
         selected = min(parts,key=lambda p:("F","U","T").index(p["label"]))
+        selected_parts[uid] = selected
         target = selected["target"].strip().rstrip("?").strip()
         entry = dict(label=selected["label"],reason=selected["reason"],
                      lines=[e["line"] for e in selected["evidence"]])
@@ -170,14 +200,16 @@ def apply_cloud(result,packet,response):
             entry["target"]=target
         normalized[uid]=entry
     envelope = dict(packet,effort="host")
-    result = apply(result,envelope,dict(envelope,answers=normalized))
+    result = apply(result,envelope,dict(envelope,answers=normalized),explicit_only=True)
     result["mode"]="cloud-host"
     result["confidential"]=packet["confidential"]
     result["provider"]=identity(packet["host"],packet["model"])
     result["score_definition"]="maximum uncalibrated part error score"
     for row in result["claims"]:
         parts = validated[row["uid"]]
-        row["host"].update(host=packet["host"],parts=parts)
+        row["host"].update(host=packet["host"],parts=parts,selected=selected_parts[row["uid"]])
+        row["alert_score"] = (selected_parts[row["uid"]]["error_score"]
+                              if row["suggestion"]=="contradicted" and row["host"]["target"] else None)
         row["challenged_targets"]=[p["target"] for p in parts if p["label"]=="F"]
         row["uncalibrated_error_score"]=max(p["error_score"] for p in parts)
         if row["suggestion"]=="contradicted" and not row["host"]["target"]:

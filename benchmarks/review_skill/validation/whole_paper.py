@@ -108,7 +108,7 @@ def freeze(protocol):
         require(not labels(key, "defects") & labels(key, "strengths"), "Keys overlap")
         require(
             not set(key["defects"] + key["strengths"])
-            & {"decision", "unsupported", "other"},
+            & {"decision", "unsupported", "other", "unresolved"},
             "Reserved category",
         )
         keys[case] = key
@@ -175,7 +175,8 @@ def summarize(rows):
     tp = sum(len(r["hits"]) for r in rows)
     fp = sum(r["fp"] for r in rows)
     decisions = [r for r in rows if r["confidence"] is not None]
-    clean = [r for r in rows if not r["n"]]
+    clean = [r for r in rows if not r["n"] and r["completed"]]
+    unresolved = sum(r.get("unresolved", 0) for r in rows)
     return dict(
         assigned=len(rows),
         families=len({r["family"] for r in rows}),
@@ -186,7 +187,10 @@ def summarize(rows):
         true_major=tp,
         false_major=fp,
         serious=sum(r["n"] for r in rows),
-        precision=ratio(tp, tp + fp),
+        unresolved_major=unresolved,
+        precision=None if unresolved else ratio(tp, tp + fp),
+        adjudicated_precision=ratio(tp, tp + fp),
+        clean_assigned=sum(not r["n"] for r in rows),
         recall=ratio(tp, sum(r["n"] for r in rows)),
         clean=len(clean),
         false_per_clean=ratio(sum(r["fp"] for r in clean), len(clean)),
@@ -263,6 +267,8 @@ def evaluate(lock, runs, ratings):
                 len(categories) == len(key["defects"] + key["strengths"]) + 2,
                 "Reserved label",
             )
+            if any("unresolved" in v["judgment"] for v in ballot["votes"]):
+                categories.add("unresolved")
             verdict = adjudicate(ballot["votes"], categories)
             for vote in ballot["votes"]:
                 ids = [v for group in vote["judgment"].values() for v in group]
@@ -277,6 +283,7 @@ def evaluate(lock, runs, ratings):
             family=meta["family"],
             hits=hits,
             fp=fp,
+            unresolved=len(verdict.get("unresolved", [])) if uid in expected else 0,
             n=len(key["defects"]),
             credited=len(credited),
             strengths=len(key["strengths"]),

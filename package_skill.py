@@ -33,7 +33,7 @@ Set SKILL_DIR to the absolute directory containing this file. **Before reviewing
 
     python "$SKILL_DIR/review_cli.py" guide SKILL HOST CLOUD DEEP
 
-Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Follow the assigned-review policy and paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
+Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Verify the final report with proofread --output and proofread --reply as described in HOST.md. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Follow the assigned-review policy and paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
 """
 
 def archive(files):

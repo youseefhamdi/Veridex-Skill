@@ -192,7 +192,11 @@ def withdraw(log, name):
     state["checks"] = updated(state["checks"])
     if "inventory" in state:
         state["inventory"]["absence"]=updated(state["inventory"]["absence"])
-        state["reopened"]=[new for k in state.get("reopened",[]) if (new:=remap(k))]
+        inv = state["inventory"]
+        inv["exclusions"] = updated(inv.get("exclusions", {}))
+        for field in ("reopened", "inventory_rechecks"):
+            state[field] = [new for k in state.get(field, []) if (new := remap(k))]
+    state.pop("proofread", None)
     current, entries = dict(points(log)), records(log)
     for key, row in list(state["checks"].items()):
         point, ref = key.split("/")
@@ -348,6 +352,33 @@ def decision_key(log):
     return fingerprint([data, {k: v for k, v in log.audit.items() if k not in ("decision", "exports", "spans", "proofread")}])
 
 
+def manuscript_complete(log, claim):
+    record = log.audit.get("dossiers", {}).get(claim.id, {}).get("record", {})
+    critique = record.get("critique", {})
+    if critique.get("outcome") in ("uncertain","sustained") or any(
+            critique.get("absence", {}).get(k)=="unavailable" for k in ("appendix","supplement")):
+        return False
+    if any(s.get("relation") in ("unavailable","contradicts","narrows") for s in record.get("sections",[])):
+        return False
+    if dossier.panel_gap(record,claim.status) or any(f.get("support")=="contradiction" for f in record.get("figures",[])):
+        return False
+    return True
+
+
+def access_limited(log, claim):
+    rows = [r for r in log.audit["literature"].get(claim.id, []) if not r.get("superseded")]
+    if not manuscript_complete(log,claim):
+        return False
+    return (claim.status == "weak" and claim.type.casefold() == "citation"
+            and bool(rows) and all(r.get("unavailable") in ("source","edition","passage") for r in rows)
+            and all(re.fullmatch(r"clauses/\d+ unavailable",c) for c in
+                    log.audit.get("dossiers", {}).get(claim.id, {}).get("concerns", [])))
+
+
+def clean_scope(log):
+    return all(manuscript_complete(log,c) if c.status=="supported" else access_limited(log,c) for c in log.claims)
+
+
 def issues(log, root):
     import arithmetic
     import science
@@ -405,7 +436,7 @@ def issues(log, root):
             errors.append(f"Unresolved {q.id}")
     exception = audit.get("no_weakness")
     if exception and (outline.weaknesses or not audit.get("contracts") or
-                      any(c.status != "supported" for c in log.claims)):
+                      not clean_scope(log)):
         errors.append("Reassess the no-weakness declaration after addressing unresolved claims")
     if not (outline.summary or "").strip() or not outline.strengths or not (outline.weaknesses or exception):
         errors.append("Summary, strengths and weaknesses required")
@@ -444,6 +475,8 @@ def issues(log, root):
                 if index not in selected:
                     errors.append(f"Verify {name} premise {index} with its own reference or split the point")
     decision = audit.get("decision", {})
+    if exception and any(access_limited(log, c) for c in log.claims) and not decision.get("abstain"):
+        errors.append("Abstain when a scoped no-weakness review has unresolved citation access")
     if log._session and decision and not decision.get("abstain") and not decision.get("impacts"):
         errors.append("Reconcile material impacts or abstain")
     if decision.get("binding") != decision_key(log):
@@ -488,6 +521,9 @@ def report(log, root, include_evidence):
              f"Visual inspection: {len(audit['pages'])} pages" if audit["pages"] else
              "Text only. No rendered PDF was inspected."]
     if audit.get("no_weakness"):
+        for c in log.claims:
+            if access_limited(log, c):
+                lines.append(f"Citation access limited for {c.id}. Its validity remains undetermined.")
         lines.append("No substantiated weakness identified within the reviewed scope. " + audit["no_weakness"])
     if log.conference in journals.JOURNALS:
         lines = journals.render(log, include_evidence) + lines
@@ -604,6 +640,7 @@ def commands(sub):
     p.add_argument("--domain", choices=["auto",*PROFILES], default="auto")
     p.add_argument("--adaptive", action="store_true")
     p = sub.add_parser("screen", help="Show local claim candidates and advisory TeX checks")
+    p.add_argument("--source-only", action="store_true", help="Read source blocks without screening hints")
     p.add_argument("--abstract",action="store_true",help="Score a biomedical abstract, one sentence per line")
     p.add_argument("--reference",action="store_true",help="Show experimental English validation frequencies")
     sub.add_parser("audit", help="List missing checks and point IDs")
@@ -691,7 +728,7 @@ def run(log, root, args):
         return True
     if cmd == "no_weakness":
         if (not audit.get("contracts") or log.review_outline.weaknesses or not log.claims
-                or any(c.status != "supported" for c in log.claims)):
+                or not clean_scope(log)):
             raise ValueError("Requires a contract review with supported claims and no listed weaknesses")
         audit["no_weakness"] = required(args.reason)
         return True
@@ -743,6 +780,8 @@ def run(log, root, args):
         print(json.dumps(evaluate([doc],args.limit,args.model,args.device,args.strategy),ensure_ascii=False))
         return False
     if cmd == "profile":
+        if args.abstract and args.domain != "biology":
+            raise ValueError("Use --domain biology for a single biomedical abstract")
         audit["profile"] = dict(domain=args.domain, adaptive=args.adaptive, abstract=args.abstract)
         return True
     if cmd == "graph":
@@ -757,8 +796,13 @@ def run(log, root, args):
         print(json.dumps([counters(part, lines) for part in premises(item)],ensure_ascii=False))
         return False
     if cmd == "screen":
-        from screening import scan
-        print(json.dumps(scan(log, lines, reference=args.reference, abstract=args.abstract), ensure_ascii=False))
+        from screening import scan, reading_units
+        if args.source_only:
+            if audit.get("confidential"):
+                raise ValueError("Use the protected manuscript locally for the source-only reading")
+            print(json.dumps([dict(start=i, lines=block) for i,block in reading_units(lines)],ensure_ascii=False))
+        else:
+            print(json.dumps(scan(log, lines, reference=args.reference, abstract=args.abstract), ensure_ascii=False))
         return False
     if cmd in ("receipt", "ready"):
         counts = dict(confidential=bool(audit.get("confidential")), rigorous=bool(audit.get("rigorous")),
@@ -772,6 +816,10 @@ def run(log, root, args):
         if log._session:
             import review_scope
             counts["blockers"] += int(not review_scope.verified(log) or "export" not in log._permit["actions"])
+        elif audit.get("contracts"):
+            import review_scope
+            counts["proof_complete"] = review_scope.verified(log)
+            counts["blockers"] += int(not counts["proof_complete"])
         if cmd == "ready" and log._session:
             from pilot_cli import progress
             state = progress(log, root)
@@ -839,14 +887,22 @@ def run(log, root, args):
         page, label = str(args.page), required(args.label)
         if page not in audit["pages"]:
             raise ValueError("Unknown page")
-        if audit["displays"].get(page, {}).get(label, {}).get("status", "pending") != "pending":
-            raise ValueError("Record the image readout before comparing the display")
+        display = audit["displays"].get(page, {}).get(label, {})
+        if display.get("status", "pending") != "pending":
+            if not (args.recheck or "").strip():
+                raise ValueError("Record the image readout before comparing the display or disclose prior exposure with --recheck")
+            audit.setdefault("display_history", []).append(dict(page=page, label=label,
+                       prior=display.copy(), reason=args.recheck))
+            display["status"] = "pending"
         panel = required(args.panel)
         reads = audit.setdefault("panel_reads", {}).setdefault(page, {}).setdefault(label, {})
         if panel in reads:
             raise ValueError("Panel readout already recorded. Preserve the initial observation.")
         reads[panel] = {k:required(getattr(args,k)) for k in
                         ("axes","legend","denominator","unit","uncertainty","readout","run")}
+        if args.recheck or any(h["page"] == page and h["label"] == label
+                                for h in audit.get("display_history", [])):
+            reads[panel]["prior_exposure"] = args.recheck or "Previously compared display"
         reads[panel]["image_sha256"] = digest(image(log,root,args.page).read_bytes())
     elif cmd == "display":
         path = image(log, root, args.page)

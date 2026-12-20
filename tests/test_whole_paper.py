@@ -166,3 +166,22 @@ def test_cli_freeze_blind_score(tmp_path, monkeypatch, capsys):
     save("runs.json", runs)
     with pytest.raises(ValueError, match="Run record changed"):
         execute("score", source, "new.json", *flags)
+
+
+def test_unresolved_objections_do_not_inflate_precision():
+    lock, runs, ratings = study()
+    for ballot in ratings.values():
+        for vote in ballot["votes"]:
+            j = vote["judgment"]
+            j["unresolved"] = j["unsupported"]
+            j["unsupported"] = []
+    row = wp.evaluate(lock, runs, ratings)["groups"][0]
+    assert row["unresolved_major"] == 2
+    assert row["precision"] is None and row["adjudicated_precision"] == 1
+
+
+def test_failed_clean_control_has_no_false_alarm_rate():
+    row = wp.summarize([dict(family="control", completed=False, n=0, hits=set(),
+                             fp=0, confidence=None, decision="failed", correct=0,
+                             credited=0, strengths=1)])
+    assert row["clean_assigned"] == 1 and row["false_per_clean"] is None

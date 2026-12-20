@@ -21,11 +21,13 @@ Save one JSON object per claim inside the session. Run `pr dossier C1 --record "
     {"text":"The prior evaluation used the same split","source":"prior.txt","version":"v2","line":12,"quote":"held-out sites","relation":"narrows"}
   ],
   "alternatives":[{"explanation":"Different hardware explains the gain","test":"Compare device and batch size in the appendix"}],
-  "artifacts":[{"run":"A","figure":"Fig 3","file":"metrics.csv","config":"config.json","revision":"v2"},{"run":"B","figure":"Fig 4","missing":"No raw file supplied"}],
-  "figures":[{"page":4,"label":"Figure 3","role":"plot"}],
+  "artifacts":[{"run":"A","page":4,"panel":"A","figure":"Figure 3","file":"metrics.csv","config":"config.json","revision":"v2"},{"run":"B","figure":"Fig 4","missing":"No raw file supplied"}],
+  "figures":[{"page":4,"label":"Figure 3","panel":"A","role":"plot"}],
   "replies":[{"objection":"State the test split","response":"Added the split","line":17,"quote":"held-out sites"}]
 }
 ```
+
+For a claim marked invalid, provide a manuscript section with `relation` set to `contradicts`, an exact line and quote, and a `scope` explanation matching conditions. An external clause alone can establish a literature objection. Keep the claim weak without an internal contradiction. An unavailable source or a narrower claim alone cannot establish invalidity. For plot and table roles, record the named panel and run with `panel_read` before comparison. If unreadable, document `support` as `indeterminate` with `interpretation` and `limitation`, and keep the claim weak unless independent evidence establishes it. For a firm verdict set the figure’s `independent_section` to the one-based index in `sections` of an independently readable result. Include `independence` explaining the separate measurement and a matching `scope` on the section. Verify its line, quote and relation against the same run, metric and population. Neither the caption nor an unsupported repetition qualifies.
 
 Use only real locations. The example is illustrative. Include one or more contribution types and at least one anchored section. For an older session without `--contracts`, omit the contract and ablation objects. In a contract session the following rules apply.
 

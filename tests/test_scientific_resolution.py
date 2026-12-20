@@ -138,6 +138,8 @@ def test_appendix_after_accepted_review(pilot):
     answers["S1/C1"]["supplements"] = {"A": item}
     stage(root, run, key, answers, "exact supplement")
     item["quote"] = "only to warmup"
+    stage(root, run, key, answers, "changed supplement")
+    item["resolution"] = "The revised summary limits the timing comparison to warmup."
     stage(root, run, key, answers)
     run(
         'decision --abstain --confidence low --reason "Warmup cannot establish steady state"'

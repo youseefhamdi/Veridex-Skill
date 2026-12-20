@@ -61,6 +61,21 @@ def pilot_cover(tasks, budget, required):
     return best[max(best, key=lambda spent: (best[spent][0], -spent))]
 
 
+def quantity_sources(log,field):
+    """Only verified tasks from the same premise may supply point operands."""
+    checks = log.audit.get("checks",{})
+    eligible = {key for key,c in checks.items() if c.get("verdict")=="supported"
+                and c.get("evidence",{}).get("quote")}
+    if field=="summary":
+        return sorted(eligible)
+    if field.startswith("journal/"):
+        points = log.audit["journal"][field.split("/",1)[1]]["points"]
+        return sorted(k for k in eligible if k.split("/",1)[0] in points)
+    point = field.split("/",1)[0]
+    return sorted(k for k in eligible if k.split("/",1)[0]==point
+                  and (checks[k].get("premise") or 1)==(checks[field].get("premise") or 1))
+
+
 def plan(log, root, budget, *, pinned=None):
     from prose_math import quantitative_sentences
     from audit import fingerprint
@@ -132,7 +147,7 @@ def plan(log, root, budget, *, pinned=None):
                     instruction="Cite point tasks with exact numeric operands in their verified text quotes. Check population, units, "
                                 "direction, denominator and rounding. Report the calculation and cite the task IDs "
                                 "in sources. Use uncertain when the inputs cannot be established.",
-                    input=dict(statement=sentence, field=field))
+                    input=dict(statement=sentence, field=field, eligible_sources=quantity_sources(log,field)))
     if log.audit.get("contracts"):
         from screening import scan
         screen = scan(log, lines, reference=False)
@@ -145,7 +160,7 @@ def plan(log, root, budget, *, pinned=None):
             " Reconcile each central assertion with the inventory, including unmatched claims "
             "and secondary claims on matched lines. Explain exclusions or add missing claims "
             "and replan. Inspect secondary evidence for overlooked assertions. Confirm TeX warnings visually. Screening hints never establish defects.")
-    if profile or log._session:
+    if profile or log._session or log.audit.get("contracts"):
         from screening import reading_units
         for start,block in reading_units(lines):
             offset=start-1
@@ -153,20 +168,17 @@ def plan(log, root, budget, *, pinned=None):
                 tasks[f"extract/{offset+1}"] = dict(
                     instruction="Read the block before the inventory. Recover implicit, negative and hedged "
                                 "claims with exact quotes. Keep population, comparators and exceptions. "
-                                "Distinguish background, method and evidence. Return spans as line/quote objects "
+                                "Distinguish background, method and evidence. Return spans with line, quote and disposition (claim plus claim ID in claim, or evidence/excluded plus reason) "
                                 "or an empty list and explain omissions. Reconcile with the inventory before supporting.",
                     input=dict(start=offset+1, lines=block))
     if profile or log.audit.get("contracts"):
         for claim in log.claims:
-            for domain,(pattern,prompt) in triage.PROFILES.items():
-                if domain in ("systems","security") and not log._session and profile.get("domain","auto")=="auto":
-                    continue
-                selected_domain = profile.get("domain","auto")
-                if selected_domain == domain or (selected_domain=="auto" and re.search(pattern,claim.text,re.I)):
-                    tasks[f"domain/{domain}/{claim.id}"] = dict(
-                        instruction=prompt+" Cite scope and exceptions. Assess whether the review handles "
-                                    "this adequately. Abstain with uncertain if evidence is missing.",
-                        input=dict(assertion=claim.text, evidence=[e for e in network["edges"] if e["claim"]==claim.id]))
+            for domain in triage.domains(claim.text, profile.get("domain", "auto")):
+                prompt = triage.PROFILES[domain][1]
+                tasks[f"domain/{domain}/{claim.id}"] = dict(
+                    instruction=prompt+" Cite scope and exceptions. If this check is irrelevant, explain "
+                                "why in finding and return inapplicable. Use uncertain for missing evidence. Set access_only=true only when unavailable citation access is the sole limitation. Explain in finding.",
+                    input=dict(assertion=claim.text, evidence=[e for e in network["edges"] if e["claim"]==claim.id]))
     for page, observations in log.audit.get("panel_reads",{}).items():
         tasks["page/"+page]["input"]["initial_panel_reads"] = observations
     if log.audit.get("contracts"):
@@ -206,6 +218,7 @@ def plan(log, root, budget, *, pinned=None):
     if log._session:
         import review_scope, discovery
         discovery.extend(log,selected)
+    if log._session or log.audit.get("contracts"):
         from screening import trace_index
         selected["synthesis"]["input"]["trace_index"] = trace_index(lines)
         selected["synthesis"]["instruction"] += (
@@ -214,6 +227,7 @@ def plan(log, root, budget, *, pinned=None):
             " Trace citation qualifiers to the permitted edition. Reconcile every material panel reference with the rendered"
             " legend, axis, population and uncertainty. Separate style from validity. Explain which ambiguity or section"
             " imbalance impairs the central argument. Give authors the question to resolve and leave the paper unchanged.")
+    if log._session:
         comparisons=discovery.literature(log)
         selected["synthesis"]["input"]["priority_checks"]=comparisons
         for ref,comparison in comparisons.items():
@@ -244,7 +258,7 @@ def plan(log, root, budget, *, pinned=None):
             relevant = review_scope.dependencies(inv, point)
             if relevant and re.fullmatch(r"(S|W|RQ)\d+",point):
                 task["source_versions"] = relevant
-                task["instruction"] += " Return supplements keyed by source ID with digest, outcome (supports, changes, contradicts or excluded), reason, one-based line, exact quote and PDF page where applicable. For visual PDF evidence supply page, region and observation instead of text. Explain exclusions."
+                task["instruction"] += " Return supplements keyed by source ID with digest, outcome (supports, changes, contradicts or excluded), reason, one-based line, exact quote and PDF page where applicable. For visual PDF evidence supply page, region and observation instead of text. Explain exclusions. For changes with supported status include a separate resolution explaining the revision or why the point still holds."
             if point in inv.get("absence",{}):
                 task["absence_scope"]=inv["absence"][point]
                 task["instruction"]+=" Verify the stated search scope against supplements and paraphrases."
@@ -329,12 +343,16 @@ def apply_packet(log, root, reply):
     answers = {}
     for key, row in rows.items():
         statuses = ("clear","issue","unclear") if key.startswith("page/") else ("supported","unsupported","uncertain")
+        if key.startswith("domain/"):
+            statuses = (*statuses, "inapplicable")
         if not isinstance(row,dict) or row.get("status") not in statuses:
             raise ValueError(f"Invalid status for {key}")
         finding = row.get("finding")
         if not isinstance(finding,str) or not finding.strip():
             raise ValueError(f"Explain the host finding for {key}")
         answers[key] = dict(status=row["status"], finding=finding.strip())
+        if key.startswith("domain/") and row["status"]=="uncertain" and row.get("access_only") is True:
+            answers[key]["access_only"] = True
         current = expected["tasks"][key]
         if current.get("source_versions"):
             import review_scope
@@ -398,10 +416,17 @@ def apply_packet(log, root, reply):
                 if (not 0 <= i < len(block["lines"]) or not isinstance(quote,str)
                         or not quote.strip() or quote not in block["lines"][i]):
                     raise ValueError("Unmatched claim span")
+                disposition = span.get("disposition")
+                if disposition == "claim":
+                    if not any(c.id == span.get("claim") for c in log.claims):
+                        raise ValueError("Bind extracted span to a current claim ID")
+                elif disposition not in ("evidence", "excluded") or not isinstance(span.get("reason"),str) or not span["reason"].strip():
+                    raise ValueError("Resolve each extracted span as claim, evidence or excluded with reason")
             answers[key]["spans"] = spans
         if key.startswith("quantity/") and row["status"] == "supported":
             cited = row.get("sources")
             if (not isinstance(cited,list) or not cited or
+                    any(ref not in current["input"]["eligible_sources"] for ref in cited) or
                     any(not isinstance(ref,str) or ref not in expected["tasks"] or
                         ref.startswith(("quantity/", "challenge/", "domain/", "extract/", "alternative/", "revision/", "obligation/")) or ref == "synthesis"
                         for ref in cited)):
@@ -435,6 +460,7 @@ def issues(log, root):
     resolutions = row["answers"].get("synthesis",{}).get("resolutions",{})
     if any(r["outcome"] == "unresolved" for r in resolutions.values()) and not log.audit.get("decision",{}).get("abstain"):
         yield "Unresolved specialist disagreement requires abstention"
+    source_lines = None
     for key, verdict in row["answers"].items():
         if key.startswith("page/"):
             page = key.split("/")[1]
@@ -442,13 +468,29 @@ def issues(log, root):
             if verdict["status"] == "clear" or (verdict["status"]=="issue" and status=="issue"):
                 continue
         elif key.startswith("quantity/") and verdict["status"] == "supported":
-            from constraints import grounded
-            quotes = [log.audit["checks"][ref]["evidence"].get("quote","")
-                      for ref in verdict.get("sources",[]) if ref in log.audit["checks"]
-                      and row["answers"].get(ref,{}).get("status")=="supported"]
-            if not grounded(current["tasks"][key]["input"]["statement"],quotes):
+            from constraints import grounded, located_quotes
+            from audit import source
+            allowed = current["tasks"][key]["input"]["eligible_sources"]
+            if any(ref not in allowed for ref in verdict.get("sources",[])):
+                yield f"Recheck source scope for {key}."
+                continue
+            anchors = [log.audit["checks"][ref]["evidence"]
+                       for ref in verdict.get("sources",[]) if ref in log.audit["checks"]
+                       and row["answers"].get(ref,{}).get("status")=="supported"]
+            if source_lines is None:
+                source_lines = source(log,root)
+            quotes = located_quotes(source_lines,anchors)
+            if not grounded(current["tasks"][key]["input"]["statement"],quotes,located=True):
                 yield f"Recheck numeric evidence for {key}. Cite verified quotes containing each operand and unit."
             continue
+        elif key.startswith("domain/") and verdict["status"] in ("inapplicable","uncertain"):
+            if verdict["status"]=="inapplicable":
+                continue
+            from audit import access_limited
+            claim = next((c for c in log.claims if c.id==key.split("/")[-1]),None)
+            if (claim and log.audit.get("no_weakness") and log.audit.get("decision",{}).get("abstain")
+                    and verdict.get("access_only") is True and access_limited(log,claim)):
+                continue
         elif verdict["status"]=="supported":
             continue
         yield f"Host review unresolved for {key}. Reconcile evidence before export."

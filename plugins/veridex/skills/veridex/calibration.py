@@ -95,9 +95,25 @@ def benchmark(data, calibration=None, threshold=.5, backend="sqlite", baseline=N
     test=list(records(data,cloud_report))
     if not test:
         raise ValueError("Empty test set")
-    report=dict(threshold=threshold,backend=backend)
+    report=dict(threshold=threshold,backend=backend, threshold_rule="score >= threshold",
+                threshold_ties=sum(x==threshold for _,x,_ in test))
     if cloud_report:
         report["score_definition"]="maximum uncalibrated part error score"
+        claims = json.loads(cloud_report.read_text(encoding="utf-8"))["claims"]
+        labels = {key:y for key,_,y in test}
+        alerts = [(int(r["suggestion"] == "contradicted"),labels[source_id(r["paper"]),r["uid"]])
+                  for r in claims if "suggestion" in r]
+        if len(alerts)==len(test):
+            report["suggestions"]=summarize(len(alerts),sum(x*y for x,y in alerts),
+                sum(x*(1-y) for x,y in alerts),sum((1-x)*y for x,y in alerts),None)
+            eligible = [a for a,r in zip(alerts,claims) if not r.get("unscored_request", r.get("gate")=="request")]
+            report["unscored_requests"] = len(alerts)-len(eligible)
+            report["factual_suggestions"] = (summarize(len(eligible),sum(x*y for x,y in eligible),
+                sum(x*(1-y) for x,y in eligible),sum((1-x)*y for x,y in eligible),None) if eligible else None)
+            report["insufficient"]=sum(r["suggestion"]=="insufficient" for r in claims)
+            report["abstentions"]=sum(r.get("gate")=="host abstained" for r in claims)
+            report["withheld_above_threshold"]=sum(
+                r["uncalibrated_error_score"] >= threshold and r["suggestion"] != "contradicted" for r in claims)
     train=list(records(calibration)) if calibration is not None else []
     papers={p for (p,_),_,_ in train}
     if papers.intersection(p for (p,_),_,_ in test):
