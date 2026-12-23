@@ -268,7 +268,7 @@ def test_science_comparison_order_with_units_and_commas():
 def test_stat_verify_grouped_comma_counts():
     assert stat_verify.checks("1,234/2,000 (61.7%)")[0]["verdict"] == "supported"
     assert stat_verify.checks("1,234 of 2,000 (61.7%)")[0]["verdict"] == "supported"
-    assert stat_verify.checks("1,234/2000 (61.7%)") == []
+    assert stat_verify.checks("1,234/2000 (61.7%)")[0]["verdict"] == "supported"
 
 
 # M9: causal negation, negated point, uncertainty, without exception idiom.

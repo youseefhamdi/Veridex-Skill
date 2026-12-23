@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "veridex"))
 
 from citation_fields import compare_reference
 
-FIELDS = ("doi", "title", "year", "authors", "version")
+FIELDS = ("doi", "title", "year", "authors", "version", "volume", "issue", "pages", "article_number", "journal")
 ALL_UNKNOWN = {field: "unknown" for field in FIELDS}
 
 
@@ -117,16 +117,12 @@ class CompareReferenceTests(unittest.TestCase):
             "authors": ["Grace Hopper"],
             "version": "2.0",
         }
-        self.assertEqual(
-            compare_reference(expected, observed),
-            {
-                "doi": "matched",
-                "title": "conflict",
-                "year": "conflict",
-                "authors": "conflict",
-                "version": "conflict",
-            },
+        expected_result = {field: "unknown" for field in FIELDS}
+        expected_result.update(
+            doi="matched", title="conflict", year="conflict",
+            authors="conflict", version="conflict",
         )
+        self.assertEqual(compare_reference(expected, observed), expected_result)
 
         partial = compare_reference(
             {"doi": "10.5555/abc", "title": "A Title"},
@@ -298,16 +294,12 @@ class CompareReferenceTests(unittest.TestCase):
             "version": "2.0",
         }
         result = compare_reference(expected, observed)
-        self.assertEqual(
-            result,
-            {
-                "doi": "matched",
-                "title": "matched",
-                "year": "conflict",
-                "authors": "matched",
-                "version": "conflict",
-            },
+        expected_result = {field: "unknown" for field in FIELDS}
+        expected_result.update(
+            doi="matched", title="matched", year="conflict",
+            authors="matched", version="conflict",
         )
+        self.assertEqual(result, expected_result)
         self.assertEqual(list(result), list(FIELDS))
 
     def test_malformed_metadata_returns_unknown_without_raising(self):
@@ -327,6 +319,46 @@ class CompareReferenceTests(unittest.TestCase):
         }
         result = compare_reference(expected, observed)
         self.assertEqual(result, ALL_UNKNOWN)
+
+    def test_extended_reference_fields_match_and_conflict(self):
+        expected = {
+            "volume": "12",
+            "issue": "3",
+            "pages": "1309\u20131319",
+            "article_number": "101880T",
+            "journal": "Journal of Tests",
+        }
+        observed = {
+            "volume": " 12 ",
+            "issue": "03",
+            "page": "1309-1319",
+            "article-number": "101880T",
+            "container-title": ["Journal of Tests"],
+        }
+        result = compare_reference(expected, observed)
+        self.assertEqual(result["volume"], "matched")
+        self.assertEqual(result["pages"], "matched")
+        self.assertEqual(result["article_number"], "matched")
+        self.assertEqual(result["issue"], "matched")
+        self.assertEqual(result["journal"], "matched")
+
+        swapped = compare_reference(
+            {"authors": ["Ada Lovelace", "Grace Hopper"]},
+            {"authors": ["Grace Hopper", "Ada Lovelace"]},
+        )
+        self.assertEqual(swapped["authors"], "conflict")
+        self.assertEqual(compare_reference(
+            {"pages": "1309-1319"}, {"pages": "1444-1449"})["pages"], "conflict")
+        self.assertEqual(compare_reference(
+            {"article_number": "101880T"}, {"article_number": "1018807"})["article_number"], "conflict")
+        self.assertEqual(compare_reference(
+            {"volume": "12"}, {"volume": None})["volume"], "unknown")
+
+    def test_missing_extended_fields_are_unknown(self):
+        result = compare_reference({"volume": "12", "journal": ["Nature"]},
+                                   {"journal": "Nature"})
+        self.assertEqual(result["volume"], "unknown")
+        self.assertEqual(result["journal"], "matched")
 
 
 if __name__ == "__main__":

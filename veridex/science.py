@@ -1,6 +1,7 @@
 """Source-linked arithmetic, restricted algebra and non-executing artifact checks."""
 import ast
 import csv
+from collections import Counter
 from decimal import Decimal, DecimalException
 from fractions import Fraction
 from hashlib import sha256
@@ -222,23 +223,82 @@ def paired(rec, folder, files, private_root=None):
         overlap.update(seen.intersection(ids))
         seen.update(ids)
     reader = csv.DictReader(StringIO(read("results")))
-    if reader.fieldnames != ["seed", "baseline", "proposed"]:
+    required = {"seed", "baseline", "proposed"}
+    allowed = required | {"baseline_status", "proposed_status", "status"}
+    if not reader.fieldnames or not required <= set(reader.fieldnames) or set(reader.fieldnames) - allowed:
         raise ValueError("Expected CSV columns seed,baseline,proposed")
+    policy = rec.get("completion_policy", "complete_pairs")
+    if policy not in ("complete_pairs", "pairwise_complete"):
+        raise ValueError("Unsupported completion_policy")
+    ok_labels = {"", "ok", "complete", "completed", "success", "done"}
+    def explicit_status(value):
+        if value is None:
+            return None
+        text = value.strip().casefold()
+        return None if text in ok_labels else (text or "missing")
+    def cell(value):
+        if value is None or not value.strip():
+            return None, "missing"
+        try:
+            return number(value), None
+        except ValueError:
+            return None, value.strip().casefold()
     deltas = {}
+    baseline_done = proposed_done = total = 0
+    incomplete = {"baseline": Counter(), "proposed": Counter()}
     for row in reader:
         seed = (row["seed"] or "").strip()
         if not seed or seed in deltas or None in row:
             raise ValueError("Missing or duplicate paired seed, or extra columns")
-        deltas[seed] = number(row["proposed"]) - number(row["baseline"])
+        total += 1
+        baseline, bstat = cell(row["baseline"])
+        proposed, pstat = cell(row["proposed"])
+        if "baseline_status" in row and row["baseline_status"] is not None:
+            es = explicit_status(row["baseline_status"])
+            if es:
+                bstat, baseline = es, None
+        if "proposed_status" in row and row["proposed_status"] is not None:
+            es = explicit_status(row["proposed_status"])
+            if es:
+                pstat, proposed = es, None
+        if "status" in row and row["status"] is not None:
+            es = explicit_status(row["status"])
+            if es:
+                if baseline is None and proposed is None:
+                    bstat = bstat or es
+                    pstat = pstat or es
+                elif proposed is None or baseline is not None:
+                    pstat, proposed = es, None
+                else:
+                    bstat, baseline = es, None
+        if baseline is None:
+            incomplete["baseline"][bstat or "missing"] += 1
+        else:
+            baseline_done += 1
+        if proposed is None:
+            incomplete["proposed"][pstat or "missing"] += 1
+        else:
+            proposed_done += 1
+        if baseline is not None and proposed is not None:
+            deltas[seed] = proposed - baseline
         if len(deltas) > 1000:
             raise ValueError("At most 1000 paired seeds")
     if len(deltas) < 2:
-        raise ValueError("At least two pairs required")
+        raise ValueError("At least two complete pairs required")
     ok, summary = compare(sum(deltas.values()) / len(deltas), rec)
     pos = sum(v > 0 for v in deltas.values())
     neg = sum(v < 0 for v in deltas.values())
     n = pos + neg
-    summary = f"mean paired change {summary}, wins by sign +{pos}/-{neg}, ties {len(deltas)-n}"
+    completion = (f"mean paired change {summary}, wins by sign +{pos}/-{neg}, ties {len(deltas)-n}, "
+                  f"completed baseline {baseline_done}/{total}, proposed {proposed_done}/{total}, "
+                  f"complete pairs {len(deltas)}/{total}")
+    reasons = []
+    for arm in ("baseline", "proposed"):
+        if incomplete[arm]:
+            reasons.append(arm + " " + ", ".join(f"{k}={v}" for k, v in sorted(incomplete[arm].items())))
+    if reasons:
+        completion += "; incomplete: " + "; ".join(reasons)
+    summary = completion
     if overlap:
         return "conflict", f"partition overlap ({len(overlap)} IDs), {summary}"
     if not n:

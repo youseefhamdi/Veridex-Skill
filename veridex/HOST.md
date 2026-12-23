@@ -154,3 +154,6 @@ Use reserved tasks and the final proofread packet in pilot mode. Self-checks, re
 ### Venue-bound sessions
 
 When the pilot is active, use the reservation and evidence protocol in PILOT.md. A successful host handoff does not authorize export. Resolve each changed supplement, preserve contrary observations and reconcile all decision impacts. Validate summary inferences and individual rendered clauses before releasing the current draft. Never use a legacy import to bypass these steps.
+
+
+When a study-type reporting guideline or Data/Code Availability check is detected, `host_plan` may include advisory `reporting/...` and `availability/...` tasks. Missing items are author questions (`AUTHOR_INPUT_NEEDED`) or `not reported`, never automatic weaknesses or a numeric quality score. Absence inventory rows may carry `provider_status`, `result_count`, `searched_at`, `receipt_id`, `search_scope` and `provider`; `provider_failure`/`unavailable` never support an absence claim and unknown counts are not zero.

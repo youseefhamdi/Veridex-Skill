@@ -4,6 +4,7 @@ from fractions import Fraction
 from hashlib import sha256
 from io import StringIO
 import json
+import re
 
 from dossier import local
 from science import number, text
@@ -173,7 +174,73 @@ def compare(root, data):
                                                regression=prior[parent]=="resolved" and outcome!="resolved")
     for alt in record.get("alternatives", []):
         if "outcome" in alt or "evidence" in alt:
-            text(alt, "outcome")
-            text(alt, "evidence")
+            outcome = text(alt, "outcome")
+            if outcome not in ("supported","refuted","untested","inconclusive","favored","disfavored"):
+                raise ValueError("Unknown alternative outcome")
+            if outcome == "untested" and str(alt.get("evidence") or "").strip():
+                raise ValueError("Untested alternatives cannot carry evidence")
+            if outcome in ("supported","refuted"):
+                if type(alt.get("line")) is not int or not isinstance(alt.get("quote"), str) or not alt["quote"].strip():
+                    raise ValueError("Anchor supported/refuted alternative outcomes")
+            else:
+                text(alt, "evidence")
     if results:
         data["comparisons"] = results
+
+
+# Context-bound preservation taxonomy for author revisions. Never an AI score.
+_UNIT_PATTERNS = (
+    re.compile(r"\b10\.[0-9]{4,9}/[^\s\]\[()<>\"']+", re.I),
+    re.compile(r"https?://[^\s)>\]\"']+", re.I),
+    re.compile(r"\barxiv\s*:\s*[0-9]{4}\.[0-9]{4,5}(?:v[0-9]+)?", re.I),
+    re.compile(r"\b(?:p|F|t|r|R²|χ²)\s*[=<>]\s*[-+]?\d+(?:\.\d+)?", re.I),
+    re.compile(r"\b[-+]?\d+(?:\.\d+)?\s*(?:%|ms|s|µs|μs|ns|kg|mg|mm|cm|km|m|Hz|kHz|MHz|GHz|°C|°F|dB|GB|MB)(?![A-Za-z0-9])", re.I),
+    re.compile(r"\b(?:fig(?:ure)?|table|eq(?:uation)?|appendix)\.?\s+[A-Za-z]?\d+(?:\.\d+)*", re.I),
+    re.compile(r"\[\d+(?:\s*[,–-]\s*\d+)*\]"),
+    re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b(?:19|20)\d{2}\b"),
+    re.compile(r"\"[^\"]{2,}\"|“[^”]{2,}”"),
+)
+
+
+def _revision_units(text):
+    from collections import Counter
+    if not isinstance(text, str):
+        raise ValueError("Supply text for revision preservation")
+    counts = Counter()
+    for line in text.splitlines():
+        folded = line.casefold()
+        for pattern in _UNIT_PATTERNS:
+            for match in pattern.finditer(line):
+                unit = " ".join(match.group().split()).casefold()
+                prefix = " ".join(line[:match.start()].split())
+                words = prefix.casefold().split()[-4:]
+                context = " ".join(words)
+                counts[(context, unit)] += 1
+    return counts
+
+
+def preservation_report(previous, current):
+    old, new = _revision_units(previous), _revision_units(current)
+    lost = list((old - new).elements())
+    added = list((new - old).elements())
+    by_unit = {}
+    for context, unit in lost:
+        by_unit.setdefault(unit, []).append(context)
+    moved = []
+    for context, unit in list(added):
+        if unit in by_unit and by_unit[unit]:
+            moved.append(dict(unit=unit, from_context=by_unit[unit].pop(0), to_context=context))
+    moved_added = {(row["unit"], row["to_context"]) for row in moved}
+    added_only = [row for row in added if (row[1], row[0]) not in moved_added]
+    return dict(lost=[dict(unit=u, context=c) for c, u in lost],
+                added=[dict(unit=u, context=c) for c, u in added_only], moved=moved)
+
+
+def preservation_issues(previous, current):
+    report = preservation_report(previous, current)
+    for item in report["lost"]:
+        yield f"Lost preserved unit {item['unit']!r} from context {item['context']!r}"
+    for item in report["added"]:
+        yield f"Added or changed unit {item['unit']!r} in context {item['context']!r}; verify against the source"
+    for item in report["moved"]:
+        yield f"Moved unit {item['unit']!r} from {item['from_context']!r} to {item['to_context']!r}; verify meaning"

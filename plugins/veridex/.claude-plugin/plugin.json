@@ -1,6 +1,6 @@
 {
   "name": "veridex",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
   "author": {
     "name": "youseefhamdi"

@@ -39,7 +39,7 @@ def test_reports(report, expected):
 
 
 @pytest.mark.parametrize("text", ["P=2 bar", "z=2.55, p=1e-2", "F(2.5, 3.5)=8, p=.05",
-                                  "1,234/2000 (61.7%)", "p=2 × 10^-3"])
+                                  "p=2 × 10^-3"])
 def test_unsupported_grammar(text):
     assert not checks(text)
 

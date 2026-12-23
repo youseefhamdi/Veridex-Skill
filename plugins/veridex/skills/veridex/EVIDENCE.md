@@ -118,3 +118,6 @@ Unrecorded required panels block completion. Keep earlier requirements when addi
 A crop covering at least 90% of the page, narrower or shorter than 32 pixels, or touching any edge requires inspection. Correct the box or repeat the display command with a specific `--crop-review` reason. Moving the box resets that explanation. These checks cannot establish readability, identify omitted panels automatically or prove a claim.
 
 In public sessions, `graph` includes `visual_evidence.displays` with crop hashes, warnings and missing panels. Its `links` join verified points and references to display versions and optional panel runs. A version covers the PDF, page, display record and all initial reads for that display. Reverify after changes. Use the protected private input route for confidential writes and `receipt` for counts.
+
+
+Optional dossier fields: `falsifiers` (anchored criterion/outcome or `unreported`), `negative_results` (anchored or untested), `boundaries`, `warrants`, and `datasets` (local file hashes; changes reopen the map). Alternative outcomes are `supported`/`refuted` (anchored), `favored`/`disfavored`/`inconclusive` (evidence text) or `untested` (no evidence text). A missing or untested record is not proof of a defect.

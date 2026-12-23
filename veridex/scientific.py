@@ -3,6 +3,7 @@ import re
 import subprocess
 from pathlib import Path
 from constraints import equations
+from research_checks import caption_label
 
 
 def execute(command, records):
@@ -138,6 +139,21 @@ def inspect_pdf(data, ocr=False, native=None, axes=None, cuda=None):
     return results
 
 
+def crop_layout(data, page):
+    """Return PDF-space page prose/graphics layout for crop QA in the worker."""
+    from pdf_guard import parse
+    info = parse(data, "crop_layout", int(page))
+    if not isinstance(info, dict) or not info.get("width") or not info.get("height"):
+        raise ValueError("Invalid page layout")
+    prose = info.get("prose_rects", [])
+    width = float(info["width"])
+    left = [r for r in prose if (r[0] + r[2]) / 2.0 < width / 2.0]
+    right = [r for r in prose if (r[0] + r[2]) / 2.0 >= width / 2.0]
+    band_width = width / 2.0 if left and right else width
+    return dict(width=width, height=float(info["height"]), prose_rects=prose,
+                band_width=band_width, had_graphics=bool(info.get("had_graphics")))
+
+
 def _inspect_pages(doc, axes):
     """Worker only. Native executables remain outside the parser sandbox."""
     import base64
@@ -158,8 +174,10 @@ def _inspect_pages(doc, axes):
         for item in page.get_image_info():
             entry["figures"].append(dict(bbox=list(item["bbox"]),kind="raster"))
         for block in page.get_text("blocks"):
-            if re.match(r"^\s*(?:fig(?:ure)?\.?|table)\s+(?:\d+|[IVX]+)\b",block[4],re.I):
-                entry["captions"].append(dict(bbox=list(block[:4]),quote=block[4]))
+            first_line = str(block[4]).strip().splitlines()[0] if str(block[4]).strip() else ""
+            label = caption_label(first_line)
+            if label:
+                entry["captions"].append(dict(bbox=list(block[:4]),quote=block[4],label=label))
         for rect in page.cluster_drawings():
             if rect.width>55 and rect.height>40:
                 entry["figures"].append(dict(bbox=list(rect),kind="vector"))

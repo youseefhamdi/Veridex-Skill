@@ -404,6 +404,10 @@ def issues(log, root):
     if missing:
         errors.append("Unread lines: " + missing)
     errors.extend(host_review.issues(log, root))
+    errors.extend(visual_evidence.privacy_issues(audit))
+    if audit.get("inventory"):
+        import review_scope
+        errors.extend(review_scope.absence_issues(log))
     second = audit.get("second_pass")
     if second is not None:
         from second_pass import page_binding, point_binding, challenge_binding, high_risk
@@ -414,6 +418,8 @@ def issues(log, root):
             result = second.get(f"page/{page}", {})
             if result.get("binding") != page_binding(audit, page) or result.get("status") not in ("issue", "clear"):
                 errors.append(f"Complete second pass on page {page}")
+            elif result.get("model_match") == "mismatch":
+                errors.append(f"Second pass model mismatch for page/{page}")
             elif result["status"] == "issue" and audit["visuals"].get(page, {}).get("status") != "issue":
                 errors.append(f"Reconcile visual discrepancy on page {page} with an issue note")
         if audit["visuals"].get(page, {}).get("status") not in ("clear", "issue"):
@@ -477,10 +483,14 @@ def issues(log, root):
                 independent = second.get(key, {})
                 if independent.get("binding") != point_binding(row) or independent.get("status") != "supported":
                     errors.append(f"Second pass unresolved for {key}. Recheck evidence or remove the point.")
+                elif independent.get("model_match") == "mismatch":
+                    errors.append(f"Second pass model mismatch for {key}")
                 if audit.get("adaptive") and high_risk(key, row):
                     extra = second.get("challenge/" + key, {})
                     if extra.get("binding") != challenge_binding(row) or extra.get("status") != "supported":
                         errors.append(f"Independent challenge unresolved for {key}. Reassess the assertion.")
+                    elif extra.get("model_match") == "mismatch":
+                        errors.append(f"Second pass model mismatch for challenge/{key}")
         if len(premises(item)) > 1:
             for index in range(1, len(premises(item)) + 1):
                 if index not in selected:
@@ -613,6 +623,10 @@ def commands(sub):
     mode.add_argument("--confidential", action="store_true")
     p.add_argument("--contracts", action="store_true")
     sub.add_parser("citations", help="Group references by identifier and edition")
+    sweep = sub.add_parser("retraction_sweep", help="Dry-run or opt-in check a DOI list for retraction notices")
+    sweep.add_argument("--list", dest="list_file", type=Path, required=True)
+    sweep.add_argument("--dry-run", action="store_true")
+    sweep.add_argument("--allow-network", action="store_true")
     sub.add_parser("retention", help="Count retained session files and backups without names")
     import semantic
     semantic.commands(sub)
@@ -654,6 +668,7 @@ def commands(sub):
     p = sub.add_parser("profile", help="Configure domain checks and optional adaptive challenge allocation")
     p.add_argument("--abstract", action="store_true", help="English biomedical abstract only, one sentence per line")
     p.add_argument("--domain", choices=["auto",*PROFILES], default="auto")
+    p.add_argument("--study-type", help="Reporting guideline study type, e.g. rct, cohort, systematic_review, ml_benchmark")
     p.add_argument("--adaptive", action="store_true")
     p = sub.add_parser("screen", help="Show local claim candidates and advisory TeX checks")
     p.add_argument("--source-only", action="store_true", help="Read source blocks without screening hints")
@@ -732,6 +747,16 @@ def run(log, root, args):
     if cmd == "citations":
         print(json.dumps(research.citation_inventory(audit)))
         return False
+    if cmd == "retraction_sweep":
+        path = args.list_file
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024:
+            raise ValueError("Use a regular DOI list up to 1 MiB")
+        dois = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+        if not args.dry_run:
+            if not args.allow_network or audit.get("confidential") or not audit.get("allow_search"):
+                raise ValueError("Use --dry-run or --allow-network in a search-enabled non-confidential session")
+        print(json.dumps(research.retraction_sweep(dois, dry_run=not args.allow_network or args.dry_run)))
+        return False
     if cmd == "screen_exclude":
         from screening import scan
         screen = scan(log, lines)
@@ -801,6 +826,8 @@ def run(log, root, args):
         if args.abstract and args.domain != "biology":
             raise ValueError("Use --domain biology for a single biomedical abstract")
         audit["profile"] = dict(domain=args.domain, adaptive=args.adaptive, abstract=args.abstract)
+        if getattr(args, "study_type", None):
+            audit["study_type"] = args.study_type
         return True
     if cmd == "graph":
         from triage import graph
@@ -852,6 +879,10 @@ def run(log, root, args):
             for key in ("investigation_complete","proof_complete","complete","recommendation_available","export_allowed"):
                 counts[key] = state[key]
         if cmd == "ready":
+            import readiness
+            state = readiness.readiness(log, root)
+            counts["report_status"] = state["status"]
+            counts["blocker_ids"] = state["blocker_ids"]
             counts["mode_match"] = (args.confidential == counts["confidential"] and
                                     (not args.contracts or (counts["contracts"] and counts["rigorous"])))
         print(json.dumps(counts))
@@ -947,7 +978,11 @@ def run(log, root, args):
             if not args.box or not args.claim_line or not args.claim_quote:
                 raise ValueError("Use --box, --claim-line and --claim-quote together")
             claim = quoted_span(lines, args.claim_line, args.claim_quote)
-            panel = research.crop(path, args.box, flags)
+            layout = None
+            if "pdf_path" in audit:
+                from scientific import crop_layout
+                layout = crop_layout(pdf_bytes(audit), args.page)
+            panel = research.crop(path, args.box, flags, layout=layout)
         row = research.record_display(audit, args, claim, panel, flags)
         if row.get("crop_flags") and not row.get("crop_review"):
             print("Inspect crop", *row["crop_flags"], "or explain with --crop-review")

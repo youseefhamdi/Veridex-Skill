@@ -1015,7 +1015,8 @@ def private_write(parser, session):
                 external = any(
                     getattr(parsed, key, None) not in (None, False)
                     for key in ("url", "doi", "arxiv", "crossref", "crossref_file",
-                                "authors", "version", "retrieved")
+                                "datacite_file", "authors", "version", "retrieved",
+                                "volume", "issue", "pages", "article_number", "journal")
                 )
                 if parsed.source_file is not None:
                     if parsed.unavailable is not None or external or any(
@@ -1056,7 +1057,7 @@ def main():
         description="Veridex — scientific peer review and evidence verification"
     )
     parser.add_argument("--dir", help="Output directory (auto-detected if omitted)")
-    parser.add_argument("--version", action="version", version="Veridex 0.1.6")
+    parser.add_argument("--version", action="version", version="Veridex 0.1.7")
     sub = parser.add_subparsers(dest="command", required=True)
 
 

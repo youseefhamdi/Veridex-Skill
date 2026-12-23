@@ -1,0 +1,122 @@
+{
+  "reviewed_on": "2026-12-23",
+  "guidelines": {
+    "consort": {
+      "name": "CONSORT 2025",
+      "applies_to": "randomized controlled trial",
+      "keywords": ["randomized controlled trial", "randomised controlled trial", "randomly assigned", "rct"],
+      "items": [
+        {"id": "title_abstract", "label": "Structured title and abstract", "keywords": ["abstract"]},
+        {"id": "background", "label": "Scientific background and rationale", "keywords": ["background", "rationale"]},
+        {"id": "objectives", "label": "Specific objectives or hypotheses", "keywords": ["objective", "hypothesis"]},
+        {"id": "trial_design", "label": "Trial design and allocation ratio", "keywords": ["trial design", "allocation"]},
+        {"id": "participants", "label": "Eligibility criteria and settings", "keywords": ["eligibility", "participants", "setting"]},
+        {"id": "interventions", "label": "Interventions and comparators", "keywords": ["intervention", "comparator", "control"]},
+        {"id": "outcomes", "label": "Primary and secondary outcomes", "keywords": ["primary outcome", "secondary outcome", "outcomes"]},
+        {"id": "sample_size", "label": "Sample size and power calculation", "keywords": ["sample size", "power calculation", "power"]},
+        {"id": "randomization", "label": "Randomization sequence and implementation", "keywords": ["randomization", "randomisation", "random sequence"]},
+        {"id": "blinding", "label": "Blinding and allocation concealment", "keywords": ["blinding", "blinded", "allocation concealment"]},
+        {"id": "statistical_methods", "label": "Statistical methods and multiplicity", "keywords": ["statistical method", "multiplicity", "adjusted"]},
+        {"id": "results_flow", "label": "Participant flow and numbers analysed", "keywords": ["flow", "numbers analysed", "numbers analyzed", "enrolled"]},
+        {"id": "harms", "label": "Harms and adverse events", "keywords": ["adverse event", "harms", "safety"]},
+        {"id": "limitations", "label": "Limitations and generalisability", "keywords": ["limitation", "generalisability", "generalizability"]},
+        {"id": "funding", "label": "Funding and conflicts of interest", "keywords": ["funding", "conflict of interest"]}
+      ]
+    },
+    "arrive": {
+      "name": "ARRIVE 2.0",
+      "applies_to": "animal research",
+      "keywords": ["animal study", "animal experiment", "in vivo", "mice", "rats", "zebrafish", "arrive"],
+      "items": [
+        {"id": "study_design", "label": "Study design and experimental unit", "keywords": ["study design", "experimental unit"]},
+        {"id": "sample_size", "label": "Sample size and power", "keywords": ["sample size", "power"]},
+        {"id": "randomization", "label": "Randomization", "keywords": ["randomization", "randomisation"]},
+        {"id": "blinding", "label": "Blinding", "keywords": ["blinding", "blinded"]},
+        {"id": "outcome_measures", "label": "Outcome measures and primary outcome", "keywords": ["primary outcome", "outcome measure"]},
+        {"id": "statistical_methods", "label": "Statistical methods", "keywords": ["statistical method", "statistics"]},
+        {"id": "animals", "label": "Species, strain, sex and age", "keywords": ["strain", "species", "sex", "age"]},
+        {"id": "housing", "label": "Housing and husbandry", "keywords": ["housing", "husbandry"]},
+        {"id": "ethics", "label": "Ethics and animal welfare", "keywords": ["ethics", "animal welfare", "3rs"]},
+        {"id": "limitations", "label": "Limitations", "keywords": ["limitation"]}
+      ]
+    },
+    "strobe": {
+      "name": "STROBE",
+      "applies_to": "observational study",
+      "keywords": ["cohort study", "case-control", "case control", "cross-sectional", "cross sectional", "observational study", "prospective cohort", "retrospective cohort"],
+      "items": [
+        {"id": "title_abstract", "label": "Title and abstract", "keywords": ["abstract"]},
+        {"id": "background", "label": "Background and rationale", "keywords": ["background", "rationale"]},
+        {"id": "objectives", "label": "Objectives", "keywords": ["objective", "hypothesis"]},
+        {"id": "study_design", "label": "Study design and setting", "keywords": ["study design", "setting"]},
+        {"id": "participants", "label": "Participants and eligibility", "keywords": ["eligibility", "participants"]},
+        {"id": "variables", "label": "Variables and outcomes", "keywords": ["outcome", "variable"]},
+        {"id": "data_sources", "label": "Data sources and measurement", "keywords": ["data source", "measurement"]},
+        {"id": "bias", "label": "Bias and confounding", "keywords": ["bias", "confounding"]},
+        {"id": "sample_size", "label": "Sample size", "keywords": ["sample size"]},
+        {"id": "statistical_methods", "label": "Statistical methods", "keywords": ["statistical method", "regression"]},
+        {"id": "participants_flow", "label": "Participants flow and missing data", "keywords": ["flow", "missing data"]},
+        {"id": "limitations", "label": "Limitations", "keywords": ["limitation"]}
+      ]
+    },
+    "prisma": {
+      "name": "PRISMA 2020",
+      "applies_to": "systematic or scoping review",
+      "keywords": ["systematic review", "meta-analysis", "meta analysis", "scoping review", "prisma"],
+      "items": [
+        {"id": "protocol", "label": "Protocol and registration", "keywords": ["protocol", "registration", "prospero"]},
+        {"id": "eligibility", "label": "Eligibility criteria", "keywords": ["eligibility", "inclusion criteria"]},
+        {"id": "information_sources", "label": "Information sources and search strategy", "keywords": ["search strategy", "information source", "database"]},
+        {"id": "selection", "label": "Selection process and screening", "keywords": ["screening", "selection process", "title and abstract"]},
+        {"id": "data_collection", "label": "Data collection and extraction", "keywords": ["data extraction", "data collection"]},
+        {"id": "risk_of_bias", "label": "Risk of bias assessment", "keywords": ["risk of bias", "quality assessment", "rob"]},
+        {"id": "synthesis", "label": "Synthesis methods and heterogeneity", "keywords": ["synthesis", "heterogeneity", "random-effects"]},
+        {"id": "results_selection", "label": "Study selection counts and flow", "keywords": ["flow diagram", "screened", "included studies"]},
+        {"id": "results_characteristics", "label": "Characteristics of included studies", "keywords": ["characteristics", "included studies"]},
+        {"id": "limitations", "label": "Limitations and certainty of evidence", "keywords": ["limitation", "certainty", "grade"]},
+        {"id": "funding", "label": "Funding and competing interests", "keywords": ["funding", "competing interest"]}
+      ]
+    },
+    "ml_benchmark": {
+      "name": "ML Reproducibility Checklist",
+      "applies_to": "machine-learning benchmark",
+      "keywords": ["machine learning benchmark", "ml benchmark", "benchmark dataset", "state-of-the-art", "ablation study", "baseline model", "leaderboard"],
+      "items": [
+        {"id": "data_splits", "label": "Dataset splits and leakage controls", "keywords": ["train", "validation", "test split", "split", "leakage"]},
+        {"id": "hyperparameters", "label": "Hyperparameters and search space", "keywords": ["hyperparameter", "learning rate", "batch size", "configuration"]},
+        {"id": "compute", "label": "Compute budget and runtime", "keywords": ["compute", "gpu", "runtime", "latency", "hardware"]},
+        {"id": "baselines", "label": "Baselines and tuning fairness", "keywords": ["baseline", "state of the art", "tuned"]},
+        {"id": "uncertainty", "label": "Seeds, repeats and uncertainty", "keywords": ["seed", "standard deviation", "confidence interval", "replication"]},
+        {"id": "code_data", "label": "Code and data availability", "keywords": ["code available", "data available", "repository", "github", "artifact"]},
+        {"id": "metrics", "label": "Metrics and evaluation protocol", "keywords": ["metric", "evaluation protocol", "accuracy", "f1"]},
+        {"id": "limitations", "label": "Limitations and failure cases", "keywords": ["limitation", "failure case", "out of distribution"]},
+        {"id": "ethics", "label": "Ethics, licensing and data use", "keywords": ["ethics", "license", "consent", "privacy"]}
+      ]
+    },
+    "care": {
+      "name": "CARE",
+      "applies_to": "case report",
+      "keywords": ["case report", "case series"],
+      "items": [
+        {"id": "patient", "label": "Patient information and de-identification", "keywords": ["patient", "de-identified"]},
+        {"id": "clinical", "label": "Clinical findings and timeline", "keywords": ["clinical finding", "timeline", "history"]},
+        {"id": "diagnostic", "label": "Diagnostic assessment", "keywords": ["diagnostic", "assessment", "test"]},
+        {"id": "therapeutic", "label": "Therapeutic intervention", "keywords": ["treatment", "intervention", "therapy"]},
+        {"id": "outcomes", "label": "Follow-up and outcomes", "keywords": ["follow-up", "outcome"]},
+        {"id": "limitations", "label": "Discussion, limitations and informed consent", "keywords": ["limitation", "consent", "discussion"]}
+      ]
+    },
+    "coreq": {
+      "name": "COREQ",
+      "applies_to": "qualitative research",
+      "keywords": ["qualitative study", "semi-structured interview", "focus group", "thematic analysis", "grounded theory"],
+      "items": [
+        {"id": "team", "label": "Research team and reflexivity", "keywords": ["interviewer", "researcher", "reflexivity"]},
+        {"id": "design", "label": "Study design and sampling", "keywords": ["sampling", "purposive", "study design"]},
+        {"id": "setting", "label": "Setting and data collection", "keywords": ["setting", "focus group", "interview"]},
+        {"id": "analysis", "label": "Data analysis and coding", "keywords": ["coding", "thematic analysis", "analysis"]},
+        {"id": "reporting", "label": "Findings and quotations", "keywords": ["quotation", "theme", "finding"]}
+      ]
+    }
+  }
+}

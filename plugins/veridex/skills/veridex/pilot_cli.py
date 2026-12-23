@@ -150,8 +150,12 @@ def progress(log, root):
         if not review_scope.verified(log, root):
             issues.append("Verify report sentences with proofread")
     decision = log.audit.get("decision", {})
+    import readiness
+    report = readiness.summary(log, root)
     return dict(
         revision=log._session[1],
+        report_status=report["report_status"],
+        blocker_ids=report["blocker_ids"],
         investigation_complete=complete,
         proof_complete=not issues,
         complete=not issues,

@@ -11,8 +11,14 @@ for dim in ("B","b"):
         UNITS[prefix+dim]=(dim, Decimal(1024)**i)
 for name in ("min","minute","minutes","h","hour","hours","second","seconds"):
     UNITS[name]=("s",Decimal(60 if name.startswith("min") else 3600 if name.startswith("h") else 1))
-for name in ("°C","°F","dB","rpm","m/s","m/s²","km/h","N·m","kg/m³","bit/s","B/s","Gb/s","GB/s","MB/s","Mb/s"):
+for name in ("°C","°F","delta_°C","delta_°F","dB","dBm","dBW","rpm","m/s","m/s²","km/h","N·m","kg/m³","bit/s","B/s","Gb/s","GB/s","MB/s","Mb/s"):
     UNITS[name]=(name,Decimal(1))
+UNITS["delta_°C"]=("°C",Decimal(1))
+UNITS["delta_°F"]=("°F",Decimal(1))
+OFFSET_UNITS = {"°C", "°F"}
+DELTA_UNITS = {"delta_°C": "°C", "delta_°F": "°F"}
+LOG_UNITS = {"dB", "dBm", "dBW"}
+NONLINEAR_UNITS = OFFSET_UNITS | set(DELTA_UNITS) | LOG_UNITS
 UNITS["cm"]=("m",Decimal(".01"))
 # Explicit area units let literal length-by-length products be checked.
 UNITS["m²"]=("m²",Decimal(1))
@@ -152,14 +158,49 @@ def binary(m):
     """Return expected value in the stated result unit or raise for incompatible units."""
     if m["open"].count("(") != m["close"].count(")"):
         raise ValueError("unbalanced binary expression")
+    raw_a, raw_b, raw_out = m["u"], m["v"], m["out"]
+    cu = canonical_unit(raw_a) if raw_a else ""
+    cv = canonical_unit(raw_b) if raw_b else ""
+    co = canonical_unit(raw_out) if raw_out else ""
+    op = m["op"].lower()
     a,u = scaled(m["a"],m["u"])
     b,v = scaled(m["b"],m["v"])
-    op = m["op"].lower()
-    out = m["out"]
+    out = raw_out
     if (out or m["percent"]) and CONTINUATION.match(m.string,m.end()):
         raise ValueError("unsupported compound result unit")
-    if any(symbol and canonical_unit(symbol) not in UNITS for symbol in (m["u"],m["v"],out)):
+    if any(symbol and canonical_unit(symbol) not in UNITS for symbol in (raw_a,raw_b,raw_out)):
         raise ValueError("unrecognized unit")
+    units_in = {x for x in (cu, cv) if x}
+    if units_in & LOG_UNITS or co in LOG_UNITS:
+        raise ValueError("logarithmic units require explicit linear conversion, not ordinary arithmetic")
+    if units_in & NONLINEAR_UNITS or co in NONLINEAR_UNITS:
+        if op in ("/", "÷", "divided by", "*", "×", "times"):
+            raise ValueError("offset temperature units require delta_ units and cannot be multiplied or divided")
+        if cu in OFFSET_UNITS and cv in OFFSET_UNITS:
+            raise ValueError("offset temperature units require delta_ units and linear conversion")
+        if cu in OFFSET_UNITS or cv in OFFSET_UNITS:
+            # One absolute operand and one delta operand. Addition is symmetric;
+            # subtraction is allowed only as absolute - delta.
+            if cu in OFFSET_UNITS and cv in DELTA_UNITS and DELTA_UNITS[cv] == cu:
+                pass
+            elif cv in OFFSET_UNITS and cu in DELTA_UNITS and DELTA_UNITS[cu] == cv:
+                if op in ("minus", "-"):
+                    raise ValueError("offset temperature units require delta_ units and linear conversion")
+            else:
+                raise ValueError("incompatible temperature delta units")
+            if not out:
+                out = raw_a if cu in OFFSET_UNITS else raw_b
+            if canonical_unit(out) not in OFFSET_UNITS or canonical_unit(out) not in (cu if cu in OFFSET_UNITS else cv,):
+                raise ValueError("offset temperature arithmetic must produce an absolute temperature")
+        elif cu in DELTA_UNITS and cv in DELTA_UNITS:
+            if DELTA_UNITS[cu] != DELTA_UNITS[cv]:
+                raise ValueError("incompatible temperature delta units")
+            if op in ("minus", "-"):
+                raise ValueError("subtracting delta units requires explicit handling")
+            if out and canonical_unit(out) not in DELTA_UNITS:
+                raise ValueError("temperature delta arithmetic must produce a delta unit")
+        elif co in NONLINEAR_UNITS:
+            raise ValueError("offset temperature units require delta_ units and linear conversion")
     if op in ("/","÷","divided by"):
         if not b:
             raise ValueError("division by zero")

@@ -88,6 +88,10 @@ def plan(log, root, budget, *, pinned=None):
     profile = log.audit.get("profile", {})
     network = triage.graph(log)
     lines = source(log, root) if profile or log.audit.get("contracts") else []
+    try:
+        source_lines = lines or source(log, root)
+    except (ValueError, OSError):
+        source_lines = lines
     from semantic import Index
     index=Index(lines) if profile or log.audit.get("contracts") else None
     for key, prompt, data, path, binding in jobs(log, root, True):
@@ -180,6 +184,41 @@ def plan(log, root, budget, *, pinned=None):
                     instruction=prompt+" Cite scope and exceptions. If this check is irrelevant, explain "
                                 "why in finding and return inapplicable. Use uncertain for missing evidence. Set access_only=true only when unavailable citation access is the sole limitation. Explain in finding.",
                     input=dict(assertion=claim.text, evidence=[e for e in network["edges"] if e["claim"]==claim.id]))
+    # Study-type reporting checklist and Data/Code Availability tasks. These
+    # are advisory questions, never numeric quality gates.
+    if source_lines:
+        import reporting, availability
+        report_text = "\n".join(source_lines)
+        reporting_report = reporting.audit(
+            report_text, study_type=log.audit.get("study_type"),
+            inapplicable=log.audit.get("reporting_inapplicable"),
+        )
+        if reporting_report["guideline_id"]:
+            if "synthesis" in tasks:
+                tasks["synthesis"]["input"]["reporting"] = reporting_report
+                tasks["synthesis"]["instruction"] += (
+                    " Reporting completeness is an author question, not a scientific weakness or score.")
+            for row in reporting.tasks(
+                report_text, study_type=log.audit.get("study_type"),
+                inapplicable=log.audit.get("reporting_inapplicable"),
+            ):
+                key = row.pop("id")
+                tasks[key] = dict(instruction=row.pop("instruction"), input=row.pop("input"))
+                bindings[key] = fingerprint([reporting_report["guideline_id"], key, row["input"]])
+        availability_report = availability.audit(source_lines)
+        if "synthesis" in tasks:
+            tasks["synthesis"]["input"]["availability"] = availability_report
+            tasks["synthesis"]["instruction"] += (
+                " Data/code availability statements are advisory: available-on-request is weak but not invalidity.")
+        # Add explicit availability tasks when a statement is present so inline
+        # questions are actionable; missing statements stay as advisory questions
+        # in the synthesis input rather than forcing an extra required task.
+        if availability_report["statement_present"]:
+            for row in availability.tasks(source_lines):
+                key = row.pop("id")
+                payload = row.pop("input")
+                tasks[key] = dict(instruction=row.pop("instruction"), input=payload)
+                bindings[key] = fingerprint([key, payload])
     for page, observations in log.audit.get("panel_reads",{}).items():
         tasks["page/"+page]["input"]["initial_panel_reads"] = observations
     if log.audit.get("contracts"):
@@ -262,7 +301,7 @@ def plan(log, root, budget, *, pinned=None):
                 task["instruction"] += " Return supplements keyed by source ID with digest, outcome (supports, changes, contradicts or excluded), reason, one-based line, exact quote and PDF page where applicable. For visual PDF evidence supply page, region and observation instead of text. Explain exclusions. For changes with supported status include a separate resolution explaining the revision or why the point still holds."
             if point in inv.get("absence",{}):
                 task["absence_scope"]=inv["absence"][point]
-                task["instruction"]+=" Verify the stated search scope against supplements and paraphrases."
+                task["instruction"]+=" Verify the stated search scope against supplements and paraphrases. Distinguish no_hit from provider_failure or unavailable; an unknown count is not zero and provider failure cannot establish absence."
         revisions = log.audit.get("question_revisions", {})
         if revisions:
             selected["synthesis"]["input"]["reopened_questions"] = revisions

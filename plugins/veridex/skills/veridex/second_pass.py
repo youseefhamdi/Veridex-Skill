@@ -46,6 +46,24 @@ the evidence. Judge the selected assertion only. Return only JSON with status
 (supported, unsupported, or uncertain) and finding (a specific reason)."""
 
 
+def _model_tokens(name):
+    text = str(name or "").strip().casefold().split("/")[-1]
+    return "-".join(text.replace("_", "-").split())
+
+
+def model_match(requested, returned):
+    """Compare the requested model with the provider's returned model id."""
+    if returned is None or not str(returned).strip():
+        return "unknown"
+    r = _model_tokens(requested)
+    g = _model_tokens(returned)
+    if g in {"test", "fixture", "mock", "stub", "fake", "unknown"}:
+        return "unknown"
+    if r == g or g.startswith(r) or r.startswith(g):
+        return "matched"
+    return "mismatch"
+
+
 def request(client, instruction, data, path=None, usage=None):
     parts = [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}]
     if path:
@@ -71,8 +89,10 @@ def request(client, instruction, data, path=None, usage=None):
     allowed = ("clear", "issue", "unclear") if instruction == PAGE else ("supported", "unsupported", "uncertain")
     if not isinstance(row, dict) or row.get("status") not in allowed or not isinstance(row.get("finding"), str):
         raise ValueError("Invalid second opinion. Retry or inspect the record manually.")
+    returned = getattr(result, "model", None)
     return dict(status=row["status"], finding=required(row["finding"]), model=model_name(),
-                returned_model=getattr(result, "model", None), prompt_sha256=fingerprint(instruction))
+                returned_model=returned, model_match=model_match(model_name(), returned),
+                prompt_sha256=fingerprint(instruction))
 
 
 def page_input(audit, page):

@@ -34,9 +34,16 @@ def checked(root, record):
         result[key] = dict(
             file=name, digest=sha256((root / name).read_bytes()).hexdigest()
         )
+    provider_states = {"completed", "partial", "no_hit", "provider_failure", "not_started", "unavailable"}
+    failed_states = {"provider_failure", "not_started", "unavailable"}
+    optional_absence = {"provider_status", "result_count", "searched_at", "receipt_id",
+                        "search_scope", "provider", "no_hit"}
+    normalized_absence = {}
     for point, row in absence.items():
         if not isinstance(row, dict) or not re.fullmatch(r"(W|RQ|S)[0-9]+", point):
             raise ValueError("Bind absence to a review point")
+        if set(row) - {"locations", "terms", "expected", "sources"} - optional_absence:
+            raise ValueError("Unknown absence receipt field")
         for key in ("locations", "terms", "expected", "sources"):
             values = row.get(key)
             if (
@@ -49,6 +56,36 @@ def checked(root, record):
                 )
         if not set(row["sources"]) <= set(sources) | {"paper"}:
             raise ValueError("Unknown evidence source")
+        row = dict(row)
+        if "provider_status" in row:
+            status = row["provider_status"]
+            if status not in provider_states:
+                raise ValueError("Unknown absence provider status")
+            if "result_count" in row:
+                count = row["result_count"]
+                if status in failed_states:
+                    if count is not None:
+                        raise ValueError("Unavailable absence providers cannot report zero hits; use null")
+                elif type(count) is not int or count < 0:
+                    raise ValueError("Use a nonnegative integer or null for absence result_count")
+            elif status in failed_states:
+                row["result_count"] = None
+            for key in ("searched_at", "receipt_id", "search_scope", "provider"):
+                if key in row and (not isinstance(row[key], str) or not row[key].strip()):
+                    raise ValueError(f"Use nonempty {key} for the absence receipt")
+            if "searched_at" in row:
+                from datetime import date, datetime
+                try:
+                    datetime.fromisoformat(row["searched_at"].replace("Z", "+00:00"))
+                except ValueError:
+                    try:
+                        date.fromisoformat(row["searched_at"])
+                    except ValueError:
+                        raise ValueError("Use an ISO date/time for searched_at") from None
+            if "no_hit" in row and not isinstance(row["no_hit"], bool):
+                raise ValueError("no_hit must be boolean")
+        normalized_absence[point] = row
+    absence = normalized_absence
     exclusions = record.get("exclusions", {})
     if not isinstance(exclusions, dict):
         raise ValueError("Expected point exclusions")
@@ -352,6 +389,10 @@ def check_report(log, root, args, formatter, save_legacy=None):
     evidence = not (log.audit.get("confidential") or args.no_evidence)
     origins = []
     body = draft(log, root, formatter, evidence, origins)
+    from research_checks import rendered_citation_issues
+    citation_problems = list(rendered_citation_issues(log.audit, body))
+    if citation_problems:
+        raise ValueError(citation_problems[0])
     plan.update(
         draft=body, include_evidence=evidence, publication_revision=log._session[1] + 1 if log._session else None
     )
@@ -676,3 +717,14 @@ def assess_sources(root, task, row):
             if not isinstance(resolution, str) or not resolution.strip() or resolution.strip() == item["reason"].strip():
                 raise ValueError("Explain how the changed supplement was reconciled with the supported point")
     return responses
+
+
+def absence_issues(log):
+    """Provider failures/unavailable searches never support an absence claim."""
+    inv = log.audit.get("inventory", {})
+    for point, row in inv.get("absence", {}).items():
+        status = row.get("provider_status")
+        if status in ("provider_failure", "not_started", "unavailable"):
+            yield f"Absence evidence unavailable for {point} ({status}); resolve the search or withdraw the absence claim"
+        if row.get("result_count") is None and status in ("provider_failure", "not_started", "unavailable"):
+            continue

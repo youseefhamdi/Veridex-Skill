@@ -56,8 +56,77 @@ def clean(lines):
         yield line
 
 
-def lint(lines):
-    labels, refs, floats = defaultdict(list), defaultdict(list), []
+FLOAT_ENVS = {"figure", "table", "listing", "algorithm", "wrapfigure", "wraptable"}
+EQUATION_ENVS = {"equation", "align", "gather", "multline", "eqnarray"}
+CITE_RE = re.compile(
+    r"\\[A-Za-z]*cite[A-Za-z]*\*?(?:\s*\[[^\]]*\]){0,2}\s*\{([^{}]+)\}"
+)
+BIB_KEY_RE = re.compile(r"@([A-Za-z]+)\s*\{\s*([^,\s]+)\s*,")
+
+
+def _is_tex(lines):
+    return any(TEX.search(line) or re.search(r"\\(?:section|subsection|cite|label|ref|begin|end)\b", line)
+               for line in lines)
+
+
+def bib_report(lines, bib_text):
+    """Check local citation keys against a local BibTeX string. No network."""
+    if not isinstance(bib_text, str):
+        raise ValueError("Supply bibliography text or omit it")
+    entries = []
+    for number, line in enumerate(bib_text.splitlines(), 1):
+        for match in BIB_KEY_RE.finditer(line):
+            entries.append((match[2], number))
+    defined = defaultdict(list)
+    for key, number in entries:
+        defined[key].append(number)
+    duplicates = {key: locs for key, locs in defined.items() if len(locs) > 1}
+    citations = defaultdict(list)
+    for number, line in enumerate(lines, 1):
+        for match in CITE_RE.finditer(line):
+            for key in match[1].split(","):
+                key = key.strip()
+                if key:
+                    citations[key].append(number)
+    missing = {key: lines_ for key, lines_ in citations.items() if key not in defined}
+    uncited = sorted(set(defined) - set(citations))
+    return dict(defined=set(defined), duplicates=duplicates, missing=missing, uncited=uncited)
+
+
+def bib_warnings(lines, bib_text):
+    report = bib_report(lines, bib_text)
+    warnings = []
+    for key, locs in sorted(report["duplicates"].items()):
+        warnings.append(dict(line=locs[1], issue="duplicate bib key " + key))
+    for key, locs in sorted(report["missing"].items()):
+        warnings.append(dict(line=locs[0], issue="citation key missing from bib " + key))
+    return warnings
+
+
+def consistency_warnings(lines, term_groups=None):
+    """Advisory legend/terminology checks. Never a scientific verdict."""
+    warnings = []
+    for number, line in enumerate(lines, 1):
+        if re.search(r"\b(?:mean\s*[±+-]\s*SD|SD\b)", line, re.I) and re.search(r"\b(?:95\s*%\s*CI|confidence interval)\b", line, re.I):
+            warnings.append(dict(line=number, issue="caption reports both SD and CI; verify which uncertainty is displayed"))
+    if term_groups:
+        joined = [(number, line) for number, line in enumerate(lines, 1)]
+        for group in term_groups:
+            if not isinstance(group, (list, tuple)) or len(group) < 2:
+                continue
+            variants = [str(v).strip() for v in group if isinstance(v, str) and v.strip()]
+            found = {v: [n for n, line in joined if v in line] for v in variants}
+            active = [v for v, locs in found.items() if locs]
+            if len(active) > 1:
+                for variant in active:
+                    for number in found[variant]:
+                        warnings.append(dict(line=number, issue="term variant in configured group: " + variant))
+    return warnings
+
+
+def lint(lines, *, bib_text=None, term_groups=None):
+    labels, refs, floats, equations = defaultdict(list), defaultdict(list), [], []
+    equation_labels = []
     warnings = []
     def warn(line, issue):
         warnings.append(dict(line=line, issue=issue))
@@ -65,15 +134,24 @@ def lint(lines):
         for m in COMMAND.finditer(line):
             cmd, value = m[1] or m[3], (m[2] or "").strip()
             if cmd in ("begin", "end"):
-                if value.rstrip("*") in ("figure","table"):
+                env = value.rstrip("*")
+                starred = value.endswith("*")
+                if env in FLOAT_ENVS:
                     if cmd == "begin":
-                        floats.append([i, False, False])
+                        floats.append([i, False, False, env])
                     elif floats:
-                        first, caption, label = floats.pop()
+                        first, caption, label, _env = floats.pop()
                         if not caption:
                             warn(first, "missing caption")
                         if not label:
                             warn(first, "missing label")
+                elif env in EQUATION_ENVS and not starred:
+                    if cmd == "begin":
+                        equations.append([i, False])
+                    elif equations:
+                        first, labelled = equations.pop()
+                        if not labelled:
+                            warn(first, "missing equation label")
             elif cmd in ("caption","captionof"):
                 if floats:
                     floats[-1][1] = True
@@ -81,7 +159,11 @@ def lint(lines):
                 labels[value].append(i)
                 if floats:
                     floats[-1][2] = True
+                if equations:
+                    equations[-1][1] = True
+                    equation_labels.append((value, i))
             elif cmd and cmd.endswith("ref"):
+                # Handle grouped references such as \cref{fig:a,tab:b}.
                 for key in value.split(","):
                     refs[key.strip()].append(i)
             else:
@@ -89,12 +171,23 @@ def lint(lines):
     for key, locations in labels.items():
         if len(locations) > 1:
             warn(locations[1], "duplicate label " + key)
-        if key.startswith(("fig:", "tab:")) and key not in refs:
+        eq_label = any(name == key for name, _ in equation_labels)
+        if (key.startswith(("fig:", "tab:", "eq:")) or eq_label) and key not in refs:
             warn(locations[0], "no reference found for " + key)
     for key, locations in refs.items():
         if key not in labels:
             warn(locations[0], "unresolved reference " + key)
+    if bib_text is not None:
+        warnings.extend(bib_warnings(lines, bib_text))
+    warnings.extend(consistency_warnings(lines, term_groups))
     return warnings
+
+
+def lint_info(lines, *, bib_text=None, term_groups=None):
+    """Return explicit skipped status for non-TeX inputs plus any warnings."""
+    if not _is_tex(lines):
+        return dict(status="skipped", reason="no TeX source", warnings=[])
+    return dict(status="checked", reason=None, warnings=lint(lines, bib_text=bib_text, term_groups=term_groups))
 
 
 BOUNDARY = re.compile(
@@ -179,12 +272,15 @@ def scan(log, lines, *, reference=True, abstract=False):
     from science import normal_pairs
     primary_lines = {row["line"] for row in candidates}
     other_lines = {row["line"] for row in secondary} - primary_lines
+    from availability import audit as availability_audit
     return dict(candidates=candidates, secondary=secondary,
                 workload=dict(primary_lines=len(primary_lines), secondary_only_lines=len(other_lines),
                               unique_lines=len(primary_lines | other_lines)),
                 priority=[r["id"] for r in candidates if r["role"] in ("relation","qualified") and not r["exclusion"]],
                 normal_pairs=[dict(line=i,quote=m.group()) for i,line in enumerate(cleaned,1)
                               for m in normal_pairs(line)], latex=lint(cleaned) if tex else [],
+                latex_status=dict(status="checked", reason=None) if tex else dict(status="skipped", reason="no TeX source"),
+                availability=availability_audit(cleaned),
                 unanchored_lines=sorted({r["line"] for r in candidates + secondary
                                          if not r["anchored_claims"] and not r["exclusion"]}))
 

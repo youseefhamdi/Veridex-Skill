@@ -78,7 +78,7 @@ def render():
     if "permit" not in schema["$defs"] or not files.get("PILOT.md"):
         raise ValueError("Missing pilot protocol")
     unexpected = {name for name in files if name.endswith(".json")} - {
-        "journals.json", "paired_curve.json", "session_schema.json"}
+        "journals.json", "paired_curve.json", "reporting_guidelines.json", "session_schema.json"}
     if unexpected:
         raise ValueError("Unexpected data file in distribution")
     shared = {name: (SOURCE / name).read_bytes()

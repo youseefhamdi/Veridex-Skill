@@ -87,9 +87,10 @@ def measure(text):
 
 
 def differs(unit, a, b):
-    if unit == "%" and a.as_tuple().exponent != b.as_tuple().exponent:
-        # A coarser percentage can report the same observation.
-        return abs(a-b) > Decimal(5).scaleb(max(a.as_tuple().exponent, b.as_tuple().exponent)-1)
+    ea, eb = a.as_tuple().exponent, b.as_tuple().exponent
+    if ea != eb:
+        # A coarser displayed value (of any unit) can report the same observation.
+        return abs(a-b) > Decimal(5).scaleb(max(ea, eb)-1)
     return a != b
 
 

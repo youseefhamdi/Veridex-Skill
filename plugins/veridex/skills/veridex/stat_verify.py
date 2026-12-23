@@ -164,6 +164,47 @@ def _sentence(text, match):
     return before + match.group() + after
 
 
+
+_EQUIVALENCE_CONCLUSION = re.compile(
+    r"\b(?:equivalent|equivalence|no (?:true |real )?(?:difference|effect)|"
+    r"absence of (?:a )?(?:difference|effect))\b", re.I)
+_NONSIGNIFICANCE = re.compile(
+    r"\b(?:no (?:statistically )?significant (?:difference|effect|association|result)|"
+    r"not (?:statistically )?significant|failed to (?:reach|show) significance|"
+    r"p\s*(?:>|≥|>=|=)\s*0?\.\d+)\b", re.I)
+_EQUIVALENCE_TEST = re.compile(
+    r"\b(?:TOST|two[- ]one[- ]sided|equivalence (?:margin|test|bound|interval)|"
+    r"non[- ]inferiority|margin\s*(?:of|=|±)|±)\b", re.I)
+_OBSERVED_POWER = re.compile(
+    r"\b(?:post[- ]?hoc|observed|achieved|retrospective)\s+power\b"
+    r"(?:\s*(?:=|was|is|of|:))?\s*(?:0?\.\d+|\d+(?:\.\d+)?%?)", re.I)
+
+
+def _interpretive_sentences(text):
+    return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text or "") if part.strip()]
+
+
+def claims(text):
+    """Flag equivalence and observed-power inferences that are not established."""
+    rows = []
+    if not isinstance(text, str):
+        return rows
+    for sentence in _interpretive_sentences(text):
+        if (not _EQUIVALENCE_TEST.search(sentence)
+                and _EQUIVALENCE_CONCLUSION.search(sentence)
+                and _NONSIGNIFICANCE.search(sentence)
+                and not re.search(r"\bnot\s+(?:equivalent|equivalence)\b", sentence, re.I)):
+            rows.append(dict(
+                kind="equivalence", quote=sentence, verdict="insufficient",
+                reason="Nonsignificance alone is not equivalence; state an equivalence margin and test.",
+            ))
+        if _OBSERVED_POWER.search(sentence):
+            rows.append(dict(
+                kind="power", quote=sentence, verdict="insufficient",
+                reason="Observed/post-hoc power is computed from the observed effect and does not establish sensitivity; report a priori power or an interval.",
+            ))
+    return rows
+
 def checks(text):
     """Return explicit consistency checks, with ambiguous reports left unresolved."""
     rows = []
@@ -181,9 +222,6 @@ def checks(text):
             rows.append(dict(kind="probability", quote=m.group(), verdict="contradicted",
                              reason="A p-value must be between zero and one."))
     for m in _SHARE.finditer(text):
-        if ("," in m[1]) != ("," in m[2]):
-            # Mixed grouping ("1,234/2000") is malformed/ambiguous.
-            continue
         a, b = int(m[1].replace(",", "")), int(m[2].replace(",", ""))
         if not b or _scope_adjusted(text, m):
             verdict, reason = "insufficient", "Verify the denominator or weighting."
@@ -193,6 +231,7 @@ def checks(text):
             verdict = "supported" if ok else "contradicted"
             reason = f"The unweighted count implies {expected:.10g}%."
         rows.append(dict(kind="share", quote=m.group(), verdict=verdict, reason=reason))
+    rows.extend(claims(text))
     return rows
 
 

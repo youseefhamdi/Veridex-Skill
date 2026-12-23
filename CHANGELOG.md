@@ -1,3 +1,15 @@
+# Veridex 0.1.7 · main
+
+The 23 December round-3 resolution closes the remaining local gaps found by the external-skill audit. [Install from main](INSTALL.md) or [verify the three archives](SHA256SUMS). Finish active reviews with their original installation.
+
+## Round-3 changes
+
+- Citations store passage source paths for URL receipts and recheck them; provider receipts distinguish resolved, absent, unknown and invalid states; non-citable Crossref records, saved DataCite records, extended metadata fields (volume/issue/pages/article_number/journal), rendered DOI/arXiv receipt checks and `retraction_sweep --dry-run` are supported.
+- Numerics add offset/log unit guards (°C/°F/dB/dBm), paired timeout/completion denominators, equivalence and observed-power checks, displayed-precision tolerance across units and mixed comma grouping.
+- Local reporting-guideline selection (CONSORT/ARRIVE/STROBE/PRISMA/ML/CARE/COREQ, advisory without scoring), Data/Code Availability and FAIR checks, dossier falsifiers/negative results/boundaries/warrants/datasets, context-bound revision preservation, and absence/tool receipt states (`provider_failure` never proves absence; unknown is not zero).
+- Evidence/readiness controls add independence receipts, stable blocker IDs and three-state readiness (`PASS`/`PASS_WITH_ADVISORIES`/`BLOCKED`), returned-model mismatch detection, richer caption labels and crop layout QA, TeX equation/float/BibTeX lint with explicit skipped status, and metadata-versus-pixel PHI policy plus `pixel_privacy` page state.
+- Skills tests and package archives are rebuilt deterministically; no accuracy claim is added.
+
 # Veridex 0.1.6 · main
 
 The 23 December audit-resolution update brings the skill code to the latest verified build with strengthened local checks and intake safety. [Install from main](INSTALL.md) or [verify the three archives](SHA256SUMS). Finish active reviews with their original installation.

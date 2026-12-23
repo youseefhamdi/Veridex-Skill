@@ -83,3 +83,35 @@ def inventory(state):
                 run=evidence.get("display_run"), version=evidence["display_version"],
                 current=key not in outdated, verdict=check["verdict"]))
     return dict(displays=displays, links=links)
+
+
+# Medical-image / visible-PHI policy state. No DICOM parsing or OCR is used.
+def pixel_privacy(state, page):
+    """Return the recorded pixel-privacy state for a page, defaulting to unresolved."""
+    page = str(page)
+    row = state.get("pixel_privacy", {}).get(page)
+    if not isinstance(row, dict):
+        return dict(status="unresolved")
+    return row
+
+
+def mark_pixel_review(state, page, reviewer, note):
+    """Record human visual review of burned-in/pixel identifiers."""
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("Supply the reviewer identity")
+    if not isinstance(note, str) or not note.strip():
+        raise ValueError("Describe the visual privacy review")
+    page = str(page)
+    state.setdefault("pixel_privacy", {})[page] = dict(
+        status="reviewed", reviewer=reviewer.strip(), note=note.strip()
+    )
+    return state["pixel_privacy"][page]
+
+
+def privacy_issues(state):
+    """Any flagged pixel-privacy page must be resolved by human visual review."""
+    for page, row in state.get("pixel_privacy", {}).items():
+        if not isinstance(row, dict) or row.get("status") != "reviewed" or not all(
+            isinstance(row.get(k), str) and row[k].strip() for k in ("reviewer", "note")
+        ):
+            yield f"Resolve pixel privacy on page {page} by visual review; metadata cleanup does not remove burned-in identifiers"

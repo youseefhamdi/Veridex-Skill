@@ -554,6 +554,15 @@ def worker(operation, number):
                 scale = min(2.5, 3200 / max(sheet.rect.width, sheet.rect.height))
                 png = sheet.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).tobytes("png")
                 value = base64.b64encode(png).decode()
+            elif operation == "crop_layout":
+                sheet = doc[number - 1]
+                prose = [list(block[:4]) for block in sheet.get_text("blocks")
+                         if len(block) > 4 and str(block[4]).strip()]
+                graphics = [list(item["bbox"]) for item in sheet.get_image_info()]
+                graphics.extend(list(rect) for rect in sheet.cluster_drawings()
+                                if rect.width > 2 and rect.height > 2)
+                value = dict(width=float(sheet.rect.width), height=float(sheet.rect.height),
+                             prose_rects=prose, had_graphics=bool(graphics))
             elif operation in ("science", "axes"):
                 value = scientific._inspect_pages(doc, operation == "axes")
             else:

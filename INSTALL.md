@@ -1,4 +1,4 @@
-# Install or update Veridex 0.1.6
+# Install or update Veridex 0.1.7
 
 This guide covers the main branch. PDF decoding needs Linux with libseccomp (on Debian or Ubuntu, the `libseccomp2` package). Elsewhere, supply a verified text transcription and record any missing visual evidence. Assigned reviews are disabled in this build.
 
@@ -68,13 +68,13 @@ The pack contains both marketplace manifests, the plugin, skill sources,
 license and Python dependency list. Keep the extracted directory in place.
 
 ```bash
-python3 -m zipfile -e veridex-plugins.zip ./veridex-0.1.6
-cd veridex-0.1.6/veridex-plugins
+python3 -m zipfile -e veridex-plugins.zip ./veridex-0.1.7
+cd veridex-0.1.7/veridex-plugins
 python3 -m pip install -r requirements.txt
 python3 plugins/veridex/skills/veridex/review_cli.py --version
 ```
 
-Expect `Veridex 0.1.6`. From the extracted marketplace root, choose one client.
+Expect `Veridex 0.1.7`. From the extracted marketplace root, choose one client.
 
 **Codex**
 

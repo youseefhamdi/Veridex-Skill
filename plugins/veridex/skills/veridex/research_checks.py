@@ -13,21 +13,60 @@ from urllib.parse import quote, unquote, urlparse
 
 # Caption candidates, not an assertion that a float actually appears on the page.
 CAPTION = re.compile(
-    r"^\s*(?:(extended\s+data)\s+)?(fig(?:ure)?|tab(?:le)?|الشكل|الجدول)\.?\s+([a-z]?\d+(?:[.-]\d+)*[a-z]?|[ivxlcdm]+)(?=[\s.:)–—-]|$)",
+    r"^\s*(?:(?P<prefix>extended\s+data|supplementary|supplemental|appendix|online|si)\s+)?"
+    r"(?P<kind>fig(?:ure)?|tab(?:le)?|alg(?:orithm)?|scheme|chart|listing|box|exhibit|plate|panel|"
+    r"الشكل|الجدول|图|表|図)\.?\s+"
+    r"(?P<number>(?:[a-z]\.?)?\d+(?:[.-]\d+)*[a-z]?|[ivxlcdm]+)(?=[\s.:)–—-]|$)",
     re.IGNORECASE | re.MULTILINE,
 )
+_MENTION_TAIL = re.compile(
+    r"^(?:shows?|illustrates?|presents?|depicts?|summari[sz]es?|"
+    r"compares?|plots?|is|are|was|were|contains?|lists?|displays?)\b",
+    re.IGNORECASE,
+)
+_KIND_NAMES = {
+    "fig": "Figure", "figure": "Figure", "tab": "Table", "table": "Table",
+    "alg": "Algorithm", "algorithm": "Algorithm", "scheme": "Scheme",
+    "chart": "Chart", "listing": "Listing", "box": "Box", "exhibit": "Exhibit",
+    "plate": "Plate", "panel": "Panel", "الشكل": "Figure", "الجدول": "Table",
+    "图": "Figure", "表": "Table", "図": "Figure",
+}
+
+
+def caption_label(line):
+    """Return a normalized caption label from a caption-like line, else None."""
+    if not isinstance(line, str):
+        return None
+    match = CAPTION.search(line)
+    if not match:
+        return None
+    rest = line[match.end():]
+    if rest and not rest[0].isspace():
+        if rest[0] not in ".:)–—-":
+            return None
+    elif rest.strip():
+        tail = rest.lstrip()
+        if tail.startswith("(") or _MENTION_TAIL.match(tail):
+            return None
+    raw_kind = match["kind"].lower()
+    kind = _KIND_NAMES.get(raw_kind, _KIND_NAMES.get(raw_kind.rstrip("."), raw_kind.title()))
+    prefix = match["prefix"]
+    if prefix:
+        prefix = "Extended Data" if prefix.casefold().startswith("extended") else (
+            "Supplementary" if prefix.casefold().startswith("supplement") else prefix.strip().title()
+        )
+        kind = prefix + " " + kind
+    number = "".join(str(int(c)) if c.isdecimal() else c for c in match["number"])
+    return f"{kind} {number.upper()}"
 
 
 def candidates(text):
     labels = []
-    for extended, kind, number in CAPTION.findall(text):
-        label = "Figure" if kind.lower().startswith("f") or kind == "الشكل" else "Table"
-        if extended:
-            label = "Extended Data " + label
-        number = "".join(str(int(c)) if c.isdecimal() else c for c in number)
-        labels.append(f"{label} {number.upper()}")
+    for line in text.splitlines():
+        label = caption_label(line)
+        if label:
+            labels.append(label)
     return {name: {"status": "pending"} for name in unique_labels(labels)}
-
 
 def add_commands(sub):
     p = sub.add_parser("locate", help="Rank possible supporting or counterevidence without recording coverage")
@@ -53,7 +92,7 @@ def add_commands(sub):
     p.add_argument("--finding", required=True)
 
 
-def crop(path, box, flags=None):
+def crop(path, box, flags=None, layout=None):
     """Extract pixels from a previously hash-checked page without changing it."""
     import pymupdf
     page = pymupdf.Pixmap(str(path))
@@ -61,7 +100,21 @@ def crop(path, box, flags=None):
     if not (0 <= x0 < x1 <= page.width and 0 <= y0 < y1 <= page.height):
         raise ValueError(f"Box outside page bounds of {page.width} by {page.height} pixels")
     if flags is not None:
-        flags.extend(assess_crop(box, page.width, page.height))
+        if layout:
+            sx = page.width / float(layout["width"])
+            sy = page.height / float(layout["height"])
+            def scale_rect(rect):
+                return [rect[0] * sx, rect[1] * sy, rect[2] * sx, rect[3] * sy]
+            prose = [scale_rect(rect) for rect in layout.get("prose_rects", [])]
+            band = layout.get("band_width")
+            flags.extend(assess_crop(
+                box, page.width, page.height,
+                prose_rects=prose,
+                band_width=(band * sx if band is not None else None),
+                had_graphics=layout.get("had_graphics"),
+            ))
+        else:
+            flags.extend(assess_crop(box, page.width, page.height))
     panel = pymupdf.Pixmap(page.colorspace, pymupdf.IRect(*box), 0)
     panel.copy(page, panel.irect)
     return panel.tobytes("png")
@@ -114,12 +167,18 @@ def literature_options(p):
     lookup = p.add_mutually_exclusive_group()
     lookup.add_argument("--crossref", action="store_true", help="Send only this public DOI to Crossref")
     lookup.add_argument("--crossref-file", type=Path, help="Saved Crossref works JSON for offline checking")
+    lookup.add_argument("--datacite-file", type=Path, help="Saved DataCite JSON for offline checking")
     identity = p.add_mutually_exclusive_group()
     identity.add_argument("--arxiv", help="Versioned arXiv identifier, e.g. 2401.12345v2")
     identity.add_argument("--doi", help="DOI visible in the local article")
     p.add_argument("--unavailable", choices=("source", "edition", "passage"),
                    help="Classify a limitation without creating a citation receipt")
     p.add_argument("--authors", help="Ordered, comma-separated cited family names to compare with Crossref")
+    p.add_argument("--volume", help="Cited journal volume")
+    p.add_argument("--issue", help="Cited journal issue")
+    p.add_argument("--pages", help="Cited page range")
+    p.add_argument("--article-number", help="Cited article number")
+    p.add_argument("--journal", help="Cited journal or container title")
     p.add_argument("--version", help="Edition or version actually inspected")
     p.add_argument("--retrieved", type=date.fromisoformat)
     p.add_argument("--source-file", type=Path, help="Local primary PDF or UTF-8 text for passage matching")
@@ -228,21 +287,62 @@ def urlopen(*args, **kwargs):
     return open_url(*args, **kwargs)
 
 
-def registry_record(doi, path):
-    """Read a single public works record. No manuscript text in the request."""
-    url = "https://api.crossref.org/works/" + quote(doi, safe="")
-    limit = 4 * 1024 * 1024
-    if path:
-        with path.open("rb") as source:
-            raw = source.read(limit + 1)
-    else:
-        from urllib.request import Request
-        req = Request(url, headers={"User-Agent": "Veridex/1.0", "Accept": "application/json"})
-        with urlopen(req, timeout=15) as response:
-            raw = response.read(limit + 1)
-    if len(raw) > limit:
-        raise ValueError("Crossref record exceeds 4 MiB")
-    payload = json.loads(raw)
+PROVIDER_STATES = ("resolved", "absent", "unknown", "invalid")
+NON_CITABLE_TYPES = {"peer-review", "peer_review", "component", "decision-letter"}
+NON_CITABLE_TITLE = re.compile(
+    r"^\s*(?:review for|decision letter for|author response|corrigendum|erratum|"
+    r"retraction|expression of concern|reply to|comment on)\b",
+    re.IGNORECASE,
+)
+
+
+def provider_receipt(provider, status, query, *, url=None, sha256=None,
+                     checked_at=None, reason=None, agency=None):
+    """Build a per-provider identity receipt. Unknown is never absence."""
+    if not isinstance(provider, str) or not provider.strip():
+        raise ValueError("Supply a provider name")
+    if status not in PROVIDER_STATES:
+        raise ValueError("Unknown provider state")
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Supply a provider query")
+    receipt = dict(
+        provider=provider.strip(), status=status, query=query.strip(),
+        checked_at=checked_at or datetime.now(timezone.utc).isoformat(),
+    )
+    for key, value in (("url", url), ("sha256", sha256), ("reason", reason), ("agency", agency)):
+        if value is not None:
+            receipt[key] = value
+    return receipt
+
+
+def combine_provider_states(receipts):
+    """Combine independent provider receipts without turning failures into absence."""
+    if not isinstance(receipts, list) or not receipts:
+        raise ValueError("Supply at least one provider receipt")
+    states = []
+    for row in receipts:
+        if not isinstance(row, dict) or row.get("status") not in PROVIDER_STATES:
+            raise ValueError("Invalid provider receipt")
+        states.append(row["status"])
+    if "resolved" in states:
+        return "resolved"
+    if "unknown" in states:
+        return "unknown"
+    if "invalid" in states:
+        return "invalid"
+    return "absent" if all(state == "absent" for state in states) else "unknown"
+
+
+def _non_citable(record_type, title):
+    kind = str(record_type or "").strip().casefold()
+    if kind in NON_CITABLE_TYPES:
+        return f"registry type {kind} is not citable support"
+    if isinstance(title, str) and NON_CITABLE_TITLE.search(title):
+        return "registry title marks a review-artifact/notice rather than a citable work"
+    return None
+
+
+def _crossref_record(doi, payload, raw, *, url, origin):
     msg = payload.get("message") if isinstance(payload, dict) else None
     from citation_fields import compare_reference
     if not isinstance(msg, dict) or compare_reference({"doi": doi}, {"DOI": msg.get("DOI")})["doi"] != "matched":
@@ -262,31 +362,190 @@ def registry_record(doi, path):
                     if isinstance(a.get("family"), str) and a["family"].strip()]
         if len(families) != len(author_rows):
             families = []
-    return dict(title=titles[0], families=families, notices=notices, published=msg.get("published"), url=url,
-                origin="file" if path else "live", sha256=sha256(raw).hexdigest(),
-                checked=datetime.now(timezone.utc).isoformat())
+    record_type = msg.get("type") if isinstance(msg.get("type"), str) else None
+    reason = _non_citable(record_type, titles[0])
+    pages = msg.get("page") if msg.get("page") is not None else msg.get("pages")
+    fields = dict(
+        volume=msg.get("volume"),
+        issue=msg.get("issue"),
+        pages=pages,
+        article_number=msg.get("article-number", msg.get("article_number")),
+        journal=msg.get("container-title", msg.get("journal")),
+    )
+    published = msg.get("published") or msg.get("published-print") or msg.get("published-online")
+    return dict(title=titles[0], families=families, notices=notices, published=published, url=url,
+                origin=origin, provider="crossref", agency="Crossref",
+                sha256=sha256(raw).hexdigest(),
+                checked=datetime.now(timezone.utc).isoformat(), type=record_type,
+                citable=reason is None, non_citable_reason=reason, fields=fields)
 
+
+def _datacite_families(creators):
+    families = []
+    if not isinstance(creators, list):
+        return families
+    for creator in creators:
+        if not isinstance(creator, dict):
+            return []
+        family = creator.get("familyName")
+        if not isinstance(family, str) or not family.strip():
+            name = creator.get("name")
+            if not isinstance(name, str) or not name.strip():
+                return []
+            family = name.split(",", 1)[0] if "," in name else name.split()[-1]
+        families.append(author_key(family))
+    return families
+
+
+def _datacite_record(doi, payload, raw, *, url, origin):
+    from citation_fields import compare_reference
+    if not isinstance(payload, dict):
+        raise ValueError("Invalid DataCite record")
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    attrs = data.get("attributes") if isinstance(data.get("attributes"), dict) else data
+    if not isinstance(attrs, dict):
+        raise ValueError("Invalid DataCite record")
+    observed_doi = attrs.get("doi") or (data.get("id") if isinstance(data, dict) else None) or payload.get("doi") or payload.get("DOI")
+    if not observed_doi or compare_reference({"doi": doi}, {"doi": observed_doi})["doi"] != "matched":
+        raise ValueError("DataCite DOI mismatch. Check the record.")
+    titles = attrs.get("titles")
+    title = None
+    if isinstance(titles, list):
+        for entry in titles:
+            if isinstance(entry, str) and entry.strip():
+                title = entry.strip()
+                break
+            if isinstance(entry, dict) and isinstance(entry.get("title"), str) and entry["title"].strip():
+                title = entry["title"].strip()
+                break
+    elif isinstance(attrs.get("title"), str) and attrs["title"].strip():
+        title = attrs["title"].strip()
+    if not title:
+        raise ValueError("Missing DataCite title")
+    families = _datacite_families(attrs.get("creators"))
+    year = attrs.get("publicationYear", attrs.get("year"))
+    try:
+        year = int(year) if year is not None and not isinstance(year, bool) else None
+    except (TypeError, ValueError):
+        year = None
+    container = attrs.get("container") if isinstance(attrs.get("container"), dict) else {}
+    pages = None
+    if container.get("firstPage") or container.get("lastPage"):
+        pages = f"{container.get('firstPage', '')}-{container.get('lastPage', '')}".strip("-")
+    else:
+        pages = attrs.get("pages") or attrs.get("page")
+    fields = dict(
+        volume=attrs.get("volume", container.get("volume")),
+        issue=attrs.get("issue", container.get("issue")),
+        pages=pages,
+        article_number=attrs.get("articleNumber", attrs.get("article_number")),
+        journal=((container.get("title") if isinstance(container, dict) else None)
+                 or attrs.get("container-title") or attrs.get("journal") or attrs.get("publisher")),
+    )
+    types = attrs.get("types") if isinstance(attrs.get("types"), dict) else {}
+    record_type = types.get("resourceTypeGeneral") or attrs.get("type")
+    reason = _non_citable(record_type, title)
+    notices = []
+    return dict(title=title, families=families, notices=notices,
+                published={"date-parts": [[year]]} if year else None, year=year,
+                url=url, origin=origin, provider="datacite", agency="DataCite",
+                sha256=sha256(raw).hexdigest(),
+                checked=datetime.now(timezone.utc).isoformat(), type=record_type,
+                citable=reason is None, non_citable_reason=reason, fields=fields)
+
+
+def registry_record(doi, path, provider=None):
+    """Read a single public works record. No manuscript text in the request."""
+    limit = 4 * 1024 * 1024
+    if path is not None:
+        with Path(path).open("rb") as source:
+            raw = source.read(limit + 1)
+    else:
+        if provider == "datacite":
+            url = "https://api.datacite.org/dois/" + quote(doi, safe="")
+        else:
+            url = "https://api.crossref.org/works/" + quote(doi, safe="")
+        from urllib.request import Request
+        req = Request(url, headers={"User-Agent": "Veridex/1.0", "Accept": "application/json"})
+        with urlopen(req, timeout=15) as response:
+            raw = response.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("Registry record exceeds 4 MiB")
+    payload = json.loads(raw)
+    if provider is None:
+        provider = "datacite" if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else "crossref"
+    if provider == "datacite":
+        url = "https://api.datacite.org/dois/" + quote(doi, safe="")
+        return _datacite_record(doi, payload, raw, url=url,
+                                origin="file" if path is not None else "live")
+    if provider != "crossref":
+        raise ValueError("Unsupported registry provider")
+    url = "https://api.crossref.org/works/" + quote(doi, safe="")
+    return _crossref_record(doi, payload, raw, url=url,
+                            origin="file" if path is not None else "live")
+
+
+def resolve_registry(doi, *, provider="crossref", path=None, fetcher=None):
+    """Resolve one provider record and return (record|None, receipt)."""
+    from urllib.error import HTTPError, URLError
+    try:
+        if fetcher is not None:
+            record = fetcher(provider, doi)
+        else:
+            record = registry_record(doi, path, provider)
+        if not isinstance(record, dict):
+            raise ValueError("Malformed registry record")
+        return record, provider_receipt(
+            record.get("provider", provider), "resolved", doi,
+            url=record.get("url"), sha256=record.get("sha256"),
+            checked_at=record.get("checked"), agency=record.get("agency"),
+        )
+    except HTTPError as exc:
+        status = "absent" if exc.code == 404 else "unknown"
+        return None, provider_receipt(provider, status, doi, reason=f"HTTP {exc.code}")
+    except (URLError, TimeoutError, OSError) as exc:
+        return None, provider_receipt(provider, "unknown", doi, reason=type(exc).__name__)
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        return None, provider_receipt(provider, "invalid", doi, reason=str(exc)[:160])
+
+
+def _registry_year(record):
+    if isinstance(record.get("year"), int):
+        return record["year"]
+    published = record.get("published")
+    parts = published.get("date-parts") if isinstance(published, dict) else None
+    if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
+        try:
+            return int(parts[0][0])
+        except (TypeError, ValueError):
+            return None
+    return None
 
 def record_work(audit, args):
     rows = audit["literature"].setdefault(args.claim, [])
     row = dict(url=args.url, query=args.query, passage=args.passage, comparison=args.comparison.strip())
     if not row["comparison"]:
         raise ValueError("A substantive comparison or limitation is required")
+    crossref_file = getattr(args, "crossref_file", None)
+    datacite_file = getattr(args, "datacite_file", None)
+    if crossref_file and datacite_file:
+        raise ValueError("Choose one saved registry record")
+    lookup = bool(getattr(args, "crossref", False) or crossref_file or datacite_file)
     fields = (args.source_file, args.published, args.as_of, args.relation, args.standing)
     if args.unavailable:
         if any((args.url,args.query,args.passage,args.arxiv,args.doi,args.version,args.retrieved,
-                args.authors,args.crossref,args.crossref_file,*fields)):
+                args.authors, lookup, *fields)):
             raise ValueError("Record an unavailable source, edition or passage as a limitation alone")
         row["unavailable"] = args.unavailable
-    if args.authors is not None and not (args.crossref or args.crossref_file):
+    if args.authors is not None and not lookup:
         raise ValueError("Author comparison requires Crossref metadata")
-    if (args.crossref or args.crossref_file) and not args.doi:
+    if lookup and not args.doi:
         raise ValueError("Crossref lookup requires --doi and a complete local receipt")
     provenance = (args.doi or args.arxiv, args.version or args.arxiv, args.retrieved)
     if any(v is not None for v in provenance) and not (all(provenance) and all(fields)):
         raise ValueError("Supply --doi, --version and --retrieved (or versioned --arxiv and --retrieved) with a complete local citation")
     local = bool(audit.get("confidential") and args.source_file and not args.url)
-    if local and (args.crossref or args.crossref_file or args.doi or args.arxiv):
+    if local and (lookup or args.doi or args.arxiv):
         raise ValueError("Use a local passage without registry lookup in confidential mode")
     if args.url or local:
         if not local and (audit.get("confidential") or not audit["allow_search"]):
@@ -304,28 +563,45 @@ def record_work(audit, args):
                 raise ValueError("Use the same manuscript cutoff across the session")
             row.update(match_passage(args.source_file, args.passage, audit))
             row["author_match"] = "not_requested"
-            if local:
-                row["source_path"] = str(args.source_file.absolute())
+            # Persist the passage source for both URL and local receipts.  Audit
+            # revalidates this path so later edits cannot silently invalidate
+            # an eligible source receipt.
+            row["source_path"] = str(Path(args.source_file).resolve())
             row.update(published=args.published.isoformat(), cutoff=cutoff,
                        relation=args.relation, standing=args.standing)
             if args.doi or args.arxiv:
                 identity, header = receipt(args)
                 row.update(identity)
-                if args.crossref or args.crossref_file:
-                    record = registry_record(row["doi"], args.crossref_file)
+                if lookup:
+                    if datacite_file:
+                        record = registry_record(row["doi"], datacite_file, "datacite")
+                    else:
+                        record = registry_record(row["doi"], crossref_file)
                     title = normalized(record["title"]).casefold()
                     if title not in normalized(header).casefold():
-                        raise ValueError("Crossref title mismatch. Check edition, title and local file.")
+                        provider_name = record.get("provider", "crossref").title()
+                        raise ValueError(f"{provider_name} title mismatch. Check edition, title and local file.")
                     row["registry"] = record
                     from citation_fields import compare_reference
-                    published = record.get("published")
-                    parts = published.get("date-parts") if isinstance(published, dict) else None
-                    year = parts[0][0] if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0] else None
-                    row["metadata_checks"] = compare_reference(
-                        dict(doi=row["doi"], year=args.published.year, version=row["version"],
-                             authors=args.authors.split(",") if args.authors else None),
-                        dict(doi=row["doi"], year=year, title=record["title"],
-                             authors=[{"family": name} for name in record["families"]]),
+                    expected_meta = dict(
+                        doi=row["doi"], year=args.published.year, version=row["version"],
+                        authors=args.authors.split(",") if args.authors else None,
+                    )
+                    for field in ("volume", "issue", "pages", "article_number", "journal"):
+                        value = getattr(args, field, None)
+                        if value is not None:
+                            expected_meta[field] = value
+                    observed_meta = dict(record.get("fields") or {})
+                    observed_meta.update(
+                        doi=row["doi"], year=_registry_year(record), title=record["title"],
+                        authors=[{"family": name} for name in record["families"]],
+                    )
+                    row["metadata_checks"] = compare_reference(expected_meta, observed_meta)
+                    row["identity_resolution"] = provider_receipt(
+                        record.get("provider", "crossref" if not datacite_file else "datacite"),
+                        "resolved", row["doi"], url=record.get("url"),
+                        sha256=record.get("sha256"), checked_at=record.get("checked"),
+                        agency=record.get("agency"),
                     )
                     if args.authors is not None:
                         cited = [author_key(a) for a in args.authors.split(",")]
@@ -334,14 +610,15 @@ def record_work(audit, args):
                         row["cited_families"] = cited
                         row["author_match"] = ("unavailable" if not record["families"] else
                                                "matched" if cited == record["families"] else "mismatch")
-                    print("Crossref", record["title"], record["published"], record["notices"])
+                    provider_name = record.get("provider", "crossref").title()
+                    print(provider_name, record["title"], record.get("published"), record["notices"])
                 key = "arxiv" if args.arxiv else "doi"
                 for previous in rows:
                     if previous.get(key) == row[key] and previous["version"] == row["version"]:
                         if row["retrieved"] < previous["retrieved"]:
                             raise ValueError("Cannot supersede a newer receipt")
                         if (previous["sha256"] != row["sha256"] or previous["standing"] != row["standing"]
-                                or previous["source_path"] != row["source_path"]
+                                or previous.get("source_path") != row.get("source_path")
                                 or (previous.get("author_match") in ("unavailable", "mismatch")
                                     and row.get("author_match") == "matched"
                                     and previous.get("passage") == row.get("passage"))):
@@ -365,7 +642,6 @@ def record_work(audit, args):
     if row not in rows:
         rows.append(row)
 
-
 def unresolved_notices(row):
     for notice in row.get("notices", []):
         if notice["kind"] == "correction" and row.get("standing") == "corrected":
@@ -376,7 +652,16 @@ def unresolved_notices(row):
 def eligible(row):
     if "conflict" in (row.get("metadata_checks") or {}).values():
         return False
-    if row.get("cited_families") and row.get("registry", {}).get("families") != row["cited_families"]:
+    resolution = row.get("identity_resolution")
+    if isinstance(resolution, dict) and resolution.get("status") != "resolved":
+        return False
+    registry = row.get("registry")
+    if isinstance(registry, dict):
+        if registry.get("citable") is False:
+            return False
+        if isinstance(resolution, dict) and resolution.get("sha256") and resolution["sha256"] != registry.get("sha256"):
+            return False
+    if row.get("cited_families") and (registry or {}).get("families") != row["cited_families"]:
         return False
     if row.get("author_match") not in ("matched", "not_requested") or (row.get("cited_families") and row.get("author_match") != "matched"):
         return False
@@ -388,7 +673,29 @@ def eligible(row):
                 row.get("published") and row.get("cutoff") and row["published"] <= row["cutoff"])
 
 
+def receipt_issues(claim, rows):
+    for row in rows:
+        if row.get("superseded"):
+            continue
+        resolution = row.get("identity_resolution")
+        if isinstance(resolution, dict):
+            status = resolution.get("status")
+            if status not in PROVIDER_STATES:
+                yield f"Check prior work for {claim.id}: invalid source identity state"
+            elif status != "resolved":
+                yield f"Check prior work for {claim.id}: source identity is {status}; resolve or record a limitation"
+            registry = row.get("registry")
+            if (isinstance(registry, dict) and resolution.get("sha256")
+                    and resolution["sha256"] != registry.get("sha256")):
+                yield f"Check prior work for {claim.id}: registry receipt digest mismatch"
+        registry = row.get("registry")
+        if isinstance(registry, dict) and registry.get("citable") is False:
+            reason = registry.get("non_citable_reason") or "registry record is not citable support"
+            yield f"Check prior work for {claim.id}: {reason}"
+
+
 def source_issues(claim, rows):
+    yield from receipt_issues(claim, rows)
     for row in rows:
         if row.get("source_path") and not row.get("superseded"):
             try:
@@ -398,6 +705,53 @@ def source_issues(claim, rows):
             if not valid:
                 yield f"Source changed or missing for {claim.id}. Recheck {row.get('doi') or row.get('arxiv')} and refresh the receipt."
 
+
+_DOI_IN_TEXT = re.compile(r"10\.[0-9]{4,9}/[^\s\]\[()<>\"']+", re.I)
+_ARXIV_IN_TEXT = re.compile(r"(?:arxiv\s*[:.]\s*|arxiv\.org/(?:abs|pdf)/)([0-9]{4}\.[0-9]{4,5}|[a-zA-Z.-]+/[0-9]{7})(v[1-9][0-9]*)?", re.I)
+
+
+def rendered_citation_issues(audit, text):
+    """Re-derive rendered DOI/arXiv identifiers against current receipts."""
+    if not isinstance(text, str) or not text:
+        return
+    rows = [row for group in audit.get("literature", {}).values() for row in group]
+    by_doi, by_arxiv, notices = {}, {}, set()
+    for row in rows:
+        if row.get("doi"):
+            by_doi.setdefault(doi_key(row["doi"]), []).append(row)
+        if row.get("arxiv"):
+            value = str(row["arxiv"]).casefold()
+            base = re.sub(r"v[0-9]+$", "", value)
+            by_arxiv.setdefault(value, []).append(row)
+            by_arxiv.setdefault(base, []).append(row)
+        for notice in row.get("notices", []) or []:
+            if notice.get("doi"):
+                notices.add(doi_key(notice["doi"]))
+    for match in _DOI_IN_TEXT.finditer(text):
+        token = match.group().rstrip(".,;:)]}")
+        key = doi_key(token)
+        if key in notices or key in by_doi:
+            if key in notices and key not in by_doi:
+                continue
+            claim = type("Claim", (), {"id": "rendered"})()
+            if not any(not row.get("superseded") and not list(receipt_issues(claim, [row]))
+                       for row in by_doi.get(key, [])):
+                yield f"Rendered citation DOI {token} lacks a current receipt"
+        else:
+            yield f"Rendered citation DOI {token} lacks a recorded receipt"
+    for match in _ARXIV_IN_TEXT.finditer(text):
+        identifier = (match.group(1) + (match.group(2) or "")).casefold()
+        base = re.sub(r"v[0-9]+$", "", identifier)
+        candidates = by_arxiv.get(identifier, [])
+        if not candidates and not match.group(2):
+            candidates = by_arxiv.get(base, [])
+        if not candidates:
+            yield f"Rendered citation arXiv {identifier} lacks a recorded receipt"
+        else:
+            claim = type("Claim", (), {"id": "rendered"})()
+            if not any(not row.get("superseded") and not list(receipt_issues(claim, [row]))
+                       for row in candidates):
+                yield f"Rendered citation arXiv {identifier} lacks a current receipt"
 
 def literature_issues(claim, rows):
     yield from source_issues(claim, rows)
@@ -432,7 +786,13 @@ def describe_work(row):
         record = row["registry"]
         if row.get("metadata_checks", {}).get("year") == "conflict":
             state += " · check differing publication years"
-        state += f" · Crossref ({record['origin']}) {record['title']} · {record['checked']}"
+        provider = record.get("provider", "crossref")
+        label = "Crossref" if provider == "crossref" else "DataCite" if provider == "datacite" else provider
+        if record.get("citable") is False:
+            state += " · non-citable registry record"
+        state += f" · {label} ({record['origin']}) {record['title']} · {record['checked']}"
+    if isinstance(row.get("identity_resolution"), dict):
+        state += " · identity " + str(row["identity_resolution"].get("status"))
     if "author_match" in row:
         state += " · authors " + row["author_match"]
     for notice in row.get("notices", []):
@@ -602,3 +962,45 @@ def reduction_bounds(baseline, proposed):
     if not 0 < low <= high or not 0 <= a <= b:
         raise ValueError("Check the positive baseline and ordered reading bounds")
     return 100*(1-b/low),100*(1-a/high)
+
+
+def retraction_sweep(dois, *, dry_run=True, fetch=None):
+    """Opt-in batch DOI retraction check with an exact zero-network dry run."""
+    if not isinstance(dois, list):
+        raise ValueError("Supply a list of DOIs")
+    clean, invalid = [], []
+    for raw in dois:
+        if not isinstance(raw, str) or not raw.strip():
+            invalid.append(str(raw))
+            continue
+        key = doi_key(raw)
+        if not re.fullmatch(r"10\.\d{4,9}/\S+", key):
+            invalid.append(raw)
+            continue
+        if key not in clean:
+            clean.append(key)
+    clean.sort()
+    result = dict(dry_run=bool(dry_run), dois=clean, invalid=invalid, results={})
+    if dry_run:
+        return result
+    if fetch is None:
+        def fetch(identifier):
+            return registry_record(identifier, None)
+    for identifier in clean:
+        try:
+            record = fetch(identifier)
+        except Exception:
+            result["results"][identifier] = dict(status="unknown", reason="provider unavailable")
+            continue
+        kinds = [str(n.get("kind", "")).lower() for n in record.get("notices", []) if isinstance(n, dict)]
+        if any("retract" in kind for kind in kinds):
+            status = "retracted"
+        elif any("concern" in kind or "dispute" in kind for kind in kinds):
+            status = "concern"
+        elif any("correct" in kind or "errat" in kind for kind in kinds):
+            status = "corrected"
+        else:
+            status = "current"
+        result["results"][identifier] = dict(status=status, notices=record.get("notices", []),
+                                                title=record.get("title"))
+    return result

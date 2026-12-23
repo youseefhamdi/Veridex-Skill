@@ -73,7 +73,8 @@ def read(root, path, lines, audit):
     record = json.loads(local(root, path.name))
     extra = {"contract","ablation","previous","prior_status","manifest"} if audit.get("contracts") else set()
     if not isinstance(record, dict) or set(record) - extra - {
-        "types","sections","clauses","alternatives","artifacts","replies","figures","critique"
+        "types","sections","clauses","alternatives","artifacts","replies","figures","critique",
+        "falsifiers","negative_results","boundaries","warrants","datasets"
     }:
         raise ValueError("Unknown dossier fields")
     types = record.get("types")
@@ -133,6 +134,61 @@ def read(root, path, lines, audit):
     for row in rows(record,"alternatives"):
         text(row,"explanation")
         text(row,"test")
+        if "outcome" in row:
+            outcome = text(row, "outcome")
+            if outcome not in ("supported","refuted","untested","inconclusive","favored","disfavored"):
+                raise ValueError("Unknown alternative outcome")
+            if outcome == "untested" and str(row.get("evidence") or "").strip():
+                raise ValueError("Untested alternatives cannot carry evidence")
+            if outcome in ("supported","refuted"):
+                anchor(row, lines)
+            if "evidence" in row and outcome not in ("untested",):
+                text(row, "evidence")
+            if outcome in ("favored","disfavored","inconclusive") and "evidence" not in row:
+                raise ValueError("Explain the evidence for an alternative outcome")
+        elif "evidence" in row:
+            text(row, "evidence")
+    for row in rows(record,"falsifiers"):
+        criterion = row.get("criterion", row.get("falsifier", row.get("test")))
+        if not isinstance(criterion, str) or not criterion.strip():
+            raise ValueError("Supply a falsifier criterion")
+        outcome = text(row, "outcome")
+        if outcome not in ("unreported","tested","refuted","survived","inconclusive"):
+            raise ValueError("Unknown falsifier outcome")
+        if outcome == "unreported":
+            if any(k in row for k in ("line","quote")):
+                raise ValueError("Unreported falsifiers cannot have anchors")
+        elif outcome in ("tested","refuted","survived"):
+            anchor(row, lines)
+        elif "line" in row or "quote" in row:
+            anchor(row, lines)
+    for row in rows(record,"negative_results"):
+        result = row.get("result", row.get("finding"))
+        if not isinstance(result, str) or not result.strip():
+            raise ValueError("Describe the negative or dead-end result")
+        outcome = row.get("outcome", "tested")
+        if outcome not in ("tested","untested","unreported","inconclusive","failed"):
+            raise ValueError("Unknown negative-result outcome")
+        if outcome in ("untested","unreported"):
+            if any(k in row for k in ("line","quote")):
+                raise ValueError("Untested/unreported results cannot have anchors")
+        else:
+            anchor(row, lines)
+    for key, terms in (("boundaries", ("text","boundary","statement")),
+                       ("warrants", ("text","warrant","statement"))):
+        for row in rows(record, key):
+            value = next((row.get(term) for term in terms if isinstance(row.get(term), str) and row.get(term).strip()), None)
+            if value is None:
+                raise ValueError(f"Describe each {key} record")
+            if "line" in row or "quote" in row:
+                anchor(row, lines)
+    for row in rows(record,"datasets"):
+        name = text(row, "file")
+        data = local(root, name)
+        files[name] = sha256(data).hexdigest()
+        for field in ("identifier","license","availability","role"):
+            if field in row and (not isinstance(row[field], str) or not row[field].strip()):
+                raise ValueError("Use nonempty dataset metadata")
     run_ids = set()
     for row in rows(record,"artifacts"):
         run = text(row,"run")
@@ -282,6 +338,18 @@ def render(key, dossier):
         yield f"- {key} · " + " · ".join(flags)
     for item in r.get("artifacts",[]):
         yield f"- {item['run']} · {item['figure']} · " + ("file recorded" if "file" in item else "unavailable")
+    for item in r.get("datasets",[]):
+        yield f"- Dataset {item['file']} · " + " · ".join(str(item.get(k)) for k in ("identifier","license","availability") if item.get(k))
+    for item in r.get("falsifiers",[]):
+        loc = f"L{item['line']}" if "line" in item else "unreported"
+        yield f"- Falsifier · {item.get('criterion', item.get('falsifier', item.get('test')))} · {item['outcome']} · {loc}"
+    for item in r.get("negative_results",[]):
+        loc = f"L{item['line']} · {item['quote']}" if "line" in item else item.get("outcome", "unreported")
+        yield f"- Negative result · {item.get('result', item.get('finding'))} · {loc}"
+    for key, label in (("boundaries","Boundary"),("warrants","Warrant")):
+        for item in r.get(key,[]):
+            value = item.get("text", item.get("boundary", item.get("warrant", item.get("statement"))))
+            yield f"- {label} · {value}"
     for item in r.get("replies",[]):
         change = f"L{item['line']}" if "line" in item else "pending · " + item["pending"]
         yield f"- {item['objection']} → {item['response']} · {change}"
@@ -296,7 +364,10 @@ def prompts(data):
     return dict(obligations=[OBLIGATIONS[t] for t in record["types"]],
                 figures=[dict(f,check=ROLES[f["role"]]) for f in record.get("figures",[])],
                 sections=record["sections"],alternatives=record.get("alternatives",[]),
-                artifacts=record.get("artifacts",[]),replies=record.get("replies",[]))
+                artifacts=record.get("artifacts",[]),replies=record.get("replies",[]),
+                falsifiers=record.get("falsifiers",[]),negative_results=record.get("negative_results",[]),
+                boundaries=record.get("boundaries",[]),warrants=record.get("warrants",[]),
+                datasets=record.get("datasets",[]))
 
 
 def add_tasks(log, tasks, bindings):

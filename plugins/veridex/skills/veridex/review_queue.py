@@ -13,6 +13,41 @@ from session_policy import check_file
 ACTIVE = {"reserved", "unknown", "staged", "unwritten"}
 
 
+def independence_group(key):
+    """A group shared by all reviewers using the same declared host/model."""
+    if not isinstance(key, dict):
+        raise ValueError("Supply an assignment key")
+    return digest([str(key.get("host", "")).casefold().strip(),
+                   str(key.get("model", "")).casefold().strip()])
+
+
+def independent_receipt(key):
+    """Structured receipt for a reader; never calls two copies of one model independent."""
+    if not isinstance(key, dict):
+        raise ValueError("Supply an assignment key")
+    group = independence_group(key)
+    role = key.get("role")
+    independent = bool(role in ("specialist", "discovery")
+                       and key.get("exposure") == "fresh-context")
+    return dict(
+        receipt_id=digest([key.get("assignment"), key.get("attempt"), group]),
+        assignment=key.get("assignment"), attempt=key.get("attempt"),
+        role=role, host=key.get("host"), model=key.get("model"),
+        exposure=key.get("exposure"), independence_group=group,
+        independent_pass=independent,
+    )
+
+
+def independent_pair(first, second):
+    """True only for two distinct fresh readers with different host/model groups."""
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return False
+    return bool(first.get("independent_pass") and second.get("independent_pass")
+                and first.get("assignment") != second.get("assignment")
+                and first.get("attempt") != second.get("attempt")
+                and first.get("independence_group") != second.get("independence_group"))
+
+
 def stamp():
     return datetime.now(timezone.utc).isoformat()
 
@@ -119,6 +154,9 @@ def reserve(log, root, budget, role, retry=None, question=None):
         exposure="fresh-context" if role != "self" else "session",
         confidential=log._permit["confidential"],
     )
+    key["independence_group"] = independence_group(key)
+    key["independent_pass"] = bool(role in ("specialist", "discovery")
+                                   and key["exposure"] == "fresh-context")
     revisions = {k: log.audit.get("question_revisions", {}).get(k, 0) for k in assigned}
     carried = dict(old["answers"]) if retry else {}
     # A changed synthesis invalidates only that task. Reuse provisional
@@ -167,6 +205,7 @@ def reserve(log, root, budget, role, retry=None, question=None):
         packet_digest=digest(packet),
         revisions=revisions,
         hashes=plan.get("hashes", {}),
+        independence=independent_receipt(key),
     )
     if retry and "reader" in old:
         row["reader"] = old["reader"]
@@ -370,6 +409,7 @@ def update(log, root, args):
         log.audit.setdefault("specialists", {})[key["assignment"]] = dict(
             question=key["question"], answer=answer, generation=key["generation"]
         )
+        log.audit.setdefault("reviewer_receipts", {})[key["attempt"]] = independent_receipt(key)
         for pending in log._queue.values():
             if pending["key"]["role"] == "self" and pending["state"] in {
                 "staged",
@@ -392,6 +432,7 @@ def update(log, root, args):
                 reader=row["reader"],
                 answers=row["answers"],
             )
+            log.audit.setdefault("reviewer_receipts", {})[key["attempt"]] = independent_receipt(key)
             row["state"] = "accepted"
             store.commit(root, log)
             return "accepted"
@@ -405,6 +446,7 @@ def update(log, root, args):
                 )
         row["state"] = "accepted"
         log.audit["accepted_attempt"] = key["attempt"]
+        log.audit.setdefault("reviewer_receipts", {})[key["attempt"]] = independent_receipt(key)
         log.audit["reopened"] = []
         log.audit["inventory_rechecks"] = []
     store.commit(root, log)

@@ -19,7 +19,10 @@ from urllib.parse import unquote
 UNKNOWN = "unknown"
 MATCHED = "matched"
 CONFLICT = "conflict"
-_FIELDS = ("doi", "title", "year", "authors", "version")
+_FIELDS = (
+    "doi", "title", "year", "authors", "version",
+    "volume", "issue", "pages", "article_number", "journal",
+)
 
 _DOI_PREFIX_RE = re.compile(
     r"^(?:doi:\s*|https?://(?:dx\.|www\.)?doi\.org/|(?:dx\.|www\.)?doi\.org/)",
@@ -192,6 +195,47 @@ def _authors_match(
     )
 
 
+
+
+def _normalize_token(value: object) -> str | None:
+    """Normalize short identifiers such as volume, issue, or article number."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        value = str(value)
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split()).casefold()
+    if text.isdigit():
+        text = str(int(text))
+    return text or None
+
+
+def _normalize_pages(value: object) -> str | None:
+    """Normalize page ranges while retaining article-number digits/letters."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        value = str(value)
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split()).casefold()
+    text = re.sub(r"^(?:pp?\.?|pages?)\s*", "", text)
+    text = text.replace("\u2013", "-").replace("\u2014", "-").replace("\u2212", "-")
+    text = re.sub(r"\s*-\s*", "-", text)
+    text = re.sub(r"\s+", "", text)
+    return text or None
+
+
+def _normalize_container(value: object) -> str | None:
+    """Normalize a journal/container title, accepting Crossref-style lists."""
+    if isinstance(value, (list, tuple)):
+        if not value or not all(isinstance(item, str) for item in value):
+            return None
+        value = " ".join(value)
+    return _normalize_text(value)
+
+
 def _compare(left: object, right: object, normalize, equivalent=None) -> str:
     normalized_left = normalize(left)
     normalized_right = normalize(right)
@@ -239,5 +283,30 @@ def compare_reference(expected: object, observed: object) -> dict[str, str]:
         _lookup(expected, "version"),
         _lookup(observed, "version"),
         _normalize_version,
+    )
+    result["volume"] = _compare(
+        _lookup(expected, "volume"),
+        _lookup(observed, "volume"),
+        _normalize_token,
+    )
+    result["issue"] = _compare(
+        _lookup(expected, "issue"),
+        _lookup(observed, "issue"),
+        _normalize_token,
+    )
+    result["pages"] = _compare(
+        _lookup(expected, "pages", "page"),
+        _lookup(observed, "pages", "page"),
+        _normalize_pages,
+    )
+    result["article_number"] = _compare(
+        _lookup(expected, "article_number", "article-number", "articleNumber"),
+        _lookup(observed, "article_number", "article-number", "articleNumber"),
+        _normalize_token,
+    )
+    result["journal"] = _compare(
+        _lookup(expected, "journal", "container-title", "container_title", "journal-title", "journal_title"),
+        _lookup(observed, "journal", "container-title", "container_title", "journal-title", "journal_title"),
+        _normalize_container,
     )
     return result
