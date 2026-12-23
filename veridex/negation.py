@@ -13,7 +13,7 @@ _POSITIVE = re.compile(
     r"\b(?:not\s+(?:only|just|merely|simply|solely|least|to\s+mention|"
     r"surprisingly|unexpectedly)|"
     r"no\s+(?:doubt|question|wonder|matter|less|more\s+than|fewer\s+than|"
-    r"later\s+than)|without\s+(?:doubt|question|fail)|nothing\s+but)\b"
+    r"later\s+than)|without\s+(?:doubt|question|fail|exception)|nothing\s+but)\b"
 )
 _BREAK = re.compile(
     r"[.!?;:,]|\b(?:but|however|although|though|whereas|while|"

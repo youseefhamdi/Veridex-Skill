@@ -39,6 +39,9 @@ for direction, verbs, names in [
         RULES.append((direction+"_"+unit, RANGE + rf"(?:{verbs}|(?:an?\s+)?(?:relative\s+)?(?:{names})\s+of)\s+{R}{suffix}"))
 
 PATTERNS = [(kind, re.compile(r"(?<![\w.,])"+expr,re.I)) for kind,expr in RULES]
+PERCENT_OF = re.compile(
+    rf"(?<![\w.%]){A}\s*{PERCENT}\s+of\s+{B}\s+(?:is|was|equals?|=)\s+"
+    rf"{R}(?!\s*%)(?![\w]|\.\d)", re.I)
 
 
 def parsed(line):
@@ -70,6 +73,15 @@ def parsed(line):
 def relations(line):
     for kind, a, b, match, value in parsed(line):
         yield kind, a, b, match["r"], value, match.group()
+
+
+def percent_of_errors(line):
+    """Return erroneous explicit 'P% of Y is Z' substrings."""
+    cleaned = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", line.replace("−", "-"))
+    for match in PERCENT_OF.finditer(cleaned):
+        percent, whole, stated = (Decimal(match[k]) for k in ("a", "b", "r"))
+        if whole and percent * whole / 100 != stated:
+            yield match.group(0)
 
 
 def quantitative_sentences(text):

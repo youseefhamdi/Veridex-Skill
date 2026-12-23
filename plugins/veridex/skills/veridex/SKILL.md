@@ -1,7 +1,7 @@
 ---
 name: veridex
 metadata:
-  version: "0.1.5"
+  version: "0.1.6"
 description: Use when asked to review a paper, critique a manuscript, write a peer review, or evaluate research quality, or prepare a manuscript for IEEE, Elsevier or ACM journals. Inspect all PDF pages visually, check equations, figures, tables and citations, and produce structured reviews grounded in specific paper evidence via a ReviewLog of claims, questions, and notes.
 ---
 # Veridex — Evidence-Based Paper Review

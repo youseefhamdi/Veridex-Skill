@@ -53,9 +53,15 @@ def rebind_assets(log, root, manifest):
 
 def copy_assets(root, staged, log):
     for name in ("paper.md", ".confidential", ".gitignore"):
-        if (root / name).exists():
-            session_policy.check_file(root, root / name)
-            shutil.copyfile(root / name, staged / name)
+        path = root / name
+        if name == ".confidential":
+            if path.exists() or path.is_symlink():
+                session_policy.check_marker(root, path)
+                shutil.copyfile(path, staged / name)
+                (staged / name).chmod(0o600)
+        elif path.exists():
+            session_policy.check_file(root, path)
+            shutil.copyfile(path, staged / name)
     for checks in log.audit.get("science", {}).values():
         for record in checks.values():
             for ref in record.get("files", {}).values():
@@ -129,6 +135,7 @@ def copy_assets(root, staged, log):
 def transfer(root, dest, args, legacy_loader):
     if dest.exists() or dest.is_symlink() or root.resolve() in dest.resolve().parents:
         raise ValueError("Choose a new sibling directory outside the original session")
+    session_policy.check_parent(dest)
     upgrading = args.command == "upgrade"
     version = 1 if upgrading else store.VERSION
     legacy = args.command == "migrate"
@@ -141,7 +148,11 @@ def transfer(root, dest, args, legacy_loader):
             raise ValueError("Legacy migration not authorized")
         session_policy.check_permissions(root)
         session_policy.check_file(root, root / "review_log.json")
-        if (root / ".confidential").exists() != grant["confidential"]:
+        marker = root / ".confidential"
+        marked = marker.exists() or marker.is_symlink()
+        if marked:
+            session_policy.check_marker(root, marker)
+        if marked != grant["confidential"]:
             raise ValueError("Legacy privacy mode mismatch")
         log = legacy_loader(root)
         permit = args.permit
@@ -168,6 +179,7 @@ def transfer(root, dest, args, legacy_loader):
             raise ValueError("Restore requires migration permission")
         permit = info["permit"]
         log = store.load(root, version=version)
+    session_policy.check_parent(dest)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         staged = Path(tmp) / "session"
         staged.mkdir(mode=0o700)
@@ -180,7 +192,9 @@ def transfer(root, dest, args, legacy_loader):
         if replacement is not None:
             if not restoring or not log.audit.get("pdf_path"):
                 raise ValueError("PDF rebinding requires a PDF snapshot")
-            session_policy.check_source(replacement)
+            session_policy.check_source(
+                replacement, strict=bool((assets if manifest or replacement else log).audit.get("confidential"))
+            )
             assets.audit["pdf_path"] = str(replacement.absolute())
             audit.pdf_bytes(assets.audit)
         copy_assets(root, staged, assets)
@@ -290,4 +304,5 @@ def transfer(root, dest, args, legacy_loader):
                     != log._session[1]
                 ):
                     raise ValueError("Source changed during transfer")
+        session_policy.check_parent(dest)
         staged.rename(dest)

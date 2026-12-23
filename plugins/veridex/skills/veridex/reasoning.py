@@ -6,7 +6,7 @@ import re
 from heading_rules import normalize_tex
 from semantic import CUT, Index, infer
 from stat_verify import checks, interval_relation
-from propositions import canonical, negatives, quantified, arithmetic
+from propositions import canonical, negatives, quantified, arithmetic, expand_contractions
 
 NUM = r"[+−-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)"
 MEASURE = re.compile(r"(?<![\w.,+−-])("+NUM+r")\s*("+SYMBOL+
@@ -40,9 +40,28 @@ HEDGE = re.compile(r"[<>≤≥~≈?]|\b(?:about|around|approximately|at least|at
 HEADER = re.compile(r"^\s*#*\s*(?:(?:[IVX]+|\d+(?:\.\d+)*)\.?\s+)?(abstract|methods|results|discussion|conclusion[s]?|table (?:\d+|[ivx]+)|figure \d+)\s*:?\s*$",re.I)
 
 
+_MEASURE_BREAK = re.compile(r"[;:,!?]|\.(?=\s|$)")
+
+
+def _measure_qualified(text, match):
+    """Bind hedge/inexact qualifiers to the clause adjoining the measurement."""
+    before = _MEASURE_BREAK.split(text[:match.start()])[-1]
+    window = " ".join(before.split()[-4:])
+    if HEDGE.search(window) or NONEXACT.search(window):
+        return True
+    after = _MEASURE_BREAK.split(text[match.end():])[0]
+    if re.match(r"\s*(?:±|≈|~|\?|[<>≤≥])", after):
+        return True
+    if re.match(r"\s*(?:or\s+(?:more|less|higher|lower|better|worse|greater|fewer|above|below)"
+                r"|or\s+so|at\s+(?:least|most)|approximately|about)\b", after, re.I):
+        return True
+    return False
+
+
 def measure(text):
+    text = normalize_tex(text)
     matches=list(MEASURE.finditer(text))
-    if len(matches)!=1 or HEDGE.search(text) or NONEXACT.search(text):
+    if len(matches)!=1 or _measure_qualified(text,matches[0]):
         return None
     m=matches[0]
     if CONTINUATION.match(text,m.end()):
@@ -59,7 +78,11 @@ def measure(text):
         value,unit=scaled(value,"mL")
     else:
         unit=unit.casefold()
-    context=norm(text[:m.start()]+" @ "+text[m.end():])
+    before = _MEASURE_BREAK.split(text[:m.start()])[-1]
+    after = _MEASURE_BREAK.split(text[m.end():])[0]
+    if re.match(r"\s*with\b", after, re.I) and (HEDGE.search(after) or NONEXACT.search(after)):
+        after = ""
+    context=norm(before+" @ "+after)
     return context,unit,value
 
 
@@ -81,10 +104,10 @@ def compare(a,b):
 
 
 def literal(s):
-    s=norm(s)
+    s=expand_contractions(norm(normalize_tex(s)))
     # Negate a single predicate only. Quantified and compound negation
     # cannot safely be reduced by deleting "not".
-    if re.search(r"\b(?:and|or|all|every|any|only|never|none|unless|but)\b",s) or s.count("not ")!=1:
+    if re.search(r"\b(?:and|or|all|every|any|only|never|none|unless|but)\b",s) or len(re.findall(r"\bnot\b",s))!=1:
         return s,False
     positive=negatives(s)
     return positive,positive!=s
@@ -107,6 +130,7 @@ class FactIndex(dict):
 
 def facts(lines):
     """Forward chain explicit propositional rules, retaining complete derivations."""
+    lines = [normalize_tex(line) for line in lines]
     known=FactIndex()
     known.derived=set()
     parents={}
@@ -215,6 +239,7 @@ def audit(lines, layout=None):
 
 def bound_rates(lines, findings):
     """Preserve the full subject and all modifiers. Strip only a terminal count."""
+    lines = [normalize_tex(line) for line in lines]
     for row in findings:
         if row["kind"] != "rate" or row["binding"] != "parenthesized" or row["verdict"] != "supported":
             continue
@@ -222,15 +247,19 @@ def bound_rates(lines, findings):
         span = "\n".join(lines[ids[0]-1:ids[-1]])
         if QUESTION.search(span):
             continue
-        prefix, _, suffix = span.partition(row["quote"])
-        if suffix.strip(" .") or not row["quote"].startswith(row["reported"]):
+        quote = normalize_tex(row["quote"])
+        prefix, found, suffix = span.partition(quote)
+        if not found or suffix.strip(" ."):
             continue
+        # Replace either "rate (count)" or "count (rate)" with the reported rate.
         x = measure(prefix+row["reported"])
         if x and len(re.findall(r"[A-Za-z]{3,}",x[0])) >= 2:
             yield x, ids, row["reason"]
 
 
 def resolve(claim,lines,known,rates=()):
+    claim = normalize_tex(claim)
+    lines = [normalize_tex(line) for line in lines]
     edges=[]
     if QUESTION.search(claim):
         return edges
@@ -318,6 +347,7 @@ def evaluate(documents,model=None,device="cpu"):
         paper=doc.get("paper")
         if not isinstance(paper,str) or not paper.strip() or not isinstance(lines,list) or not all(isinstance(t,str) for t in lines) or not isinstance(comments,dict):
             raise ValueError("Expected paper, lines and comments")
+        lines=[normalize_tex(t) for t in lines]
         known=facts(lines)
         index=Index(lines)
         layout=doc.get("_layout")

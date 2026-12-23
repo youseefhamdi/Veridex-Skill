@@ -19,8 +19,13 @@ def text(record, key):
 
 
 def number(value):
+    if isinstance(value, bool):
+        raise ValueError("Expected finite decimal")
     try:
-        n = Decimal(str(value).replace("−", "-"))
+        text = str(value).replace("−", "-")
+        if "," in text:
+            text = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", text)
+        n = Decimal(text)
     except DecimalException as exc:
         raise ValueError("Expected finite decimal") from exc
     if not n.is_finite() or abs(n.as_tuple().exponent) > 100 or len(n.as_tuple().digits) > 50:
@@ -48,7 +53,7 @@ def scoped_values(rec, values):
     if (not isinstance(contexts, list) or len(contexts) != 2
             or not all(isinstance(c, dict) for c in contexts)):
         raise ValueError("Provide two operand contexts")
-    factors = {"s": 0, "ms": -3, "us": -6, "µs": -6, "ns": -9}
+    factors = {"s": 0, "ms": -3, "us": -6, "µs": -6, "μs": -6, "ns": -9}
     unit = text(rec, "unit")
     unmatched, converted = set(), []
     for c, value in zip(contexts, values):
@@ -92,7 +97,13 @@ def comparison(rec):
     if op not in ("ratio", "difference", "percent") or (op != "difference" and b == 0):
         raise ValueError("Unknown operation or zero denominator")
     if op in ("difference", "percent"):
-        ranges = re.findall(r"\bfrom\s+([-+−]?\d+(?:\.\d+)?)%?\s+to\s+([-+−]?\d+(?:\.\d+)?)%?(?!\d|\.\d)", source, re.I)
+        normalized = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", source)
+        range_pattern = re.compile(
+            r"\bfrom\s+([-+−]?\d+(?:\.\d+)?)(?:\s*(?:%|[A-Za-zµμ°]+))?\s+to\s+"
+            r"([-+−]?\d+(?:\.\d+)?)(?:\s*(?:%|[A-Za-zµμ°]+))?(?!\d|\.\d)", re.I)
+        ranges = range_pattern.findall(normalized)
+        if len(ranges) > 1:
+            raise ValueError("Supply one comparison range; multiple ranges are ambiguous")
         if len(ranges) == 1 and (b, a) != tuple(map(number, ranges[0])):
             raise ValueError("Check comparison order. Supply final then initial value.")
     if "contexts" in rec:

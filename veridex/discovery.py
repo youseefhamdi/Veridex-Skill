@@ -2,6 +2,7 @@
 
 from venue_policy import digest
 from screening import reading_units
+from session_policy import guard
 import re
 
 
@@ -51,6 +52,8 @@ def plan(log, root, budget):
             page=int(page),
             instruction="Inspect the original page. Read figures before captions. Reconcile axes, units, legend, subgroup, uncertainty, caption and distant references. Separate visual style from errors that affect interpretation. Retain strengths as well as errors. Authors resolve visual issues.",
         )
+    for task in tasks.values():
+        task["instruction"] = guard(task.get("instruction", ""))
     binding = digest(
         [
             log._session[0],
@@ -122,7 +125,11 @@ def extend(log, tasks):
         for i, item in enumerate(answer["candidates"], 1):
             tasks[f"resolve/{unit}/{i}"] = dict(
                 input=dict(candidate=item, unit=unit, points=points),
-                instruction="Check the candidate against primary evidence. State the strongest contrary reading and its resolution. Link a retained point or refute with evidence. A plausible unresolved candidate blocks sign-off.",
+                instruction=guard(
+                    "Check the candidate against primary evidence. State the strongest contrary reading "
+                    "and its resolution. Link a retained point or refute with evidence. A plausible "
+                    "unresolved candidate blocks sign-off."
+                ),
             )
     tasks["synthesis"]["input"]["discovery_attempt"] = record["attempt"]
 

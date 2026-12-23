@@ -5,7 +5,7 @@ evidence, tables, figures and calculations. Install the Python dependencies
 in the environment your assistant uses.
 
 ```bash
-python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=2.3,<3"
 ```
 
 After installing the plugin, open a fresh session. Ask Codex to use Veridex

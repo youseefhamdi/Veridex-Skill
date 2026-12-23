@@ -14,6 +14,11 @@ for name in ("min","minute","minutes","h","hour","hours","second","seconds"):
 for name in ("°C","°F","dB","rpm","m/s","m/s²","km/h","N·m","kg/m³","bit/s","B/s","Gb/s","GB/s","MB/s","Mb/s"):
     UNITS[name]=(name,Decimal(1))
 UNITS["cm"]=("m",Decimal(".01"))
+# Explicit area units let literal length-by-length products be checked.
+UNITS["m²"]=("m²",Decimal(1))
+UNITS["cm²"]=("m²",Decimal("0.0001"))
+UNITS["mm²"]=("m²",Decimal("0.000001"))
+UNITS["km²"]=("m²",Decimal("1000000"))
 for name, sym in {"watt":"W","volt":"V","ampere":"A","amp":"A","joule":"J","meter":"m","metre":"m",
                   "gram":"g","byte":"B","bit":"b","second":"s","pascal":"Pa","newton":"N","hertz":"Hz"}.items():
     for term, prefix in {"":"","femto":"f","pico":"p","nano":"n","micro":"µ","milli":"m","kilo":"k","mega":"M","giga":"G","tera":"T"}.items():
@@ -22,7 +27,8 @@ for name, sym in {"watt":"W","volt":"V","ampere":"A","amp":"A","joule":"J","mete
 for alias, symbol in {"sec":"s","secs":"s","mins":"min","hr":"h","hrs":"h",
                       "msec":"ms","usec":"us","nsec":"ns","psec":"ps","fsec":"fs"}.items():
     UNITS[alias] = UNITS[symbol]
-PRODUCT = {("V","A"):"W", ("W","s"):"J", ("m/s","s"):"m", ("A","s"):"C", ("Ω","A"):"V"}
+PRODUCT = {("V","A"):"W", ("W","s"):"J", ("m/s","s"):"m", ("A","s"):"C", ("Ω","A"):"V",
+           ("m","m"):"m²"}
 PRODUCT.update({(b,a):c for (a,b),c in list(PRODUCT.items())})
 QUOTIENT = {(c,b):a for (a,b),c in PRODUCT.items()}
 SYMBOL = "(?-i:"+"|".join(map(re.escape,sorted(UNITS,key=len,reverse=True)))+r")(?![\w/·²³])"
@@ -30,20 +36,114 @@ SYMBOL = "(?-i:"+"|".join(map(re.escape,sorted(UNITS,key=len,reverse=True)))+r")
 UNKNOWN = r"(?-i:(?:[a-zA-ZµμΩ°]+(?:[·/][a-zA-ZµμΩ°]+)+[²³]?|[a-zµμ]?[A-Z][a-zA-ZΩ]{0,5}|[a-zA-Z]+[²³]))(?!\w)"
 UNIT = f"(?:{SYMBOL}|{UNKNOWN})"
 
-
 PERCENT = r"(?:%|(?i:percent)\b)"
 CONTINUATION = re.compile(
-    rf"\s+{SYMBOL}|"
-    r"\s*(?:(?:[/·⋅*^]|(?i:per)\s+(?:\d+(?:\.\d+)?\s*)?)\s*[a-zA-ZµμΩ°]+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)?|"
+    rf"\s+{SYMBOL}(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^\s*[-+]?\d+|-\d+)?|"
+    r"\s*(?:(?:[/·⋅*^]|(?i:per)\s+(?:\d+(?:\.\d+)?\s*)?)\s*[a-zA-ZµμΩ°]+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^\s*[-+]?\d+|-\d+)?|"
     r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+|\^\s*[-+]?\d+|[/·⋅*^])")
 
+_SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
+_WORD_PREFIXES = {"femto":"f","pico":"p","nano":"n","micro":"µ","milli":"m","kilo":"k",
+                  "mega":"M","giga":"G","tera":"T"}
+_WORD_NAMES = {"watt":"W","volt":"V","ampere":"A","amp":"A","joule":"J","meter":"m","metre":"m",
+               "gram":"g","byte":"B","bit":"b","second":"s","pascal":"Pa","newton":"N","hertz":"Hz"}
+_UNIT_ALIASES = {"sec":"s","secs":"s","mins":"min","hr":"h","hrs":"h",
+                 "msec":"ms","usec":"us","nsec":"ns","psec":"ps","fsec":"fs",
+                 "percent":"%","percentage":"%"}
+for _term, _prefix in {"":"","femto":"f","pico":"p","nano":"n","micro":"µ","milli":"m","kilo":"k","mega":"M","giga":"G","tera":"T"}.items():
+    for _name, _sym in _WORD_NAMES.items():
+        for _suffix in ("","s"):
+            _UNIT_ALIASES[_term+_name+_suffix] = _prefix+_sym
+# "second" and "seconds" are already covered by _WORD_NAMES; hour/minute aliases.
+for _w, _s in (("hour","h"),("hours","h"),("minute","min"),("minutes","min"),("liter","L"),
+               ("liters","L"),("litre","L"),("litres","L")):
+    _UNIT_ALIASES[_w] = _s
+for _k in ("ns","us","µs","μs","ms","s","min","minute","minutes","h","hour","hours","kg","g",
+           "mm","cm","m","km","ml","mL","L","W","mW","V","mV","A","mA","Hz","kHz","MHz","GHz",
+           "Pa","kPa","J","kJ","N","K","B","KB","MB","GB","b","kb","Mb","Gb"):
+    if _k in UNITS:
+        _UNIT_ALIASES.setdefault(_k, _k)
 
 def compact_units(text):
     """Keep spaced compound symbols together without absorbing numeric divisors."""
     return re.sub(r"(?<=[a-zA-ZµμΩ°])\s*([·/])\s*(?=[a-zA-ZµμΩ°])", r"\1", text)
 
 
+def _format_factor(atom, exponent):
+    if exponent == 1:
+        return atom
+    if exponent == 2:
+        return atom+"²"
+    if exponent == 3:
+        return atom+"³"
+    return f"{atom}^{exponent}"
+
+
+def canonical_unit(unit):
+    """Canonicalize equivalent compact/spaced/word/negative-exponent unit forms.
+
+    Never collapses a spaced product ("m s") into an SI prefix ("ms").
+    """
+    if not isinstance(unit, str):
+        return unit
+    text = unit.strip().replace("µ", "μ").replace("−", "-")
+    if not text:
+        return ""
+    if text in UNITS:
+        return text
+    # Superscripts are normalised into caret exponents for parsing.
+    text = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+",
+                  lambda m: "^"+m.group().translate(_SUPERSCRIPT), text)
+    text = re.sub(r"\s+per\s+", "/", text, flags=re.I)
+    text = re.sub(r"^\s*per\s+", "/", text, flags=re.I)
+    text = re.sub(r"\s*([/·*⋅^])\s*", r"\1", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if text in UNITS:
+        return text
+    parts = re.findall(r"[/·*⋅]|[^\s/·*⋅]+", text)
+    factors = {}
+    order = []
+    divide = False
+    for part in parts:
+        if part in ("/","·","*","⋅"):
+            divide = part == "/"
+            continue
+        atom = part
+        exponent = 1
+        match = re.fullmatch(r"([A-Za-zμΩ°%]+)(?:\^([+-]?\d+)|-(\d+))?", atom)
+        if match:
+            atom = match[1]
+            if match[2] is not None:
+                exponent = int(match[2])
+            elif match[3] is not None:
+                exponent = -int(match[3])
+        atom = _UNIT_ALIASES.get(atom, _UNIT_ALIASES.get(atom.lower(), atom))
+        if divide:
+            exponent = -exponent
+        if atom in factors:
+            factors[atom] += exponent
+        else:
+            factors[atom] = exponent
+            order.append(atom)
+        divide = False
+    num, den = [], []
+    for atom in order:
+        exponent = factors[atom]
+        if exponent > 0:
+            num.append(_format_factor(atom, exponent))
+        elif exponent < 0:
+            den.append(_format_factor(atom, -exponent))
+    if num:
+        result = "·".join(num)
+        if den:
+            result += "/" + "·".join(den)
+    else:
+        result = "1/" + "·".join(den) if den else "1"
+    return result if result not in UNITS else result
+
+
 def scaled(value, unit):
+    unit = canonical_unit(unit)
     dimension, factor = UNITS.get(unit, (unit, Decimal(1)))
     return Decimal(value)*factor, dimension
 
@@ -58,7 +158,7 @@ def binary(m):
     out = m["out"]
     if (out or m["percent"]) and CONTINUATION.match(m.string,m.end()):
         raise ValueError("unsupported compound result unit")
-    if any(symbol and symbol not in UNITS for symbol in (m["u"],m["v"],out)):
+    if any(symbol and canonical_unit(symbol) not in UNITS for symbol in (m["u"],m["v"],out)):
         raise ValueError("unrecognized unit")
     if op in ("/","÷","divided by"):
         if not b:

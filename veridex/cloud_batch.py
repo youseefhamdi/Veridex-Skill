@@ -4,7 +4,7 @@ import json
 import math
 import re
 
-from astra_review import unique
+from astra_review import unique, model_name
 from evidence_paths import table_context
 from retrieval import Graph, clauses
 
@@ -112,11 +112,12 @@ def validate(packet,reply):
     return answers
 
 
-def adjudicate(docs,answers,probabilities):
+def adjudicate(docs,answers,probabilities,model=None):
     """Use the same post-processing as the archived single-pass baseline."""
     from astra_review import plan, apply
     from reasoning import evaluate
-    packet=plan(docs)
+    resolved = model or model_name()
+    packet=plan(docs, model=resolved)
     response={k:packet[k] for k in ("plan","model","effort")}
     result=apply(evaluate(docs),packet,dict(response,answers=answers),explicit_only=True)
     for row in result["claims"]:
@@ -125,12 +126,13 @@ def adjudicate(docs,answers,probabilities):
     return result
 
 
-def screen(docs,path):
+def screen(docs,path,model=None):
     from astra_review import plan
-    plan(docs)
+    resolved = model or model_name()
+    plan(docs, model=resolved)
     packet=make_batch(docs)
     if path is None:
-        return dict(instruction=PROMPT,packet=packet,schema=schema(),model="gpt-6.3-astra",effort="medium")
+        return dict(instruction=PROMPT,packet=packet,schema=schema(),model=resolved,effort="medium")
     reply=decode(path.read_text(encoding="utf-8"))
     answers=validate(packet,reply)
-    return adjudicate(docs,answers,{r["id"]:r["false_percent"]/100 for r in reply["rows"]})
+    return adjudicate(docs,answers,{r["id"]:r["false_percent"]/100 for r in reply["rows"]},model=resolved)

@@ -37,7 +37,8 @@ def prepare(root, text, pdf=None, allow_search=False, *, pdf_data=None, page_tex
     if pdf:
         path = Path(pdf).resolve()
         if pdf_data is None:
-            pdf_data = path.read_bytes()
+            from text_guard import read_regular_bytes
+            pdf_data = read_regular_bytes(path, 64 * 1024 * 1024)
         if page_texts is None:
             page_texts = extract_pages(pdf_data)
         state.update(pdf=digest(pdf_data), pdf_path=str(path))
@@ -62,7 +63,9 @@ def pdf_bytes(audit):
     path = Path(audit["pdf_path"])
     if audit.get("confidential"):
         session_policy.check_source(path)
-    if not path.is_file() or digest(data := path.read_bytes()) != audit["pdf"]:
+    from text_guard import read_regular_bytes
+    data = read_regular_bytes(path, 64 * 1024 * 1024)
+    if not path.is_file() or digest(data) != audit["pdf"]:
         raise ValueError("Missing or changed source PDF. Restore the original file or reinitialize.")
     return data
 
@@ -355,7 +358,7 @@ def journal_binding(log, names):
 
 def decision_key(log):
     data = log.model_dump(exclude={"audit"})
-    return fingerprint([data, {k: v for k, v in log.audit.items() if k not in ("decision", "exports", "spans", "proofread")}])
+    return fingerprint([data, {k: v for k, v in log.audit.items() if k not in ("decision", "exports", "spans", "proofread", "step_operations")}])
 
 
 def manuscript_complete(log, claim):
@@ -394,8 +397,9 @@ def issues(log, root):
     errors.extend(contracts.coverage(audit,[c.id for c in log.claims]))
     errors.extend(arithmetic.issues(log, points(log)))
     missing = missing_ranges(lines, audit["spans"])
-    if any("% [review_cli] file not found:" in line or "% [review_cli] max include depth" in line
-           for line in lines):
+    if audit.get("incomplete_latex") or any(
+            "% [review_cli] file not found:" in line or "% [review_cli] max include depth" in line
+            for line in lines):
         errors.append("Incomplete LaTeX source. Supply missing files or initialize from the compiled PDF.")
     if missing:
         errors.append("Unread lines: " + missing)
@@ -915,6 +919,8 @@ def run(log, root, args):
         page, label = str(args.page), required(args.label)
         if page not in audit["pages"]:
             raise ValueError("Unknown page")
+        if label not in audit["displays"].get(page, {}):
+            raise ValueError("Unknown display label on this page")
         display = audit["displays"].get(page, {}).get(label, {})
         if display.get("status", "pending") != "pending":
             if not (args.recheck or "").strip():

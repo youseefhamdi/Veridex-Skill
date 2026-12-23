@@ -1,13 +1,15 @@
-"""Build a source archive and a small zipimport distribution, deterministically."""
+"""Build and verify the source, zipimport and plugin distributions deterministically."""
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-import io
+import argparse
 from hashlib import sha256
-import re
+import io
 import json
+import re
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT/"veridex"
+ARCHIVES = ("veridex-compact.zip", "veridex-plugins.zip", "veridex.zip")
 LAUNCHER = '''"""Load the bundled Python modules directly from the local ZIP."""
 from pathlib import Path
 import sys
@@ -36,15 +38,17 @@ Set SKILL_DIR to the absolute directory containing this file. **Before reviewing
 
     python "$SKILL_DIR/review_cli.py" guide SKILL HOST CLOUD DEEP
 
-Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Verify the final report with proofread --output and proofread --reply as described in HOST.md. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Stop before opening assigned manuscripts. PDF processing requires Linux and libseccomp. Follow paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
+Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Verify the final report with proofread --output and proofread --reply as described in HOST.md. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Stop before opening any assigned manuscript. PDF processing requires Linux and libseccomp. Follow paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
 """
+
 
 def archive(files):
     stream = io.BytesIO()
-    with ZipFile(stream,"w") as z:
-        for name,data in sorted(files.items()):
-            z.writestr(ZipInfo(name),data,compress_type=ZIP_DEFLATED,compresslevel=9)
+    with ZipFile(stream, "w") as z:
+        for name, data in sorted(files.items()):
+            z.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED, compresslevel=9)
     return stream.getvalue()
+
 
 def plugin_pack(skill):
     """Build an installable marketplace from the release allowlist."""
@@ -65,39 +69,89 @@ def plugin_pack(skill):
     return archive({"veridex-plugins/" + name: data for name, data in files.items()})
 
 
-def build():
-    files = {p.name:p.read_bytes() for p in SOURCE.iterdir() if p.is_file() and p.name!="local_models.py" and p.suffix in (".py",".md",".json")}
-    schema=json.loads(files["session_schema.json"])
+def render():
+    """Return archive bytes and extracted skill payload without modifying disk."""
+    files = {p.name: p.read_bytes() for p in SOURCE.iterdir()
+             if p.is_file() and p.name != "local_models.py"
+             and p.suffix in (".py", ".md", ".json")}
+    schema = json.loads(files["session_schema.json"])
     if "permit" not in schema["$defs"] or not files.get("PILOT.md"):
         raise ValueError("Missing pilot protocol")
-    unexpected={name for name in files if name.endswith(".json")} - {"journals.json","paired_curve.json","session_schema.json"}
+    unexpected = {name for name in files if name.endswith(".json")} - {
+        "journals.json", "paired_curve.json", "session_schema.json"}
     if unexpected:
         raise ValueError("Unexpected data file in distribution")
-    shared = {name:(SOURCE/name).read_bytes()
-              for name in ("LICENSE","THIRD_PARTY_NOTICES.txt","agents/openai.yaml","assets/veridex.svg")}
-    shared.update({f"native/{p.name}":p.read_bytes() for p in (SOURCE/"native").iterdir() if p.suffix in (".cpp",".rs",".R",".cu")})
-    if shared["LICENSE"] != (ROOT/"LICENSE").read_bytes():
+    shared = {name: (SOURCE / name).read_bytes()
+              for name in ("LICENSE", "THIRD_PARTY_NOTICES.txt", "agents/openai.yaml",
+                           "assets/veridex.svg")}
+    shared.update({f"native/{p.name}": p.read_bytes()
+                   for p in (SOURCE / "native").iterdir()
+                   if p.suffix in (".cpp", ".rs", ".R", ".cu")})
+    if shared["LICENSE"] != (ROOT / "LICENSE").read_bytes():
         raise ValueError("Refresh the bundled skill license")
-    plugin = plugin_pack(files | shared)
-    (ROOT/"veridex-plugins.zip").write_bytes(plugin)
-    (ROOT/"veridex.zip").write_bytes(archive({"veridex/"+k:v for k,v in (files | shared).items()}))
+    payload = dict(files | shared)
+    plugin = plugin_pack(payload)
+    full = archive({"veridex/" + k: v for k, v in payload.items()})
+    rest = dict(payload)
+    rest["review_entry.py"] = rest.pop("review_cli.py")
+    compact = {"review_cli.py": LAUNCHER.encode(),
+               "journals.json": rest.pop("journals.json"),
+               "SKILL.md": (rest["SKILL.md"].decode().split("\n---\n", 1)[0] + "\n---\n" + ENTRY).encode(),
+               "review.zip": archive(rest)}
+    compact.update(shared)
+    small = archive({"veridex/" + k: v for k, v in compact.items()})
+    return {"veridex.zip": full, "veridex-compact.zip": small,
+            "veridex-plugins.zip": plugin}, payload
+
+
+def checksums(archives):
+    return "".join(f"{sha256(archives[name]).hexdigest()}  {name}\n" for name in ARCHIVES)
+
+
+def build():
+    archives, payload = render()
+    for name, data in archives.items():
+        (ROOT / name).write_bytes(data)
     mirror = ROOT / "plugins/veridex/skills/veridex"
-    for name, data in (files | shared).items():
+    if mirror.exists():
+        for stale in list(mirror.rglob("*")):
+            if stale.is_file() and stale.relative_to(mirror).as_posix() not in payload:
+                stale.unlink()
+    for name, data in payload.items():
         target = mirror / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    files["review_entry.py"] = files.pop("review_cli.py")
-    compact = {"review_cli.py":LAUNCHER.encode(), "journals.json":files.pop("journals.json"),
-               "SKILL.md":(files["SKILL.md"].decode().split("\n---\n",1)[0]+"\n---\n"+ENTRY).encode(),
-               "review.zip":archive(files)}
-    compact.update(shared)
-    (ROOT/"veridex-compact.zip").write_bytes(archive({"veridex/"+k:v for k,v in compact.items()}))
-    archives = ("veridex-compact.zip", "veridex-plugins.zip", "veridex.zip")
-    (ROOT / "SHA256SUMS").write_bytes("".join(
-        f"{sha256((ROOT / name).read_bytes()).hexdigest()}  {name}\n"
-        for name in archives
-    ).encode("ascii"))
-    return compact
+    (ROOT / "SHA256SUMS").write_text(checksums(archives))
+    return archives
+
+
+def verify():
+    archives, payload = render()
+    for name in ARCHIVES:
+        path = ROOT / name
+        if not path.is_file() or path.read_bytes() != archives[name]:
+            raise ValueError(f"{name} does not match a fresh deterministic build")
+    if (ROOT / "SHA256SUMS").read_text() != checksums(archives):
+        raise ValueError("SHA256SUMS does not match the deterministic build")
+    mirror = ROOT / "plugins/veridex/skills/veridex"
+    actual = {p.relative_to(mirror).as_posix(): p.read_bytes()
+              for p in mirror.rglob("*") if p.is_file()}
+    if actual != payload:
+        raise ValueError("Plugin skill mirror does not match the source payload")
+    return archives
+
 
 if __name__ == "__main__":
-    print(sum(map(len,build().values())), "bytes installed")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.verify:
+            verify()
+            print("verified", ", ".join(ARCHIVES), "and SHA256SUMS")
+        else:
+            build()
+            print(sum(len(p.read_bytes()) for p in [ROOT / n for n in ARCHIVES]),
+                  "bytes installed")
+    except ValueError as exc:
+        raise SystemExit(str(exc))

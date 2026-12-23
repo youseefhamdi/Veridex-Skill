@@ -69,6 +69,19 @@ def compare(root, data):
     ids = [text(item, "run") for item in record.get("artifacts", [])]
     if len(ids) != len(set(ids)):
         raise ValueError("Reject duplicate artifact run ID")
+    replies = record.get("replies", [])
+    if not isinstance(replies, list):
+        raise ValueError("Supply a list of replies")
+    reply_ids = []
+    for reply in replies:
+        if not isinstance(reply, dict):
+            raise ValueError("Supply a reply object")
+        key = reply.get("objection")
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("Supply a reply objection ID")
+        reply_ids.append(key)
+    if len(reply_ids) != len(set(reply_ids)):
+        raise ValueError("Reject duplicate reply objection ID")
     results = {}
     def read(field):
         return load_input(root, data, text(record, field))
@@ -120,7 +133,7 @@ def compare(root, data):
     # Map many-to-many revision lineage explicitly. A split is resolved only if every
     # successor is resolved. Reusing an ID is an implicit one-to-one link.
     lineage = {}
-    for reply in record.get("replies", []):
+    for reply in replies:
         key = reply["objection"]
         parents = reply.get("prior_ids", [])
         if (not isinstance(parents, list) or not all(isinstance(k, str) and k in prior for k in parents)
@@ -131,7 +144,7 @@ def compare(root, data):
     missing = sorted(prior.keys() - lineage.keys())
     if missing:
         results["unmatched_prior"] = missing
-    for reply in record.get("replies", []):
+    for reply in replies:
         key = reply["objection"]
         if "status" not in reply and previous is None and "prior_status" not in record:
             continue
@@ -158,7 +171,7 @@ def compare(root, data):
                 "open" if all(s == "open" for s in statuses) else "partial")
             results["lineage"][parent] = dict(successors=sorted(successors), outcome=outcome,
                                                regression=prior[parent]=="resolved" and outcome!="resolved")
-    for alt in record["alternatives"]:
+    for alt in record.get("alternatives", []):
         if "outcome" in alt or "evidence" in alt:
             text(alt, "outcome")
             text(alt, "evidence")

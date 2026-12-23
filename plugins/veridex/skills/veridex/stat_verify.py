@@ -13,16 +13,44 @@ _TEST = re.compile(
     rf"\b(?:(?P<test>t|f|χ²|χ2|chi[- ]square(?:d)?|chi2)\s*\(\s*"
     rf"(?P<a>[0-9]{{1,7}})(?:\s*,\s*(?P<b>[0-9]{{1,7}}))?\s*\)|(?P<z>z))"
     rf"\s*=\s*(?P<x>{_NUMBER})\s*(?:[,;:]\s*\(?|\()\s*{_P}", re.I)
+_COUNT = r"(?:[0-9]{1,3}(?:,[0-9]{3}){1,3}|[0-9]{1,12})"
 _SHARE = re.compile(
-    rf"(?<![\w.,/−+-])([0-9]{{1,12}})(?:\s*/\s*|\s+(?:out\s+)?of\s+)([0-9]{{1,12}})"
+    rf"(?<![\w.,/−+-])({_COUNT})(?:\s*/\s*|\s+(?:out\s+)?of\s+)({_COUNT})"
     rf"(?:\s+(?:patients|participants|cases|subjects|samples|trials|respondents))?"
     rf"\s*\(\s*({_NUMBER})\s*%\s*\)", re.I)
 _SIGNIFICANCE = re.compile(
     rf"\b(?P<neg>not\s+(?:a\s+)?|no\s+|non[- ]?)?(?:statistically\s+)?significant\b"
     rf"(?:\s+(?:difference|effect|result))?(?:\s+at\s+(?:α|alpha)\s*=\s*(?P<alpha>{_NUMBER}))?"
     rf"\s*[(,:]\s*{_P}", re.I)
-_ADJUSTED = re.compile(r"\b(?:adjusted|corrected|bonferroni|holm|fdr|permutation|bootstrap|"
+_ADJUSTED = re.compile(r"\b(?:adjusted|weighted|standardized|corrected|bonferroni|holm|fdr|permutation|bootstrap|"
                        r"one[- ](?:tailed|sided)|directional|multiple comparisons)\b", re.I)
+_SCOPE_SEP = re.compile(r"[;:!?,\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|although|yet)\b", re.I)
+_POST_SEP = re.compile(r"[;:!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|although|yet)\b", re.I)
+_ADJUST_VERB = re.compile(r"\b(?:is|are|was|were|be|been|being|has|have|had|do|does|did|"
+                          r"gave|gives?|show(?:s|ed|n)?|report(?:s|ed|ing)?|find(?:s|ing)?|found|"
+                          r"observe[sd]?|measure[sd]?|record(?:s|ed|ing)?|yield(?:s|ed|ing)?|"
+                          r"produc(?:e[sd]?|ing)|contain(?:s|ed|ing)?|includ(?:e[sd]?|ing)|"
+                          r"us(?:e[sd]?|ing)|evaluat(?:e[sd]?|ing)|analyz(?:e[sd]?|ing)|"
+                          r"analys(?:e[sd]?|ing)|appl(?:y|ies|ied|ying))\b", re.I)
+_OUTCOME = re.compile(r"\b(?:rate|rates|proportion|percentage|share|test|tests|statistic|"
+                      r"estimate|value|score|accuracy|precision|recall|outcome|result|"
+                      r"t-test|p-value|interval)\b", re.I)
+
+
+def _scope_adjusted(text, match):
+    """Restrict adjustment/weighting cues to the calculation's own clause."""
+    prefix = text[:match.start()]
+    separators = list(_SCOPE_SEP.finditer(prefix))
+    pre = prefix[separators[-1].end():] if separators else prefix
+    suffix = text[match.end():]
+    post_sep = _POST_SEP.search(suffix)
+    post = suffix[:post_sep.start()] if post_sep else suffix
+    for cue in _ADJUSTED.finditer(pre):
+        between = pre[cue.end():]
+        if _ADJUST_VERB.search(between) and not _OUTCOME.search(between):
+            continue
+        return True
+    return bool(_ADJUSTED.search(post))
 
 
 def _beta(a, b, x):
@@ -96,7 +124,7 @@ def _test_result(m, text):
         return "insufficient", "Missing or unsupported degrees of freedom."
     if test not in ("t", "z") and x < 0:
         return "contradicted", "A conventional F or chi-square statistic cannot be negative."
-    if _ADJUSTED.search(text):
+    if _scope_adjusted(text, m):
         return "insufficient", "Tail choice or adjustment may change the reference distribution."
     r = _radius(m["x"])
     try:
@@ -117,7 +145,7 @@ def _test_result(m, text):
 
 
 def _decision(m, text):
-    if not m["alpha"] or _ADJUSTED.search(text):
+    if not m["alpha"] or _scope_adjusted(text, m):
         return "insufficient", "Check the prespecified alpha and any multiplicity adjustment."
     alpha = _number(m["alpha"])
     p, q = _reported(m)
@@ -145,7 +173,7 @@ def checks(text):
             if _reported(m) is None:
                 verdict, reason = "contradicted", "A p-value must be between zero and one."
             else:
-                verdict, reason = verify(m, _sentence(text, m))
+                verdict, reason = verify(m, text)
             rows.append(dict(kind=kind, quote=m.group(), verdict=verdict, reason=reason))
     # Bare p can denote a physical quantity or model parameter.
     for m in re.finditer(_P.replace(r"\bp", r"\bp[- ]value"), text, re.I):
@@ -153,8 +181,11 @@ def checks(text):
             rows.append(dict(kind="probability", quote=m.group(), verdict="contradicted",
                              reason="A p-value must be between zero and one."))
     for m in _SHARE.finditer(text):
-        a, b = int(m[1]), int(m[2])
-        if not b or re.search(r"\b(?:weighted|adjusted|standardized)\b", _sentence(text, m), re.I):
+        if ("," in m[1]) != ("," in m[2]):
+            # Mixed grouping ("1,234/2000") is malformed/ambiguous.
+            continue
+        a, b = int(m[1].replace(",", "")), int(m[2].replace(",", ""))
+        if not b or _scope_adjusted(text, m):
             verdict, reason = "insufficient", "Verify the denominator or weighting."
         else:
             expected = a*100/b

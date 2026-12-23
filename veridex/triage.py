@@ -1,5 +1,45 @@
 """Local rhetorical cues and counterevidence retrieval. All matches require review."""
 import re
+from heading_rules import bibliography_heading, normalize_tex
+
+_ROMAN = (
+    r"(?=[IVXLCDM])M{0,4}(?:CM|CD|D?C{0,3})"
+    r"(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
+)
+_NUMBER = rf"(?:\d+(?:\.\d+)*|{_ROMAN})"
+_APPENDIX_TITLES = (
+    r"(?:appendix|appendices|"
+    r"supplement(?:ary)?(?:\s+(?:materials?|information|data|results?|figures?|tables?))?|"
+    r"open\s+science)"
+)
+
+
+def appendix_heading(line):
+    """Return True iff *line* is a full-line appendix/supplement heading.
+
+    Accepts numbered and Markdown headings plus the TeX ``\\appendix`` command.
+    Does not match ordinary prose that happens to begin with "Appendix".
+    """
+    if not isinstance(line, str):
+        return False
+    text = normalize_tex(line).strip()
+    if not text:
+        return False
+    if re.fullmatch(r"\\appendix(?:\s*%.*)?", text):
+        return True
+    markdown = re.match(r"^(#{1,6})[ \t]+(.*)$", text)
+    if markdown:
+        text = re.sub(r"[ \t]+#+[ \t]*$", "", markdown[2]).strip()
+    text = re.sub(r"(?:\s*\\label\s*\{[^{}]*\})+\s*$", "", text).strip()
+    if re.fullmatch(_APPENDIX_TITLES, text, re.I):
+        return True
+    prefix = re.match(
+        rf"^(?:\(\s*(?:{_NUMBER}|[A-Z])\s*\)|(?:{_NUMBER}|[A-Z])[.):]?)\s+(.*)$",
+        text, re.I)
+    rest = prefix[1].strip() if prefix else text
+    return bool(re.fullmatch(
+        rf"{_APPENDIX_TITLES}(?:\s+(?:[A-Z]|\d+|{_ROMAN}))?(?:\s*[:.\-–—].*)?",
+        rest, re.I))
 
 RELATION = re.compile(
     r"\b(?:caus\w+|affect\w*|influenc\w*|promot\w*|prevent\w*|inhibit\w*|induc\w*|"
@@ -58,9 +98,9 @@ def counters(assertion, lines):
     found = []
     bibliography=False
     for i,line in enumerate(lines,1):
-        if re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
+        if bibliography_heading(line):
             bibliography=True
-        if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement(?:ary)?|open science)\b",line,re.I):
+        if appendix_heading(line):
             bibliography=False
         if bibliography:
             continue

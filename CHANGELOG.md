@@ -1,4 +1,16 @@
-# Veridex 0.1.5 · main
+# Veridex 0.1.6 · main
+
+The 23 December audit-resolution update brings the skill code to the latest verified build with strengthened local checks and intake safety. [Install from main](INSTALL.md) or [verify the three archives](SHA256SUMS). Finish active reviews with their original installation.
+
+## Audit-resolution changes
+
+- PDF guard now checks rendered visibility/occlusion, marked-content replacement text, trace-vs-extraction consistency and broader Unicode controls while allowing legitimate shading and small figure labels. TeX/Markdown/plain-text intake uses the new text-guard sanitizer with fd-safe include resolution and size caps.
+- Verification fixes cover contractions/cannot and irregular past negation, LaTeX normalization across claim binding, unit algebra, forward-rate binding, clause-scoped qualifiers, percentage arithmetic, bibliography/appendix handling, comparison ordering/units and citation author normalization.
+- Session/CLI hardening fixes disputed-challenge binding, duplicate reserve rejection, reopen carry clearing, atomic exports, private local literature receipts, page-preview trimming, host-dissent rendering, panel-read validation, step operation idempotency and public pilot steps export.
+- Security fixes validate real destination parents, private policy/source files, symlink-safe step/usage writers, reserved names, untrusted guards on host/proofread/discovery prompts, confidential marker validation and confidential direct-argv rejection.
+- Legacy parser robustness, family-aware SFT splits, import-safe logger and data inspection; deterministic packaging with `package_skill.py --verify`; pinned CI and audit-resolution benchmark (60 cases, 20% -> 100% after fixes; 0 regressions).
+
+# Veridex 0.1.5
 
 The December 23 update combines the review repairs with the visual evidence work. [Install from main](INSTALL.md) or [verify the three archives](SHA256SUMS). Finish existing reviews with their original installation.
 

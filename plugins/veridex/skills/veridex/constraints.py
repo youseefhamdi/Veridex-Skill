@@ -6,6 +6,7 @@ from fractions import Fraction
 import re
 
 from prose_math import NUM, TIME, parsed
+from heading_rules import normalize_tex
 from unit_checks import UNIT, binary, scaled, compact_units, PERCENT, CONTINUATION
 
 # Capture whole arithmetic runs, never evaluate just the last binary operation.
@@ -97,11 +98,12 @@ TOKEN = re.compile(rf"(?<![\w.])({NUM}(?:[eE][+-]?\d{{1,3}})?)(?!\d|\.\d|[eE][+-
 
 
 def normalize(text):
-    return re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))","",compact_units(text).replace("−","-"))
+    text = normalize_tex(text).replace("−","-")
+    text = text.replace("\u00a0"," ").replace("\u202f"," ").replace("\u2009"," ")
+    return re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))","",compact_units(text))
 
 
 def quantities(text,derived=()):
-    from arithmetic import timing
     for m in TOKEN.finditer(text):
         if m.start(1) in derived:
             continue
@@ -112,7 +114,11 @@ def quantities(text,derived=()):
             unit = "pp"
         tail = CONTINUATION.match(text,m.end()) if unit else None
         if tail and not re.match(r"\s*[/·*]\s*[+-]?[.\d]",text[m.end():]):
-            unit += re.sub(r"(?i)^per\s+", "/", tail.group().strip())
+            addition = tail.group()
+            if addition[:1].isspace():
+                unit = unit + " " + addition.strip()
+            else:
+                unit = unit + addition
         yield scaled(m[1],unit)
 
 
@@ -149,8 +155,8 @@ def grounded(statement,quotes,*,located=False):
     """Consume each cited observation once, excluding locally recomputed results."""
     from arithmetic import matches, EXPRESSION, CHANGE, LEADING_CHANGE
     from arithmetic import verified_disputes
-    quotes = list(quotes)
-    line = normalize(verified_disputes(statement, quotes))
+    quotes = [normalize_tex(q) for q in quotes]
+    line = normalize(verified_disputes(normalize_tex(statement), quotes))
     from percent_math import invalid_percent_sums
     if invalid_percent_sums(line):
         return False

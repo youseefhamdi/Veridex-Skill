@@ -4,9 +4,9 @@
 
 # 用 AI 智能体审阅科学论文
 
-> 0.1.5 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
+> 0.1.6 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
 
-新版核查参考文献和计算过程，并跟踪图表证据的版本。读取 PDF 需要 Linux 和 libseccomp。其他平台可使用经核实的文本。受委托的审稿功能已停用。 [0.1.5](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
+新版核查参考文献和计算过程，并跟踪图表证据的版本。读取 PDF 需要 Linux 和 libseccomp。其他平台可使用经核实的文本。受委托的审稿功能已停用。 [0.1.6](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
 
 将 PDF、LaTeX 项目或 Markdown 草稿交给 **Veridex**。你的 AI 助手会从摘要中的论断追溯到原始数据，重新计算结果，并主动寻找能推翻自身质疑的证据。
 
@@ -53,10 +53,10 @@
 
 ## 快速安装
 
-任选一种安装方式。请先在助手的 Python 3.10 或更高版本环境中安装一次依赖项。运行下方本地示例需要克隆仓库。
+任选一种安装方式。请先在助手的 Python 3.11 或更高版本环境中安装一次依赖项。运行下方本地示例需要克隆仓库。
 
 ```bash
-python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=2.3,<3"
 ```
 
 以下命令需要 Node.js 和 npx。`--global` 表示为当前用户的所有项目安装此技能。请开启新会话并要求智能体加载 `veridex` 技能。
@@ -136,7 +136,7 @@ claude plugin install veridex@veridex-community
 <details>
 <summary><strong>手动安装与示例</strong></summary>
 
-请在助手可以访问的环境中使用 Python 3.10 或更高版本。以下命令适用于首次安装。使用 Claude Code 时，请将最后两条命令中的目标目录改为 `~/.claude/skills/`。
+请在助手可以访问的环境中使用 Python 3.11 或更高版本。以下命令适用于首次安装。使用 Claude Code 时，请将最后两条命令中的目标目录改为 `~/.claude/skills/`。
 
 ```bash
 git clone https://github.com/youseefhamdi/Veridex-Skill.git

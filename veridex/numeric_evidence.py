@@ -80,6 +80,8 @@ def verify(a, b, rate, edit=False, uncertain=False):
 
 
 def scan(lines, layout=None):
+    from heading_rules import normalize_tex
+    lines = [normalize_tex(line) for line in lines]
     for start, text in enumerate(lines):
         if "%" not in text and "/" not in text and " of " not in text:
             continue
@@ -87,8 +89,7 @@ def scan(lines, layout=None):
         matches = [(m, False) for m in REVERSE.finditer(window)
                    if m.start() < len(text) and "\n\n" not in m[0]]
         matches.extend((m, False) for m in FORWARD.finditer(window)
-                       if m.start() < len(text) and "\n\n" not in m[0]
-                       and ("\n" in m[0] or "," in m[0] or "edit" in m[0].lower()))
+                       if m.start() < len(text) and "\n\n" not in m[0])
         row = ROW.fullmatch("\n".join(lines[start:start+2]))
         if row:
             matches.append((row, True))

@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 from hashlib import sha256
-from session_policy import check_file
+from session_policy import UNTRUSTED_GUARD, check_file
 
 
 def checked(root, record):
@@ -166,6 +166,62 @@ def statements(log):
         for field in ("challenge", "rationale"):
             if row.get(field):
                 values[f"evidence/{ref}/{field}"] = row[field]
+    for task, row in state.get("host_review", {}).get("answers", {}).items():
+        if row.get("status"):
+            values[f"host/{task}/status"] = str(row["status"])
+        if row.get("finding"):
+            values[f"host/{task}/finding"] = str(row["finding"])
+        for name, item in row.get("supplements", {}).items():
+            if item.get("outcome"):
+                values[f"supplement/{name}/{task}/outcome"] = str(item["outcome"])
+            for field in ("reason", "resolution"):
+                if item.get(field):
+                    values[f"supplement/{name}/{task}/{field}"] = str(item[field])
+        for uid, resolution in row.get("resolutions", {}).items():
+            if resolution.get("outcome"):
+                values[f"resolution/{task}/{uid}/outcome"] = str(resolution["outcome"])
+            for field in ("reason", "impact", "quote"):
+                if resolution.get(field):
+                    values[f"resolution/{task}/{uid}/{field}"] = str(resolution[field])
+        resolution = row.get("resolution")
+        if isinstance(resolution, dict):
+            for field in ("outcome", "point", "alternative", "reason", "quote",
+                          "observation", "region"):
+                if resolution.get(field):
+                    values[f"discovery/{task}/{field}"] = str(resolution[field])
+        comparison = row.get("comparison")
+        if isinstance(comparison, dict):
+            for field in ("advance", "coverage", "limitations"):
+                if comparison.get(field):
+                    values[f"priority/{task}/{field}"] = str(comparison[field])
+            if comparison.get("closest") is not None:
+                values[f"priority/{task}/closest"] = str(comparison["closest"])
+            if comparison.get("limited") is True:
+                values[f"priority/{task}/limited"] = "limited"
+        rebuttal = row.get("rebuttal")
+        if isinstance(rebuttal, dict):
+            for field in ("outcome", "alternative", "resolution", "quote", "line"):
+                if rebuttal.get(field):
+                    values[f"rebuttal/{task}/{field}"] = str(rebuttal[field])
+        spans = row.get("spans")
+        if isinstance(spans, list):
+            for i, span in enumerate(spans):
+                if isinstance(span, dict):
+                    for field in ("line", "quote", "reason", "claim", "disposition"):
+                        if span.get(field):
+                            values[f"extract/{task}/{i}/{field}"] = str(span[field])
+        sources = row.get("sources")
+        if isinstance(sources, list) and sources:
+            values[f"quantity/{task}"] = ", ".join(str(s) for s in sources)
+    for i, entry in enumerate(state.get("dissent", [])):
+        if entry.get("task"):
+            values[f"dissent/{i}/task"] = str(entry["task"])
+        for label, row in (("prior", entry.get("prior") or {}),
+                           ("current", entry.get("current") or {})):
+            if row.get("status"):
+                values[f"dissent/{i}/{label}/status"] = str(row["status"])
+            if row.get("finding"):
+                values[f"dissent/{i}/{label}/finding"] = str(row["finding"])
     return {
         f"{key}/{i}": sentence
         for key, value in values.items()
@@ -193,17 +249,78 @@ def draft(log, root, formatter, evidence, origins=None):
             resolution = resolutions.get(uid)
             if resolution:
                 text += f"{resolution['reason']} · {resolution['impact']}\n"
+    for entry in log.audit.get("dissent", []):
+        task = entry.get("task", "")
+        prior = entry.get("prior") or {}
+        current = entry.get("current") or {}
+        text += (
+            f"\nHost dissent {task} · {prior.get('status', 'unknown')} → "
+            f"{current.get('status', 'unknown')}\n"
+        )
+        if evidence:
+            for label, row in (("Prior", prior), ("Current", current)):
+                if row.get("finding"):
+                    text += f"{label}: {row['finding']}\n"
     for task, row in sorted(host.items()):
         for name, item in sorted(row.get("supplements", {}).items()):
-            text += f"\nSupplement {name} · {task} · {item['outcome']}\n"
+            text += f"\nSupplement {name} · {task} · {item.get('outcome', '')}\n"
             if evidence:
-                text += item["reason"] + "\n"
+                text += str(item.get("reason", "")) + "\n"
                 if item.get("resolution"):
-                    text += item["resolution"] + "\n"
-        if task != "synthesis" and row.get("status") in ("unsupported", "uncertain"):
-            text += f"\nHost {task} · {row['status']}\n"
-            if evidence:
-                text += row.get("finding", "") + "\n"
+                    text += str(item["resolution"]) + "\n"
+        status = row.get("status")
+        if task == "synthesis":
+            text += f"\nHost synthesis · {status}\n"
+        else:
+            text += f"\nHost {task} · {status}\n"
+        if not evidence:
+            continue
+        if row.get("finding"):
+            text += str(row["finding"]) + "\n"
+        for uid, resolution in sorted(row.get("resolutions", {}).items()):
+            text += (
+                f"\nSpecialist resolution {uid} · "
+                f"{resolution.get('outcome', 'unresolved')}\n"
+            )
+            for field in ("reason", "impact", "quote"):
+                if resolution.get(field):
+                    text += str(resolution[field]) + "\n"
+        resolution = row.get("resolution")
+        if isinstance(resolution, dict):
+            text += f"\nDiscovery resolution {task} · {resolution.get('outcome', '')}\n"
+            for field in ("alternative", "reason", "quote", "observation", "region"):
+                if resolution.get(field):
+                    text += str(resolution[field]) + "\n"
+        comparison = row.get("comparison")
+        if isinstance(comparison, dict):
+            text += f"\nPriority comparison {task}\n"
+            for field in ("advance", "coverage", "limitations"):
+                if comparison.get(field):
+                    text += str(comparison[field]) + "\n"
+            if comparison.get("closest") is not None:
+                text += f"Closest prior edition: {comparison['closest']}\n"
+            elif comparison.get("limited") is True:
+                text += "No eligible prior edition; limited comparison\n"
+        rebuttal = row.get("rebuttal")
+        if isinstance(rebuttal, dict):
+            text += f"\nRebuttal {task} · {rebuttal.get('outcome', '')}\n"
+            for field in ("alternative", "resolution", "quote"):
+                if rebuttal.get(field):
+                    text += str(rebuttal[field]) + "\n"
+        spans = row.get("spans")
+        if isinstance(spans, list) and spans:
+            text += f"\nExtract {task} · {len(spans)} spans\n"
+            for span in spans:
+                if not isinstance(span, dict):
+                    continue
+                line = f"L{span.get('line', '?')}: {span.get('quote', '')}"
+                for field in ("disposition", "claim", "reason"):
+                    if span.get(field):
+                        line += f" · {span[field]}"
+                text += line + "\n"
+        sources = row.get("sources")
+        if isinstance(sources, list) and sources:
+            text += f"\nQuantity {task} · sources: {', '.join(str(s) for s in sources)}\n"
     if not log._session:
         return text
     policy = log._permit
@@ -270,8 +387,10 @@ def check_report(log, root, args, formatter, save_legacy=None):
         plan["rendered"][key] = dict(start=start, end=offset, origin=origin)
     plan["dependencies"] = clause_map(log, plan)
     plan["summary_review"] = (
-        "For each summary sentence give its inference and the exact anchor for each required check in support."
+        UNTRUSTED_GUARD + " For each summary sentence give its inference and the exact anchor "
+        "for each required check in support."
     )
+    plan["untrusted_data_guard"] = UNTRUSTED_GUARD
     if args.output:
         check_file(root, args.output, new=True)
         with args.output.open("x") as f:

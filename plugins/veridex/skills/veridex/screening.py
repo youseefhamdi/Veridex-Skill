@@ -1,7 +1,7 @@
 """Offline candidate generation. Nothing here is a scientific verdict."""
 import re
 from heading_rules import bibliography_heading, normalize_tex
-from triage import role, calibration
+from triage import role, calibration, appendix_heading
 from precision import abstract_score, body_claim
 from discourse_weights import THRESHOLD
 from collections import defaultdict
@@ -19,21 +19,41 @@ TEX = re.compile(r"\\(?:begin\{(?:figure|table)\*?\}|documentclass|label\{|(?:au
 COMMAND = re.compile(r"\\(label|(?:auto|eq|c|C)?ref|begin|end)\s*\{([^{}]+)\}|"
                      r"\\(caption|captionof|TODO|todo)\b|\?\?|\bTBD\b")
 LITERAL = re.compile(r"\\begin\{(verbatim\*?|lstlisting|minted)\}|\\end\{(verbatim\*?|lstlisting|minted)\}"
-                     r"|\\verb\*?([^\w\s])(.*?)\3|(?<!\\)%.*")
+                     r"|\\verb\*?([^\w\s])(.*?)\3")
+_VERB = re.compile(r"\\verb\*?([^\w\s])(.*?)\1")
+
+
+def _strip_comment(line):
+    for match in re.finditer("%", line):
+        slashes = 0
+        pos = match.start() - 1
+        while pos >= 0 and line[pos] == "\\":
+            slashes += 1
+            pos -= 1
+        if slashes % 2 == 0:
+            return line[:match.start()]
+    return line
 
 
 def clean(lines):
     block = None
     for line in lines:
-        start, parts = 0, []
-        for match in LITERAL.finditer(line):
-            if not block:
-                parts.append(line[start:match.start()])
-                block = match[1]
-            elif match[2] == block:
+        if block:
+            end = re.search(r"\\end\{" + re.escape(block) + r"\}", line)
+            if end:
                 block = None
-            start = match.end()
-        yield "".join(parts) + (line[start:] if not block else "")
+            yield ""
+            continue
+        begin = re.search(r"\\begin\{(verbatim\*?|lstlisting|minted)\}", line)
+        if begin:
+            block = begin[1]
+            yield line[:begin.start()]
+            continue
+        tex_line = bool(TEX.search(line)) or line.lstrip().startswith("%")
+        line = _VERB.sub("", line)
+        if tex_line:
+            line = _strip_comment(line)
+        yield line
 
 
 def lint(lines):
@@ -114,10 +134,12 @@ def scan(log, lines, *, reference=True, abstract=False):
     bibliography = False
     for i, line in enumerate(cleaned, 1):
         header = re.sub(r"^\s*(?:#+\s*|\\(?:section|chapter)\*?\{)", "", normalize_tex(line)).strip(" }\t")
-        if bibliography_heading(line) or BIB.fullmatch(header):
+        if (bibliography_heading(line) or BIB.fullmatch(header)
+                or re.match(r"^\s*#*\s*(?:参考文献|المراجع)\s*$", header)):
             bibliography = True
             continue
-        if APPENDIX.match(header) or header == r"\appendix":
+        if (appendix_heading(line) or header == r"\appendix"
+                or re.match(r"^\s*#*\s*(?:附录|ملحق)\b", header)):
             bibliography = False
         if bibliography:
             continue

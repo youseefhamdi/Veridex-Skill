@@ -136,6 +136,7 @@ def create(root, permit, grant, data, steps=()):
         )
         db.execute("CREATE TABLE steps(n INTEGER PRIMARY KEY,body TEXT NOT NULL)")
         db.execute("CREATE TABLE queue(id TEXT PRIMARY KEY,body TEXT NOT NULL)")
+        db.execute("CREATE TABLE step_operations(token TEXT PRIMARY KEY,body TEXT NOT NULL)")
         create_ledger(db)
         db.execute(
             "INSERT INTO session VALUES(?,?,2,0,?,NULL,NULL)",
@@ -180,6 +181,10 @@ def load(root, *, version=VERSION):
     from reviewer_memory import ReviewLog
 
     policy.authorize(root)
+    marker = root / ".confidential"
+    marked = marker.exists() or marker.is_symlink()
+    if marked:
+        session_policy.check_marker(root, marker)
     if any(root.glob(".veridex-pending-*.md")):
         with publication_lock(root) as fd:
             policy.authorize(root, "export")
@@ -189,12 +194,17 @@ def load(root, *, version=VERSION):
         sid, rev, body = db.execute("SELECT id,rev,body FROM session").fetchone()
         if policy.authorize(root)[0]["id"] != sid:
             raise ValueError("Session identity changed")
-        log = ReviewLog.model_validate_json(body)
+        try:
+            log = ReviewLog.model_validate_json(body)
+        except Exception:
+            raise ValueError("Invalid session state") from None
         log._permit = policy.authorize(root)[1]
         if log.audit.get("policy") != log._permit:
             raise ValueError("Session policy mismatch")
         if bool(log.audit.get("confidential")) != log._permit["confidential"]:
             raise ValueError("Confidentiality mismatch")
+        if log._permit["confidential"] and not marked:
+            raise ValueError("Restore the missing confidential session marker")
         expected = log.audit.get("legacy_history_digest")
         if expected and policy.digest(log.audit.get("legacy_history")) != expected:
             raise ValueError("Migrated history integrity mismatch")
@@ -205,6 +215,17 @@ def load(root, *, version=VERSION):
         log._queue = {
             k: json.loads(s) for k, s in db.execute("SELECT id,body FROM queue")
         }
+        try:
+            stored = {
+                k: json.loads(v)
+                for k, v in db.execute("SELECT token,body FROM step_operations")
+            }
+        except sqlite3.OperationalError:
+            stored = {}
+        legacy = log.audit.get("step_operations")
+        if isinstance(legacy, dict):
+            stored = {**legacy, **stored}
+        log._step_operations = stored
         return log
 
 
@@ -227,6 +248,15 @@ def commit(root, log, *, step=None, report=None):
         if step is not None:
             db.execute(
                 "INSERT INTO steps VALUES(?,?)", (step["step"], json.dumps(step))
+            )
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS step_operations(token TEXT PRIMARY KEY,body TEXT NOT NULL)"
+        )
+        operations = getattr(log, "_step_operations", None)
+        if isinstance(operations, dict):
+            db.executemany(
+                "INSERT OR REPLACE INTO step_operations VALUES(?,?)",
+                ((token, json.dumps(value)) for token, value in operations.items()),
             )
         db.executemany(
             "INSERT OR REPLACE INTO queue VALUES(?,?)",

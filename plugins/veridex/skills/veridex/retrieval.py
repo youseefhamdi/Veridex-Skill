@@ -1,6 +1,7 @@
 """Paper-local retrieval. Retrieval scores never establish truth."""
 import re
 from heading_rules import bibliography_heading, normalize_tex
+from triage import appendix_heading
 from collections import Counter, defaultdict
 from math import log, isfinite
 from scientific import execute
@@ -84,9 +85,9 @@ class Graph:
         mentions = []
         targets = defaultdict(list)
         for i, line in enumerate(lines,1):
-            if bibliography_heading(line) or BIB.match(line):
+            if bibliography_heading(line):
                 bibliography = True
-            if re.match(r"^\s*#*\s*(appendix|supplement)",normalize_tex(line),re.I):
+            if appendix_heading(line):
                 bibliography = False
             if bibliography:
                 m = re.match(r"^\s*(?:\[(\d+)\]|(\d+)\.)\s+",line)

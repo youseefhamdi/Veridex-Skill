@@ -1,6 +1,7 @@
 """Sentence routing. Keep the broad evidence pool separate from claim predictions."""
 import re
-from triage import METHOD, MODAL, RELATION, MEASURE, GENERAL
+from triage import METHOD, MODAL, RELATION, MEASURE, GENERAL, appendix_heading
+from heading_rules import bibliography_heading
 
 INTERPRET = re.compile(
     r"\b(?:suggest\w*|demonstrat\w*|indicat\w*|imply|implies|reveal\w*|highlight\w*|"
@@ -56,11 +57,12 @@ CONTRIBUTION = re.compile(
 
 
 def body_claim(text, previously_flagged):
+    # Questions never enter the claim queue, even when they mention a method.
+    if text.rstrip().endswith(("?","؟","？")):
+        return False
     # Preserve evidence links even for procedural text, but move it out of the claim queue.
     if INTERPRET.search(text) or CONTRIBUTION.search(text):
         return True
-    if text.rstrip().endswith(("?","؟")):
-        return False
     if METHOD.search(text) or PROTOCOL.search(text):
         return False
     if DISPLAY.search(text) and not (RELATION.search(text) or MODAL.search(text) or STRONG.search(text)):
@@ -106,9 +108,9 @@ def specific(assertion,lines):
     ranked=[]
     bib=False
     for i,line in enumerate(lines,1):
-        if re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
+        if bibliography_heading(line):
             bib=True
-        if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement)\b",line,re.I):
+        if appendix_heading(line):
             bib=False
         if bib:
             continue

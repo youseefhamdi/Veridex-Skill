@@ -11,8 +11,8 @@ _PERCENT = r"\s*(?:\\%|%)"
 _EQUATION = re.compile(
     rf"(?<![\w.%])(?P<a>{_NUMBER}){_PERCENT}\s*"
     rf"(?P<op>[+\-{_MINUS}])\s*"
-    rf"(?P<b>{_NUMBER}){_PERCENT}\s*=\s*"
-    rf"(?P<c>{_NUMBER}){_PERCENT}(?![\w%])"
+    rf"(?:\(\s*(?P<b>{_NUMBER}){_PERCENT}\s*\)|(?P<b2>{_NUMBER}){_PERCENT})\s*=\s*"
+    rf"(?:\(\s*(?P<c>{_NUMBER}){_PERCENT}\s*\)|(?P<c2>{_NUMBER}){_PERCENT})(?![\w%])"
 )
 
 _MATH_NEIGHBORS = frozenset("+-−*/×·÷=<>")
@@ -35,7 +35,16 @@ _RELATIVE_CUE = re.compile(
 _TRAILING_RELATIVE = re.compile(
     r"^\s*(?:\(\s*)?(?:more|less|higher|lower)\b", re.IGNORECASE
 )
-_TRAILING_OF = re.compile(r"^\s*of\b", re.IGNORECASE)
+_TRAILING_OF = re.compile(
+    r"^\s*of\s+(?:the\s+)?(?:total|whole|base|baseline|population|sample|cohort|"
+    r"original|previous|initial|value|mean|median|average|budget|pool|all)\b",
+    re.IGNORECASE)
+_RELATIVE_NUMBER_CHANGE = re.compile(
+    r"\b\d+(?:\.\d+)?\s*%\s+(?:(?:relative|percentage|absolute)\s+)?"
+    r"(?:increase|decrease|change|growth|rise|drop|gain|loss|improvement|reduction)\b",
+    re.IGNORECASE)
+_RELATIVE_PHRASE = re.compile(
+    r"\brelative\s+(?:to|increase|decrease|change|growth|difference)\b", re.IGNORECASE)
 
 
 def _is_bullet(text: str, start: int) -> bool:
@@ -53,13 +62,17 @@ def _touches_other_math(text: str, start: int, end: int) -> bool:
 
 
 def _near_relative_claim(text: str, start: int, end: int) -> bool:
-    before = _CLAUSE_BREAK.split(text[max(0, start - 80):start])[-1]
+    before = re.split(r"[;!?\n]|\.(?=\s|$)", text[max(0, start - 80):start])[-1]
     after = _CLAUSE_BREAK.split(text[end:end + 80])[0]
-    if _RELATIVE_CHANGE.search(before) or _RELATIVE_CHANGE.search(after):
+    if _RELATIVE_CHANGE.search(after) or _RELATIVE_CUE.search(after):
         return True
-    if _RELATIVE_CUE.search(before) or _RELATIVE_CUE.search(after):
+    if _TRAILING_RELATIVE.match(after) or _TRAILING_OF.match(after):
         return True
-    return bool(_TRAILING_RELATIVE.match(after) or _TRAILING_OF.match(after))
+    if _RELATIVE_CUE.search(before) or _RELATIVE_PHRASE.search(before):
+        return True
+    if _RELATIVE_NUMBER_CHANGE.search(before):
+        return True
+    return False
 
 
 def _decimal(token: str) -> Decimal:
@@ -67,7 +80,8 @@ def _decimal(token: str) -> Decimal:
 
 
 def invalid_percent_sums(text: str) -> list[str]:
-    """Return erroneous explicit A% +/- B% = C% substrings from *text*."""
+    """Return erroneous explicit percentage equations and percent-of statements."""
+    from prose_math import percent_of_errors
     errors: list[str] = []
     for match in _EQUATION.finditer(text):
         start, end = match.span()
@@ -76,11 +90,12 @@ def invalid_percent_sums(text: str) -> list[str]:
         if _near_relative_claim(text, start, end):
             continue
         left = _decimal(match.group("a"))
-        right = _decimal(match.group("b"))
-        claimed = _decimal(match.group("c"))
+        right = _decimal(match.group("b") or match.group("b2"))
+        claimed = _decimal(match.group("c") or match.group("c2"))
         with localcontext() as context:
             context.prec = max(28, len(match.group()) + 2)
             actual = left + right if match.group("op") == "+" else left - right
         if actual != claimed:
             errors.append(match.group(0))
+    errors.extend(percent_of_errors(text))
     return errors

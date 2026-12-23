@@ -7,6 +7,7 @@ import contracts
 from pathlib import Path
 
 from allocation import cover, coverage_floor, risk
+from session_policy import guard
 
 
 
@@ -269,6 +270,8 @@ def plan(log, root, budget, *, pinned=None):
                 if name in selected:
                     selected[name]["question_revision"] = revision
         identity.extend([log._session[0],log.audit.get("generation",0),log.audit.get("inventory",{})])
+    for task in selected.values():
+        task["instruction"] = guard(task.get("instruction", ""))
     signature = fingerprint(identity)
     previous = log.audit.get("host_review", {})
     hashes = {}
@@ -276,7 +279,9 @@ def plan(log, root, budget, *, pinned=None):
     for key, task in selected.items():
         ref = key.split("/")[-1]
         # A new review request does not reset the dispute limit on unchanged evidence.
-        evidence_task = {k:v for k,v in task.items() if k != "question_revision"}
+        # Adaptive hints and question revision metadata are not evidence.
+        evidence_task = {k:v for k,v in task.items()
+                         if k not in ("question_revision", "competing_passages", "premises")}
         hashes[key] = fingerprint([log.audit["source"], log.audit.get("pdf"), evidence_task, bindings.get(key),
                                    log.audit.get("dossiers",{}).get(ref),
                                    log.audit.get("literature",{}).get(ref)])

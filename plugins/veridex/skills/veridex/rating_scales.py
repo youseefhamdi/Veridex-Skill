@@ -1,4 +1,5 @@
 """Conference scales shared by the CLI, models and demo."""
+import math
 from typing import Dict, List
 
 # ---------------------------------------------------------------------------
@@ -97,10 +98,11 @@ def get_valid_scores(conference: str) -> List:
 
 
 def validate_score(score, conference: str) -> None:
-    """Raise ValueError if score is not valid for the conference scale."""
+    """Raise ValueError if score is not a numeric value on the conference scale."""
     valid = get_valid_scores(conference)
-    if score not in valid:
-        scale = CONFERENCE_SCALES[conference.lower()]
+    scale = CONFERENCE_SCALES[conference.lower()]
+    if (isinstance(score, bool) or not isinstance(score, (int, float))
+            or not math.isfinite(score) or score not in valid):
         raise ValueError(
             f"Score {score} is not valid for {scale['name']}. "
             f"Valid scores: {valid}"
@@ -112,7 +114,10 @@ def format_score_with_scale(score, conference: str) -> str:
     key = conference.lower()
     scale = CONFERENCE_SCALES.get(key)
     if not scale:
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+            raise ValueError(f"Score {score} is not valid")
         return str(score)
+    validate_score(score, conference)
     label = scale["labels"].get(score, "")
     name = scale["name"]
     hi = max(scale["scores"])

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "veridex",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools.",
   "author": {
     "name": "youseefhamdi"
@@ -19,7 +19,7 @@
       "interface": {
         "displayName": "Veridex",
         "shortDescription": "Review scientific manuscripts",
-        "longDescription": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools. Requires Python 3.10+, Pydantic 2 and PyMuPDF. Use only with manuscripts you are authorized to share with your assistant.",
+        "longDescription": "Review scientific manuscripts, trace claims to evidence and check reviewer objections with local Python tools. Requires Python 3.11+, Pydantic 2 and PyMuPDF. Use only with manuscripts you are authorized to share with your assistant.",
         "category": "Scientific Research",
         "websiteURL": "https://github.com/youseefhamdi/Veridex-Skill",
         "supportURL": "https://github.com/youseefhamdi/Veridex-Skill/issues",

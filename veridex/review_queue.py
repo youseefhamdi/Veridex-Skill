@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 import host_review
 import discovery
+import point_refs
 import session_store as store
 from venue_policy import digest
 from session_policy import check_file
@@ -86,6 +87,18 @@ def reserve(log, root, budget, role, retry=None, question=None):
         raise ValueError(
             "Assignment pending. Resolve receipt or cancel before another dispatch."
         )
+    if role in ("self", "specialist") and any(
+        r["state"] == "accepted"
+        and r["key"]["role"] == role
+        and r["key"]["question"] == question
+        and r["key"]["generation"] == log.audit.get("generation", 0)
+        and r["key"]["plan"] == plan["plan"]
+        for r in log._queue.values()
+    ):
+        raise ValueError(
+            "Assignment already accepted for this plan. Reopen or change evidence; "
+            "a disputed evidence map or clause requires new evidence"
+        )
     attempt = uuid4().hex
     key = dict(
         version=1,
@@ -129,7 +142,7 @@ def reserve(log, root, budget, role, retry=None, question=None):
                 and k in plan["hashes"]
                 and prior.get("hashes", {}).get(k) == plan["hashes"][k]
                 and prior.get("revisions", {}).get(k) == revisions[k]
-                and k.split("/")[0] not in log.audit.get("reopened", [])
+                and not point_refs.affected_task(k, log.audit.get("reopened", []))
             }
             prior["carry"] = False
             break
@@ -431,8 +444,10 @@ def reopen(log, root, *, inventory=False):
     log.audit["generation"] = log.audit.get("generation", 0) + 1
     for row in log._queue.values():
         if row["state"] in ACTIVE and row["state"] != "unknown":
-            row["carry"] = inventory and row["state"] == "staged"
+            row["carry"] = bool(inventory and row["state"] == "staged")
             row["state"] = "superseded"
+        elif not inventory or row.get("carry"):
+            row["carry"] = False
     log.audit.pop("decision", None)
     store.commit(root, log)
 

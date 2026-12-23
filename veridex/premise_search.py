@@ -3,13 +3,21 @@ from collections import Counter,defaultdict
 from math import log
 import re
 from semantic import CUT,LOC,words
+from triage import bibliography_heading, appendix_heading
 
 class Search:
     def __init__(self,lines):
         self.lines=lines
         self.posts=defaultdict(list)
         self.refs=defaultdict(list)
+        bibliography=False
         for i,t in enumerate(lines,1):
+            if bibliography_heading(t):
+                bibliography=True
+            if appendix_heading(t):
+                bibliography=False
+            if bibliography:
+                continue
             bag=Counter(words(t))
             for w,f in bag.items():
                 self.posts[w].append((i,f,sum(bag.values())))

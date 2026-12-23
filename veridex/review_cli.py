@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+from stat import S_ISREG
 
 if TYPE_CHECKING:
     from reviewer_memory import ReviewLog
@@ -37,6 +38,7 @@ import journals
 from rating_scales import CONFERENCE_SCALES, DEFAULT_CONFERENCE, format_score_with_scale, get_valid_scores
 
 
+_STRICT_ENTRY = False
 STATE_FILE = "review_log.json"
 PAPER_FILE = "paper.md"
 REVIEW_FILE = "review.md"
@@ -58,24 +60,30 @@ def load_log(output_dir: str) -> ReviewLog:
     directory = Path(output_dir)
     if session_store.pilot(directory):
         return session_store.load(directory)
-    marked = (directory / ".confidential").exists()
     session_policy.check_permissions(directory)
     session_policy.check_file(directory, directory / STATE_FILE)
+    marker = directory / ".confidential"
+    marked = marker.exists() or marker.is_symlink()
+    if marked:
+        session_policy.check_marker(directory, marker)
     path = os.path.join(output_dir, STATE_FILE)
     if not os.path.exists(path):
         print(f"Error: {STATE_FILE} not found in {output_dir}. Run 'init' first.", file=sys.stderr)
         sys.exit(1)
     with open(path) as f:
         raw = f.read()
+    try:
         log = ReviewLog.model_validate_json(raw)
-        log._legacy_digest = audit.digest(raw.encode())
+    except Exception:
+        raise ValueError("Invalid session state") from None
+    log._legacy_digest = audit.digest(raw.encode())
     from assigned_policy import enforce
     enforce(log.audit.get("policy") or {})
     if log.audit.get("confidential"):
         if not marked:
             raise ValueError("Restore the missing confidential session marker")
         session_policy.check_permissions(directory)
-        for name in (STATE_FILE, PAPER_FILE, STEPS_FILE, "verification_usage.jsonl"):
+        for name in (STATE_FILE, PAPER_FILE, STEPS_FILE, STEPS_MD, "verification_usage.jsonl"):
             path = directory / name
             if path.exists() or path.is_symlink():
                 session_policy.check_file(directory, path)
@@ -184,68 +192,15 @@ def split_ops(value: str) -> list:
 
 def convert_pdf_to_text(pdf_path: str) -> str:
     """Read geometrically sorted text using the same isolated intake gate."""
-    from pdf_guard import parse
-    return "\n\n".join(parse(Path(pdf_path).read_bytes(), "sorted"))
+    from pdf_guard import LIMIT, parse
+    import text_guard
+    return "\n\n".join(parse(text_guard.read_regular_bytes(pdf_path, LIMIT), "sorted"))
 
 
-def resolve_tex_inputs(tex_path: str) -> str:
-    r"""Recursively resolve \input{...} and \include{...} in a .tex file.
-
-    Replaces each \input{path} or \include{path} with the contents of the
-    referenced file (adding .tex extension if missing). Resolves paths
-    relative to the directory of the file containing the directive.
-    Handles nested \input statements up to 10 levels deep.
-
-    Args:
-        tex_path: Absolute or relative path to the root .tex file.
-
-    Returns:
-        The fully expanded LaTeX source as a single string.
-    """
-    tex_path = os.path.realpath(tex_path)
-    project_root = Path(tex_path).parent
-
-    # Track files to prevent infinite recursion
-    _seen = set()
-
-    def _resolve(filepath: str, depth: int = 0) -> str:
-        if depth > 10:
-            return f"% [review_cli] max include depth exceeded: {filepath}\n"
-
-        filepath = os.path.realpath(filepath)
-        if not Path(filepath).is_relative_to(project_root):
-            raise ValueError("LaTeX include is outside the manuscript directory")
-        if filepath in _seen:
-            return f"% [review_cli] circular include skipped: {filepath}\n"
-
-        if not os.path.isfile(filepath):
-            return f"% [review_cli] file not found: {filepath}\n"
-
-        with open(filepath, encoding="utf-8", errors="replace") as f:
-            text = f.read()
-
-        base_dir = os.path.dirname(filepath)
-
-        # Match \input{...} and \include{...} (ignoring commented-out lines)
-        pattern = re.compile(r'\\(?:input|include)\s*\{([^}]+)\}', re.MULTILINE)
-
-        def _replace(match):
-            ref = match.group(1).strip()
-            # Add .tex extension if not present
-            if not os.path.splitext(ref)[1]:
-                ref += ".tex"
-            child_path = os.path.join(base_dir, ref)
-            return _resolve(child_path, depth + 1)
-
-        _seen.add(filepath)
-        try:
-            return "".join(pattern.sub(_replace, line[:m.start()]) + line[m.start():]
-                           if (m := re.search(r"(?<!\\)%", line)) else pattern.sub(_replace, line)
-                           for line in text.splitlines(keepends=True))
-        finally:
-            _seen.remove(filepath)
-
-    return _resolve(tex_path)
+def resolve_tex_inputs(tex_path: str, *, missing=None) -> str:
+    r"""Expand \input/\include with fd-safe containment and size limits."""
+    import text_guard
+    return text_guard.resolve_tex_inputs(tex_path, missing=missing)
 
 
 def make_output_dir_name(paper_path: str) -> str:
@@ -394,11 +349,16 @@ def cmd_init(args):
     if args.confirm_pair and not args.pdf:
         raise ValueError("--confirm-pair requires --pdf")
     if args.confidential or args.pilot:
-        # Probe the destination filesystem before reading any source bytes.
-        parent = Path(args.dir).absolute().parent if args.dir else Path.cwd()
-        parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=parent) as probe:
-            session_policy.check_permissions(Path(probe))
+        # Validate the actual destination parent before reading any source bytes.
+        parent = Path(args.dir).absolute().parent if getattr(args, "dir", None) else Path.cwd()
+        if not parent.exists():
+            parent.mkdir(parents=True, exist_ok=True)
+            if os.name == "posix":
+                try:
+                    parent.chmod(0o700)
+                except OSError:
+                    pass
+        session_policy.check_parent(parent / "session")
     input_path = args.paper
     if not os.path.exists(input_path):
         print(f"Error: path not found: {input_path}", file=sys.stderr)
@@ -434,9 +394,9 @@ def cmd_init(args):
             print(f"Found root tex file: {input_path}")
 
     if args.confidential:
-        session_policy.check_source(Path(input_path))
+        session_policy.check_source(Path(input_path), strict=True)
         if args.pdf:
-            session_policy.check_source(Path(args.pdf))
+            session_policy.check_source(Path(args.pdf), strict=True)
 
     # Stage a replacement only after the input has been validated.
     explicit_dir = getattr(args, "dir", None)
@@ -455,7 +415,11 @@ def cmd_init(args):
         sys.exit(1)
 
     root = Path(output_dir)
+    if args.confidential or args.pilot:
+        session_policy.check_parent(root)
     root.parent.mkdir(parents=True, exist_ok=True)
+    if args.confidential or args.pilot:
+        session_policy.check_parent(root)
     if root.is_symlink() or (root.exists() and not root.is_dir()):
         raise ValueError("Use a dedicated output directory")
     if root.exists() and any(root.iterdir()):
@@ -469,6 +433,33 @@ def cmd_init(args):
             raise ValueError("Use a dedicated session folder outside the input and working directories")
 
     ext = os.path.splitext(input_path)[1].lower()
+    try:
+        source_stat = Path(input_path).stat()
+    except OSError:
+        raise ValueError("Use a readable regular source file") from None
+    if (
+        Path(input_path).is_symlink()
+        or not S_ISREG(source_stat.st_mode)
+        or source_stat.st_size == 0
+    ):
+        raise ValueError("Use a nonempty regular source file")
+    if ext == ".pdf" and source_stat.st_size > 64 * 1024 * 1024:
+        raise ValueError("PDF must be nonempty and at most 64 MiB")
+    if ext != ".pdf" and source_stat.st_size > 32 * 1024 * 1024:
+        raise ValueError("Source must be nonempty and at most 32 MiB")
+    if args.pdf:
+        pdf_source = Path(args.pdf)
+        try:
+            pdf_stat = pdf_source.stat()
+        except OSError:
+            raise ValueError("Use a readable regular PDF") from None
+        if (
+            pdf_source.is_symlink()
+            or not S_ISREG(pdf_stat.st_mode)
+            or pdf_stat.st_size == 0
+            or pdf_stat.st_size > 64 * 1024 * 1024
+        ):
+            raise ValueError("PDF must be a regular file at most 64 MiB")
 
     if ext == ".pdf" or args.pdf:
         try:
@@ -476,9 +467,13 @@ def cmd_init(args):
         except ImportError as error:
             raise ValueError("PDF review requires pymupdf>=1.24") from error
 
+    import text_guard
+
     pdf_data = page_texts = None
+    text_findings = []
+    missing_includes = []
     if ext == ".pdf":
-        pdf_data = Path(input_path).read_bytes()
+        pdf_data = text_guard.read_regular_bytes(input_path, 64 * 1024 * 1024)
         page_texts = audit.extract_pages(pdf_data)
         if args.layout:
             from pdf_guard import parse
@@ -488,10 +483,19 @@ def cmd_init(args):
     elif ext == ".tex":
         if not args.confidential:
             print(f"Resolving \\input/\\include in {input_path}...")
-        text = resolve_tex_inputs(input_path)
+        expanded = resolve_tex_inputs(input_path, missing=missing_includes)
+        sanitized = text_guard.sanitize_text(expanded, "tex")
+        if sanitized.quarantined:
+            raise text_guard.TextQuarantine(sanitized)
+        text = sanitized.text
+        text_findings = list(sanitized.findings)
     elif ext in (".md", ".txt", ".markdown"):
-        with open(input_path, encoding="utf-8") as f:
-            text = f.read()
+        kind = "md" if ext in (".md", ".markdown") else "text"
+        sanitized = text_guard.load_text(input_path, kind)
+        if sanitized.quarantined:
+            raise text_guard.TextQuarantine(sanitized)
+        text = sanitized.text
+        text_findings = list(sanitized.findings)
     else:
         print(f"Error: unsupported format '{ext}'. Use .pdf, .tex, or .md", file=sys.stderr)
         sys.exit(1)
@@ -502,6 +506,8 @@ def cmd_init(args):
     pdf = input_path if ext == ".pdf" else args.pdf
     if ext == ".pdf" and args.pdf:
         raise ValueError("Use --pdf only with text or LaTeX input")
+    if args.confidential or args.pilot:
+        session_policy.check_parent(root)
     with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
         staged = Path(tmp) / "session"
         staged.mkdir(mode=0o700)
@@ -510,6 +516,13 @@ def cmd_init(args):
             raise ValueError("Keep the source PDF outside the session directory")
         state = audit.prepare(staged, text, pdf, args.allow_search,
                                   pdf_data=pdf_data, page_texts=page_texts)
+        if missing_includes or text.startswith("% [review_cli] file not found:"):
+            state["incomplete_latex"] = True
+        if text_findings:
+            state["text_security"] = {
+                "summary": text_guard.summarize_findings(text_findings),
+                "findings": text_findings,
+            }
         if policy:
             state["policy"] = policy
         if args.confirm_pair:
@@ -538,6 +551,8 @@ def cmd_init(args):
         if root.exists() and any(root.iterdir()):
             backup = Path(tempfile.mkdtemp(prefix=root.name + ".previous-", dir=root.parent)) / "session"
             root.rename(backup)
+        if args.confidential or args.pilot:
+            session_policy.check_parent(root)
         try:
             staged.replace(root)
         except OSError:
@@ -744,36 +759,55 @@ def cmd_show(args):
     print(log.build_context(detailed=args.detailed))
 
 
+def _atomic_write_text(root, target, text):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile("w", dir=root, delete=False, encoding="utf-8") as stream:
+            temporary = stream.name
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+        temporary = None
+    finally:
+        if temporary is not None:
+            Path(temporary).unlink(missing_ok=True)
+
+
 def write_review(log, output_dir, filename, include_evidence):
     if log.audit.get("confidential"):
         include_evidence = False
 
-    if Path(filename).name != filename or not filename.endswith(".md") or filename in (PAPER_FILE, STEPS_MD):
+    if (Path(filename).name != filename or not filename.endswith(".md")
+            or filename in (PAPER_FILE, STEPS_MD) or session_policy.reserved_name(filename)):
         raise ValueError("Use a separate Markdown filename in the session directory")
-    target = Path(output_dir) / filename
+    root = Path(output_dir)
+    target = root / filename
     if target.is_symlink():
         raise ValueError("Cannot export through a symlink")
     if log._session or log.audit.get("contracts"):
         import review_scope
         from hashlib import sha256
-        text = review_scope.draft(log, Path(output_dir), format_review, include_evidence)
+        text = review_scope.draft(log, root, format_review, include_evidence)
         proof = log.audit.get("proofread", {})
         if (not review_scope.verified(log) or proof["evidence"] != include_evidence
                 or proof["draft_digest"] != sha256(text.encode()).hexdigest()):
             raise ValueError("Verify report sentences with proofread for this export variant")
         if log._session:
-            log._export=session_store.publish(Path(output_dir),log,filename,text)
+            log._export = session_store.publish(root, log, filename, text)
+            try:
+                audit.trim_cache(log, root)
+            except (OSError, ValueError) as exc:
+                print(f"Warning: page preview cleanup failed: {exc}", file=sys.stderr)
             return text
     else:
-        appendix = audit.report(log, Path(output_dir), include_evidence)
+        appendix = audit.report(log, root, include_evidence)
         text = format_review(log, include_evidence=include_evidence) + appendix
+    _atomic_write_text(root, target, text)
     if filename not in log.audit["exports"]:
         log.audit["exports"].append(filename)
         save_log(log, output_dir)
-    with tempfile.NamedTemporaryFile("w", dir=output_dir, delete=False, encoding="utf-8") as f:
-        f.write(text)
-    os.replace(f.name, target)
-    audit.trim_cache(log, Path(output_dir))
+    audit.trim_cache(log, root)
     return text
 
 
@@ -786,19 +820,43 @@ def cmd_export(args):
     print(f"Review exported → {out_path}")
 
 
+def _append_step_jsonl(root, path, rec):
+    root = Path(root)
+    path = Path(path)
+    if path.is_symlink() or path.resolve().parent != root.resolve():
+        raise ValueError("Use a regular file directly inside the session directory")
+    if path.exists():
+        session_policy.check_file(root, path)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(path, flags, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("Use a regular file directly inside the session directory")
+        data = (json.dumps(rec, ensure_ascii=False) + "\n").encode()
+        while data:
+            data = data[os.write(fd, data):]
+    finally:
+        os.close(fd)
+
+
 def cmd_step(args):
     """Append one investigation step to the trajectory record."""
     output_dir = get_output_dir(args)
+    root = Path(output_dir)
     log=load_log(output_dir)
-    audit.source(log, Path(output_dir))
+    audit.source(log, root)
     for field in (args.target, args.why, args.action, args.found):
         audit.required(field)
-    path = os.path.join(output_dir, STEPS_FILE)
+    path = root / STEPS_FILE
 
     n = 0
     if log._session:
         n=len(log._steps)
-    elif os.path.exists(path):
+    elif path.exists() or path.is_symlink():
+        session_policy.check_file(root, path)
         with open(path, encoding="utf-8") as f:
             n = sum(1 for line in f if line.strip())
 
@@ -815,7 +873,10 @@ def cmd_step(args):
             token = args.operation_id
             if not token.isascii() or not token.isprintable() or not token.strip() or token != token.strip() or len(token) > 128:
                 raise ValueError("Use a short nonempty operation ID")
-            operations = log.audit.setdefault("step_operations", {})
+            operations = getattr(log, "_step_operations", None)
+            if not isinstance(operations, dict):
+                operations = dict(log.audit.get("step_operations") or {})
+                log._step_operations = operations
             signature = venue_policy.digest({k:v for k,v in rec.items() if k != "step"})
             if token in operations:
                 prev = operations[token]
@@ -824,21 +885,25 @@ def cmd_step(args):
                 print(f"Step {prev['step']} recorded")
                 return
             operations[token] = dict(step=n+1, digest=signature)
-        session_store.commit(Path(output_dir),log,step=rec)
+        session_store.commit(root,log,step=rec)
         print(f"Step {n+1} recorded")
         return
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    _append_step_jsonl(root, path, rec)
     print(f"Step {rec['step']} recorded → {path}")
 
 
-def render_steps(output_dir: str) -> str | None:
-    """Render steps.jsonl as markdown. Returns the path, or None if no steps exist."""
-    path = os.path.join(output_dir, STEPS_FILE)
-    if not os.path.exists(path):
-        return None
-    with open(path, encoding="utf-8") as f:
-        steps = [json.loads(line) for line in f if line.strip()]
+def render_steps(output_dir: str, steps=None) -> str | None:
+    """Render steps.jsonl (or supplied pilot steps) as markdown."""
+    root = Path(output_dir)
+    path = root / STEPS_FILE
+    if steps is None:
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            session_policy.check_file(root, path)
+        if not path.exists():
+            return None
+        session_policy.check_file(root, path)
+        with open(path, encoding="utf-8") as f:
+            steps = [json.loads(line) for line in f if line.strip()]
     if not steps:
         return None
 
@@ -869,10 +934,24 @@ def render_steps(output_dir: str) -> str | None:
             parts += ["**Log operations.**", ""] + [f"- `{o}`" for o in s["ops"]] + [""]
         parts += ["---", ""]
 
-    out_path = os.path.join(output_dir, STEPS_MD)
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(parts))
-    return out_path
+    out_path = root / STEPS_MD
+    if out_path.is_symlink() or (
+        out_path.exists() and (not out_path.is_file() or out_path.stat().st_nlink != 1)
+    ):
+        raise ValueError("Use a regular file directly inside the session directory")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile("w", dir=root, delete=False, encoding="utf-8") as stream:
+            temporary = stream.name
+            stream.write("\n".join(parts))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, out_path)
+        temporary = None
+    finally:
+        if temporary is not None:
+            Path(temporary).unlink(missing_ok=True)
+    return str(out_path)
 
 
 def cmd_finalize(args):
@@ -887,7 +966,11 @@ def cmd_finalize(args):
         print(review_text)
 
     if log._session:
+        steps_path = None if log.audit.get("confidential") else render_steps(output_dir, log._steps)
         print(f"Review exported → {log._export}")
+        if steps_path:
+            print(f"Output folder: {output_dir}")
+            print(f"  {STEPS_MD}        — investigation steps (rendered from SQLite steps)")
         return
     # Render the trajectory, if any steps were recorded
     steps_path = None if log.audit.get("confidential") else render_steps(output_dir)
@@ -905,25 +988,63 @@ def cmd_finalize(args):
 PRIVATE_WRITES = {"adjudicate", "profile", "dossier", "add_claim", "add_question", "add_note", "update_claim", "resolve_question",
                   "step", "outline", "verify", "visual", "display", "panel_read", "math", "journal_check", "decision",
                   "remove", "science", "literature", "screen_exclude", "no_weakness", "host_plan", "host_review", "set_journal", "set_conference"}
+PROSE_WRITES = {"add_claim", "add_question", "add_note", "update_claim", "resolve_question",
+                "step", "outline", "verify", "visual", "display", "panel_read", "math",
+                "journal_check", "decision", "literature", "screen_exclude", "no_weakness"}
 
 
 def private_write(parser, session):
     """Run a single structured write without exposing values in process arguments or diagnostics."""
-    if not load_log(session).audit.get("confidential"):
-        raise ValueError("Use private writes only in a confidential session")
     try:
-        fields = json.load(sys.stdin)
-        if (not isinstance(fields, list) or not fields or not all(isinstance(v, str) for v in fields)
-                or fields[0] not in PRIVATE_WRITES):
-            raise ValueError("Invalid private operation")
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            log = load_log(session)
+            if not log.audit.get("confidential"):
+                raise ValueError("Use private writes only in a confidential session")
+            fields = json.load(sys.stdin)
+            if (not isinstance(fields, list) or not fields or not all(isinstance(v, str) for v in fields)
+                    or fields[0] not in PRIVATE_WRITES):
+                raise ValueError("Invalid private operation")
             parsed = parser.parse_args(["--dir", session, *fields])
             if parsed.dir != session or parsed.command != fields[0]:
                 raise ValueError("Invalid session")
-            if parsed.command == "literature" and any(
-                    value is not None and value is not False for key, value in vars(parsed).items()
-                    if key not in {"command", "dir", "claim", "comparison", "unavailable"}):
-                raise ValueError("Only a local limitation is allowed")
+            if parsed.command == "literature":
+                local_keys = {
+                    "command", "dir", "claim", "comparison", "unavailable", "query",
+                    "passage", "source_file", "published", "as_of", "relation", "standing",
+                }
+                external = any(
+                    getattr(parsed, key, None) not in (None, False)
+                    for key in ("url", "doi", "arxiv", "crossref", "crossref_file",
+                                "authors", "version", "retrieved")
+                )
+                if parsed.source_file is not None:
+                    if parsed.unavailable is not None or external or any(
+                        value not in (None, False)
+                        for key, value in vars(parsed).items()
+                        if key not in local_keys
+                    ):
+                        raise ValueError("Invalid local literature receipt")
+                    required = (
+                        parsed.query, parsed.passage, parsed.published, parsed.as_of,
+                        parsed.relation, parsed.standing,
+                    )
+                    if any(
+                        value is None or (isinstance(value, str) and not value.strip())
+                        for value in required
+                    ):
+                        raise ValueError("Incomplete local literature receipt")
+                    if not parsed.source_file.is_absolute():
+                        candidate = Path(session) / parsed.source_file
+                        if candidate.exists() or candidate.is_symlink():
+                            parsed.source_file = candidate
+                    session_policy.check_file(Path(session), parsed.source_file)
+                elif any(
+                    value is not None and value is not False
+                    for key, value in vars(parsed).items()
+                    if key not in {"command", "dir", "claim", "comparison", "unavailable"}
+                ):
+                    raise ValueError("Only a local limitation is allowed")
+            parsed._private_write = True
             dispatch(parser, parsed)
     except (Exception, SystemExit):
         parser.error("Private write rejected. Check the command, evidence and session state.")
@@ -935,7 +1056,7 @@ def main():
         description="Veridex — scientific peer review and evidence verification"
     )
     parser.add_argument("--dir", help="Output directory (auto-detected if omitted)")
-    parser.add_argument("--version", action="version", version="Veridex 0.1.5")
+    parser.add_argument("--version", action="version", version="Veridex 0.1.6")
     sub = parser.add_subparsers(dest="command", required=True)
 
 
@@ -1090,6 +1211,38 @@ def dispatch(parser, args):
         parser.error(str(exc))
 
 
+def _confidential_entry(args):
+    """Enforce private stdin writes for pilot confidential sessions; warn on legacy ones."""
+    if getattr(args, "_private_write", False):
+        return
+    if args.command not in PROSE_WRITES:
+        return
+    if args.command == "visual" and not (
+        getattr(args, "status", None) or getattr(args, "finding", None)
+    ):
+        return
+    if not getattr(args, "dir", None):
+        return
+    root = Path(args.dir).absolute()
+    if not (session_store.pilot(root) or (root / STATE_FILE).exists() or (root / STATE_FILE).is_symlink()):
+        return
+    try:
+        log = load_log(str(root))
+    except (ValueError, OSError, SystemExit):
+        return
+    if not log.audit.get("confidential"):
+        return
+    if log._session:
+        raise ValueError("Confidential pilot writes require the private stdin wrapper")
+    if _STRICT_ENTRY:
+        raise ValueError("Confidential writes require the private stdin wrapper")
+    print(
+        "Warning: confidential sessions should pass manuscript prose through the "
+        "private stdin wrapper.",
+        file=sys.stderr,
+    )
+
+
 def _dispatch(parser, args):
     commands = {
         "init": cmd_init,
@@ -1114,6 +1267,10 @@ def _dispatch(parser, args):
             return
         if args.dir:
             pilot.guard(Path(args.dir).absolute(),args)
+        _confidential_entry(args)
+        if args.command in ("host_plan", "proofread", "reserve") and getattr(args, "output", None):
+            if session_policy.reserved_name(Path(args.output).name):
+                raise ValueError("Reserved session filename")
         if args.command == "proofread" and not session_store.pilot(Path(get_output_dir(args))):
             import review_scope
             root = Path(get_output_dir(args))
@@ -1171,6 +1328,13 @@ def _dispatch(parser, args):
         else:
             root = Path(get_output_dir(args))
             log = load_log(str(root))
+            if args.command == "panel_read":
+                page = str(args.page)
+                label = args.label.strip() if isinstance(args.label, str) else ""
+                if page not in log.audit.get("pages", {}):
+                    raise ValueError("Unknown page")
+                if label not in log.audit.get("displays", {}).get(page, {}):
+                    raise ValueError("Unknown display label. Record the display before a panel read.")
             if audit.run(log, root, args):
                 save_log(log, str(root))
     except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
@@ -1178,6 +1342,8 @@ def _dispatch(parser, args):
 
 
 def entrypoint():
+    global _STRICT_ENTRY
+    _STRICT_ENTRY = True
     os.umask(0o077)
     main()
 

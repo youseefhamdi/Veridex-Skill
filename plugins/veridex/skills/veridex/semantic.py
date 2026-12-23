@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from math import log
 import re
 from heading_rules import bibliography_heading, normalize_tex
+from triage import appendix_heading
 
 TOKEN = re.compile(r"[^\W_]+(?:[.-][^\W_]+)*",re.UNICODE)
 STOP = set("""a an and any are as at authors author article be been being but by can could did do does done
@@ -46,7 +47,8 @@ SOFT = re.compile(r"\b(?:should|would|could|recommend|suggest|interesting|helpfu
                   r"not (?:enough|sufficient|convincing|clear|well)|insufficient|adequately|sufficiently)\b",re.I)
 LOC = re.compile(r"\b(?:section|table|fig(?:ure)?|equation|eq|appendix)\.?\s*(\d+(?:\.\d+)?|[A-Z])\b",re.I)
 NUMBER = re.compile(r"(?<!\w)\d+(?:\.\d+)?%?(?!\w)")
-NEG = re.compile(r"\b(?:no|never|not|without|neither|cannot|unable|lack\w*)\b",re.I)
+NEG = re.compile(r"\b(?:no|never|not|without|neither|none|nothing|hardly|cannot|unable|lack\w*)"
+                 r"\b|\b\w+n['’]t\b|\bn['’]t\b",re.I)
 CUT = re.compile(r"(?<=[!?;])\s+|(?<!fig\.)(?<!eq\.)(?<=\.)\s+(?=[A-Z])|\n+",re.I)
 
 
@@ -78,9 +80,9 @@ class Index:
         self.postings=defaultdict(list)
         bibliography=False
         for i,line in enumerate(lines,1):
-            if bibliography_heading(line) or re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
+            if bibliography_heading(line):
                 bibliography=True
-            if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement\w*)\b",normalize_tex(line),re.I):
+            if appendix_heading(line):
                 bibliography=False
             if bibliography:
                 continue

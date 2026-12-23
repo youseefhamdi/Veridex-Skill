@@ -158,8 +158,8 @@ def doi_key(value):
 
 
 def author_key(value):
-    import unicodedata
-    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+    from citation_fields import _normalize_text
+    return _normalize_text(value) or ""
 
 
 def citation_inventory(audit):
@@ -488,15 +488,17 @@ def locate(lines, query, limit):
 
 # Narrow checks on explicit assertions. Leave open-ended reasoning to the reviewer.
 NUMBER = r"[+−-]?\d+(?:\.\d+)?"
+RANGE_NUMBER = r"[+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 UNIT = r"(?:%|ms|s|kg|mg|mb|gb|hz|khz|mhz|ghz|mm|cm|km|m|points?)"
 RANGE = re.compile(
-    rf"\bfrom\s+({NUMBER})(?:\s*({UNIT}))?\s+to\s+({NUMBER})(?:\s*({UNIT}))?(?!\w|[.,]\d)", re.I)
+    rf"\bfrom\s+({RANGE_NUMBER})(?:\s*({UNIT}))?\s+to\s+({RANGE_NUMBER})(?:\s*({UNIT}))?(?!\w|[.,]\d)", re.I)
 SMALL_NUMBERS = "zero one two three four five six seven eight nine ten".split()
 AMOUNT = "|".join([NUMBER, *SMALL_NUMBERS])
 SIGNED = re.compile(
     rf"\bsigned change (?:was|is|of)\s+({NUMBER})(?![\d]|[.,]\d)\s*(%|percentage points?|points?|pp)?", re.I)
 TREND = re.compile(
-    r"\b(?:(rose|increased|grew|climbed)|(fell|decreased|dropped|declined))"
+    r"\b(?:(rose|risen?|rises?|increased?|increase[sd]?|grew|grown?|grows?|climbed|climbs?)"
+    r"|(fell|fallen?|falls?|decreased?|decrease[sd]?|dropped?|drops?|declined?|declines?))"
     rf"\s+(?:from\s+(?=[+−\d-])|by\s+({AMOUNT})\s*(percentage points?|points?|pp|%)(?!\w))", re.I)
 CAUSAL = re.compile(
     r"\b(?:caused by|caused|causes|causally (?:increased|decreased|improved|reduced)|"
@@ -512,11 +514,17 @@ def affirmative(pattern, text):
         from uncertainty import trend_uncertain
         return [m for m in pattern.finditer(text)
                 if not trend_negated(text[:m.start()]) and not trend_uncertain(text[:m.start()])]
+    if pattern is CAUSAL:
+        from negation import trend_negated
+        from uncertainty import trend_uncertain
+        return [m for m in pattern.finditer(text)
+                if not (NEGATED.search(text[:m.start()]) or trend_negated(text[:m.start()])
+                        or trend_uncertain(text[:m.start()]))]
     return [m for m in pattern.finditer(text) if not NEGATED.search(text[:m.start()])]
 
 
 def endpoints(match):
-    return tuple(Decimal(match[i].replace("−", "-")) for i in (1, 3))
+    return tuple(Decimal(match[i].replace("−", "-").replace(",", "")) for i in (1, 3))
 
 
 def units(match):
@@ -529,6 +537,14 @@ def check_assertions(point, passage, calculation):
         raise ValueError("Unsupported causal inference. Cite direct causal evidence or limit the observation.")
     trends = affirmative(TREND, point)
     signed = affirmative(SIGNED, point)
+    from negation import trend_negated
+    from uncertainty import trend_uncertain
+    raw_trends = list(TREND.finditer(point))
+    if not trends and not signed and raw_trends and any(
+            trend_negated(point[:m.start()]) or trend_uncertain(point[:m.start()]) for m in raw_trends):
+        if affirmative(TREND, passage) or affirmative(SIGNED, passage):
+            raise ValueError("Negated or uncertain comparison cannot be verified against a positive change")
+        return
     if not trends and not signed:
         return
     sources = list(RANGE.finditer(passage))
@@ -538,8 +554,6 @@ def check_assertions(point, passage, calculation):
     if not sources:
         raise ValueError("Cite the source endpoints for this comparison or mark uncertain")
     source = sources[0]
-    from negation import trend_negated
-    from uncertainty import trend_uncertain
     prefix = passage[:source.start()]
     if trend_negated(prefix) or trend_uncertain(prefix):
         raise ValueError("Negated or uncertain source cannot establish a definite change")

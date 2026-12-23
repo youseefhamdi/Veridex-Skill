@@ -67,15 +67,16 @@ def metrics(rows,threshold):
     tp=sum(x>=threshold and y==1 for x,y in rows)
     fp=sum(x>=threshold and y==0 for x,y in rows)
     fn=sum(x<threshold and y==1 for x,y in rows)
-    return summarize(n,tp,fp,fn,sum((x-y)**2 for x,y in rows)/n)
+    brier=sum((x-y)**2 for x,y in rows)/n if n else None
+    return summarize(n,tp,fp,fn,brier)
 
 
 def summarize(n,tp,fp,fn,brier):
     def ratio(a,b):
         return a/b if b else None
-    result = dict(n=n,tp=tp,fp=fp,fn=fn,tn=n-tp-fp-fn,accuracy=(n-fp-fn)/n,
-                fpr=ratio(fp,n-tp-fn),precision=ratio(tp,tp+fp),recall=ratio(tp,tp+fn),f1=ratio(2*tp,2*tp+fp+fn),
-                brier=brier)
+    result = dict(n=n,tp=tp,fp=fp,fn=fn,tn=n-tp-fp-fn,accuracy=ratio(n-fp-fn,n),
+                fpr=ratio(fp,n-tp-fn),precision=ratio(tp,tp+fp),recall=ratio(tp,tp+fn),
+                f1=ratio(2*tp,2*tp+fp+fn),brier=brier)
 
 
     targets = {"phase_1":(.72,.85,.55,.668,.10),"advanced":(.90,.95,.85,.897,.05)}

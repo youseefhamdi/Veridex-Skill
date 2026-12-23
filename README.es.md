@@ -4,9 +4,9 @@
 
 # Revisión de artículos científicos con agentes de IA
 
-> La versión 0.1.5 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
+> La versión 0.1.6 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
 
-La actualización comprueba referencias y cálculos y registra las versiones de las figuras. Para leer PDF se requiere Linux con libseccomp. En otras plataformas se admite texto verificado. Las revisiones asignadas están desactivadas. [0.1.5](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
+La actualización comprueba referencias y cálculos y registra las versiones de las figuras. Para leer PDF se requiere Linux con libseccomp. En otras plataformas se admite texto verificado. Las revisiones asignadas están desactivadas. [0.1.6](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
 
 Entrega a **Veridex** un PDF, un proyecto LaTeX o un borrador en Markdown. Tu asistente rastrea una afirmación desde el resumen hasta los datos, repite los cálculos y busca pruebas que puedan refutar su propia crítica.
 
@@ -53,10 +53,10 @@ El verificador experimental acertó en 45 de 48 afirmaciones sintéticas sobre 1
 
 ## Instalación rápida
 
-Elige un solo método. Instala las dependencias una vez en el entorno del asistente con Python 3.10 o posterior. Los ejemplos locales requieren clonar el repositorio.
+Elige un solo método. Instala las dependencias una vez en el entorno del asistente con Python 3.11 o posterior. Los ejemplos locales requieren clonar el repositorio.
 
 ```bash
-python3 -m pip install "pydantic>=2,<3" "pymupdf>=1.24"
+python3 -m pip install "pydantic>=2,<3" "pymupdf>=2.3,<3"
 ```
 
 Estos comandos requieren Node.js y npx. La opción `--global` instala la habilidad para tu cuenta en todos los proyectos. Abre una sesión nueva y pide al agente que cargue la habilidad `veridex`.
@@ -136,7 +136,7 @@ claude plugin install veridex@veridex-community
 <details>
 <summary><strong>Instalación manual y ejemplos</strong></summary>
 
-Usa Python 3.10 o posterior en un entorno accesible para el asistente. Estos comandos suponen una primera instalación. Para Claude Code, cambia el destino a `~/.claude/skills/` en los dos últimos comandos.
+Usa Python 3.11 o posterior en un entorno accesible para el asistente. Estos comandos suponen una primera instalación. Para Claude Code, cambia el destino a `~/.claude/skills/` en los dos últimos comandos.
 
 ```bash
 git clone https://github.com/youseefhamdi/Veridex-Skill.git
