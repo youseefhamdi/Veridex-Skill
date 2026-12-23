@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import research_checks as research
+import visual_evidence
 
 from rating_scales import validate_score
 import journals
@@ -254,6 +255,8 @@ def anchor(log, root, args, lines):
         if not visual or visual["status"] == "unclear":
             raise ValueError("Inspect and resolve the page first")
         evidence.update(page=args.page, observation=visual["finding"], region=required(args.region))
+    if args.display_label is not None or args.display_panel is not None:
+        visual_evidence.bind(log.audit, evidence, required(args.display_label), args.display_panel)
     if args.line is not None or args.quote is not None:
         evidence.update(quoted_span(lines, args.line, args.quote))
     if not evidence:
@@ -445,6 +448,7 @@ def issues(log, root):
     if outline.overall_score is not None:
         validate_score(outline.overall_score, log.conference)
     entries = records(log)
+    stale = set(visual_evidence.stale(audit))
     for name, item in points(log):
         log._validate_evidence_tags(item.related_claims, item.related_questions, item.related_notes)
         if not refs(item) or not item.text.strip():
@@ -458,7 +462,7 @@ def issues(log, root):
         for ref in refs(item):
             key = f"{name}/{ref}"
             row = audit["checks"].get(key, {})
-            if row.get("verdict") != "supported" or row.get("binding") != check_binding(log, item, entries[ref]):
+            if key in stale or row.get("verdict") != "supported" or row.get("binding") != check_binding(log, item, entries[ref]):
                 errors.append(f"Verify {key}")
             elif row.get("premise"):
                 selected.add(row["premise"])
@@ -558,6 +562,11 @@ def report(log, root, include_evidence):
                 locations.append(f"L{evidence['line']} — {evidence['quote']}")
             if "page" in evidence:
                 locations.append(f"p. {evidence['page']} ({evidence['region']}) — {evidence['observation']}")
+            if "display_label" in evidence:
+                target = evidence["display_label"]
+                if "display_panel" in evidence:
+                    target += f" panel {evidence['display_panel']} (run {evidence['display_run']})"
+                locations.append(f"{target} · version {evidence['display_version'][:12]}")
             if row.get("premise"):
                 locations.insert(0, f"Premise {row['premise']} — {row['assertion']}")
             if "counter" in evidence:
@@ -661,6 +670,8 @@ def commands(sub):
     p.add_argument("--counter-quote", help="Exact competing passage to address in --challenge")
     p.add_argument("--page", type=int)
     p.add_argument("--region")
+    p.add_argument("--display-label", help="Bind to a resolved display on this page")
+    p.add_argument("--display-panel", help="Exact recorded panel ID on the named display")
     p.add_argument("--challenge", required=True)
     p.add_argument("--rationale", required=True)
     p.add_argument("--verdict", choices=["supported", "unsupported", "uncertain"], required=True)
@@ -786,7 +797,15 @@ def run(log, root, args):
         return True
     if cmd == "graph":
         from triage import graph
-        print(json.dumps(graph(log),ensure_ascii=False))
+        issue_ids(log)
+        result = graph(log)
+        inventory = visual_evidence.inventory(audit)
+        if audit.get("confidential"):
+            result = dict(tensions=result["tensions"], claims=len(result["claims"]),
+                          edges=len(result["edges"]), visual_evidence={k: len(v) for k, v in inventory.items()})
+        else:
+            result["visual_evidence"] = inventory
+        print(json.dumps(result, ensure_ascii=False))
         return False
     if cmd == "challenge":
         from precision import challenges as counters
@@ -896,7 +915,7 @@ def run(log, root, args):
             display["status"] = "pending"
         panel = required(args.panel)
         reads = audit.setdefault("panel_reads", {}).setdefault(page, {}).setdefault(label, {})
-        if panel in reads:
+        if not research.panel_gaps([panel], reads):
             raise ValueError("Panel readout already recorded. Preserve the initial observation.")
         reads[panel] = {k:required(getattr(args,k)) for k in
                         ("axes","legend","denominator","unit","uncertainty","readout","run")}
@@ -904,15 +923,19 @@ def run(log, root, args):
                                 for h in audit.get("display_history", [])):
             reads[panel]["prior_exposure"] = args.recheck or "Previously compared display"
         reads[panel]["image_sha256"] = digest(image(log,root,args.page).read_bytes())
+        visual_evidence.invalidate(audit, page)
     elif cmd == "display":
         path = image(log, root, args.page)
         claim = panel = None
+        flags = []
         if args.box or args.claim_line is not None or args.claim_quote is not None:
             if not args.box or not args.claim_line or not args.claim_quote:
                 raise ValueError("Use --box, --claim-line and --claim-quote together")
             claim = quoted_span(lines, args.claim_line, args.claim_quote)
-            panel = research.crop(path, args.box)
-        research.record_display(audit, args, claim)
+            panel = research.crop(path, args.box, flags)
+        row = research.record_display(audit, args, claim, panel, flags)
+        if row.get("crop_flags") and not row.get("crop_review"):
+            print("Inspect crop", *row["crop_flags"], "or explain with --crop-review")
         if panel:
             preview = root / "pages" / f"panel-{digest(panel)}.png"
             if preview.is_symlink() or (preview.exists() and
@@ -926,6 +949,12 @@ def run(log, root, args):
         print(image(log, root, args.page))
         for label, row in audit.get("displays", {}).get(str(args.page), {}).items():
             print(label, row["status"], "" if audit.get("confidential") else row.get("finding", ""))
+            if not audit.get("confidential"):
+                missing = visual_evidence.gaps(audit, str(args.page), label, row)
+                if missing:
+                    print("Missing panels", *missing)
+                if row.get("crop_flags") and not row.get("crop_review"):
+                    print("Inspect crop", *row["crop_flags"])
         if not args.status:
             return False
         finding = required(args.finding)

@@ -67,7 +67,11 @@ def page_input(audit, page):
     labels = audit.get("displays", {}).get(page, {})
     panels = [dict(label=name, box=row["box"], claim=row["claim"])
               for name, row in sorted(labels.items()) if row.get("box")]
-    return dict(page=page, inspect=sorted(labels), panels=panels)
+    data = dict(page=page, inspect=sorted(labels), panels=panels)
+    expected = {name: row["expected_panels"] for name, row in labels.items() if row.get("expected_panels")}
+    if expected:
+        data["expected_panels"] = expected
+    return data
 
 
 def page_binding(audit, page):

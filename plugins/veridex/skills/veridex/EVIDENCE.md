@@ -102,3 +102,19 @@ Register scope and supplement availability with the pilot inventory. Reassess ab
 ### Pilot evidence versions
 
 Use PILOT.md for source exclusions, supplement observations and exact proof dependencies. Preserve valid independent checks. A changed population invalidates the affected comparison even if the arithmetic is unchanged. Evidence IDs and byte digests establish identity. The reviewer must independently assess meaning and scope.
+
+## Visual evidence
+
+After inspecting the full page and committing the initial readings, declare all panels needed for the comparison. Use the exact candidate label including any suffix. For example, in a public session with two measured panels already read, run
+
+```sh
+pr display 1 "Figure 1" --expect-panel A --expect-panel B --status match --finding "Both series agree with the results table"
+pr visual 1
+pr graph
+```
+
+Unrecorded required panels block completion. Keep earlier requirements when adding panels. After comparison, use `panel_read --recheck` with the reason for prior exposure and repeat the comparison. Panel coverage ignores case and normalizes Unicode and whitespace. Use the original recorded spelling when linking a panel.
+
+A crop covering at least 90% of the page, narrower or shorter than 32 pixels, or touching any edge requires inspection. Correct the box or repeat the display command with a specific `--crop-review` reason. Moving the box resets that explanation. These checks cannot establish readability, identify omitted panels automatically or prove a claim.
+
+In public sessions, `graph` includes `visual_evidence.displays` with crop hashes, warnings and missing panels. Its `links` join verified points and references to display versions and optional panel runs. A version covers the PDF, page, display record and all initial reads for that display. Reverify after changes. Use the protected private input route for confidential writes and `receipt` for counts.

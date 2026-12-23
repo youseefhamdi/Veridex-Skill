@@ -1,3 +1,9 @@
+# Unreleased
+
+- Keep repeated figure and table labels distinct on each page. Flag small, edge-touching and near-full-page crops for inspection.
+- Declare required panel reads with `display --expect-panel`. Bind verification to a display and optional panel run with `verify --display-label` and `--display-panel`.
+- Reopen affected checks when the display changes. Public graphs expose visual versions and links. Confidential graphs return counts and conflicting claim IDs only.
+
 # Veridex 0.1.4
 
 Released 20 December 2026. This packaging update adds an installable

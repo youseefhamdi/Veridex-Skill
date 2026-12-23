@@ -5,6 +5,10 @@ from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 import re
+from crop_quality import assess_crop
+from display_labels import unique_labels
+from panel_coverage import panel_gaps
+import visual_evidence as visual
 from urllib.parse import quote, unquote, urlparse
 
 # Caption candidates, not an assertion that a float actually appears on the page.
@@ -15,14 +19,14 @@ CAPTION = re.compile(
 
 
 def candidates(text):
-    labels = {}
+    labels = []
     for extended, kind, number in CAPTION.findall(text):
         label = "Figure" if kind.lower().startswith("f") or kind == "الشكل" else "Table"
         if extended:
             label = "Extended Data " + label
         number = "".join(str(int(c)) if c.isdecimal() else c for c in number)
-        labels[f"{label} {number.upper()}"] = {"status": "pending"}
-    return labels
+        labels.append(f"{label} {number.upper()}")
+    return {name: {"status": "pending"} for name in unique_labels(labels)}
 
 
 def add_commands(sub):
@@ -42,24 +46,28 @@ def add_commands(sub):
                    help="Pixel coordinates in the full rendered PNG")
     p.add_argument("--claim-line", type=int)
     p.add_argument("--claim-quote")
+    p.add_argument("--expect-panel", action="append", help="Repeat for every required panel read")
+    p.add_argument("--crop-review", help="Explain why the flagged crop is complete")
     p.add_argument("--add", action="store_true", help="Register a label missed by extraction")
     p.add_argument("--status", required=True, choices=["match", "conflict", "unclear", "mention"])
     p.add_argument("--finding", required=True)
 
 
-def crop(path, box):
+def crop(path, box, flags=None):
     """Extract pixels from a previously hash-checked page without changing it."""
     import pymupdf
     page = pymupdf.Pixmap(str(path))
     x0, y0, x1, y1 = box
     if not (0 <= x0 < x1 <= page.width and 0 <= y0 < y1 <= page.height):
         raise ValueError(f"Box outside page bounds of {page.width} by {page.height} pixels")
+    if flags is not None:
+        flags.extend(assess_crop(box, page.width, page.height))
     panel = pymupdf.Pixmap(page.colorspace, pymupdf.IRect(*box), 0)
     panel.copy(page, panel.irect)
     return panel.tobytes("png")
 
 
-def record_display(audit, args, claim=None):
+def record_display(audit, args, claim=None, panel=None, flags=None):
     key = str(args.page)
     label = args.label.strip()
     targets = audit.setdefault("displays", {}).setdefault(key, {})
@@ -67,20 +75,35 @@ def record_display(audit, args, claim=None):
         raise ValueError("Supply a label and specific finding")
     if label not in targets and not args.add:
         raise ValueError("Unknown display. Check the label or use --add for an unlisted display.")
-    row = dict(status=args.status, finding=args.finding.strip())
+    row = dict(targets.get(label, {}), status=args.status, finding=args.finding.strip())
+    if args.expect_panel:
+        expected = [v.strip() for v in args.expect_panel]
+        panel_gaps(expected, [])
+        if panel_gaps(row.get("expected_panels", []), expected):
+            raise ValueError("Retain all previously expected panels")
+        row["expected_panels"] = expected
     if args.box:
-        row.update(box=args.box, claim=claim)
-    elif targets.get(label, {}).get("box"):
-        row.update(box=targets[label]["box"], claim=targets[label]["claim"])
-    if targets.get(label) == row:
-        return
-    targets[label] = row
-    audit["checks"] = {k: v for k, v in audit["checks"].items()
-                       if v["evidence"].get("page") != args.page}
+        checksum = sha256(panel).hexdigest()
+        if row.get("box") != args.box or row.get("crop_sha256") != checksum:
+            row.pop("crop_review", None)
+        row.update(box=args.box, claim=claim, crop_sha256=checksum, crop_flags=flags)
+    if args.crop_review is not None:
+        if not row.get("crop_flags") or not args.crop_review.strip():
+            raise ValueError("Supply a reason for a flagged crop only")
+        row["crop_review"] = args.crop_review.strip()
+    if targets.get(label) != row:
+        targets[label] = row
+        visual.invalidate(audit, key)
+    return row
 
 
 def display_issues(audit, page):
     for label, row in audit.get("displays", {}).get(page, {}).items():
+        missing = visual.gaps(audit, page, label, row)
+        if missing:
+            yield f"Record {len(missing)} missing panel reads for {label} on page {page}"
+        if row.get("crop_flags") and not row.get("crop_review"):
+            yield f"Inspect {label} on page {page} and correct the box or explain with --crop-review"
         if row["status"] not in ("match", "conflict", "mention"):
             yield f"Check {label} on page {page}"
         if row["status"] == "conflict" and audit["visuals"].get(page, {}).get("status") != "issue":
