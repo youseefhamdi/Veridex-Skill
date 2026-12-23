@@ -4,7 +4,9 @@
 
 # 用 AI 智能体审阅科学论文
 
-> 0.1.4 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
+> 0.1.5 版包含可选的期刊和会议审稿流程，支持证据追踪和断点续审。[使用指南](veridex/PILOT.md) · [评测结果与局限](docs/validation.md)
+
+新版核查参考文献和计算过程，并跟踪图表证据的版本。读取 PDF 需要 Linux 和 libseccomp。其他平台可使用经核实的文本。受委托的审稿功能已停用。 [0.1.5](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
 
 将 PDF、LaTeX 项目或 Markdown 草稿交给 **Veridex**。你的 AI 助手会从摘要中的论断追溯到原始数据，重新计算结果，并主动寻找能推翻自身质疑的证据。
 

@@ -120,40 +120,59 @@ def numeric_rows(words):
 def inspect_pdf(data, ocr=False, native=None, axes=None, cuda=None):
     if ocr:
         raise ValueError("Use an authorized cloud host with image input for OCR")
+    import base64
+    from types import SimpleNamespace
+    from pdf_guard import parse
+    results = parse(data, "axes" if axes else "science")
+    for entry in results:
+        for table in entry["tables"]:
+            table["spans"] = cell_spans(table["cells"], native)
+        for figure in entry["figures"]:
+            if "_gray" in figure:
+                width, height, encoded = figure.pop("_gray")
+                samples = base64.b64decode(encoded, validate=True)
+                if not (0 < width <= 1602 and 0 < height <= 1602 and len(samples) == width * height):
+                    raise ValueError("Invalid grayscale projection")
+                pix = SimpleNamespace(width=width, height=height, samples=samples)
+                figure["axis_candidates"] = axis_candidates(pix, axes, cuda)
+    return results
+
+
+def _inspect_pages(doc, axes):
+    """Worker only. Native executables remain outside the parser sandbox."""
+    import base64
     import pymupdf
     results = []
-    with pymupdf.open(stream=data,filetype="pdf") as doc:
-        for page in doc:
-            entry = dict(page=page.number+1,tables=[],figures=[],captions=[])
-            entry["numeric_row_candidates"]=numeric_rows(page.get_text("words"))
-            # Prefer actual ruling lines over inferred whitespace columns.
-            import inspect
-            params = inspect.signature(pymupdf.table.find_tables).parameters
-            ruled = (page.find_tables(use_layout=False) if "use_layout" in params else page.find_tables()).tables
-            for t in ruled:
-                entry["tables"].append(dict(method="ruled" if ruled else "detected",bbox=list(t.bbox),rows=t.extract(),
-                    cells=[[list(c) if c else None for c in row.cells] for row in t.rows]))
-                table = entry["tables"][-1]
-                table["spans"] = cell_spans(table["cells"],native)
-                table["percentage_check"] = percentage_check(table["rows"],page.get_textbox(t.bbox))
-            for item in page.get_image_info():
-                entry["figures"].append(dict(bbox=list(item["bbox"]),kind="raster"))
-            for block in page.get_text("blocks"):
-                if re.match(r"^\s*(?:fig(?:ure)?\.?|table)\s+(?:\d+|[IVX]+)\b",block[4],re.I):
-                    entry["captions"].append(dict(bbox=list(block[:4]),quote=block[4]))
-            for rect in page.cluster_drawings():
-                if rect.width>55 and rect.height>40:
-                    entry["figures"].append(dict(bbox=list(rect),kind="vector"))
-            if axes:
-                for figure in entry["figures"]:
-                    rect = pymupdf.Rect(figure["bbox"]) & page.rect
-                    if rect.is_empty:
-                        continue
-                    scale = min(2.,1600/max(rect.width,rect.height,1))
-                    pix = page.get_pixmap(matrix=pymupdf.Matrix(scale,scale),clip=rect,colorspace=pymupdf.csGRAY)
-                    if pix.width and pix.height:
-                        figure["axis_candidates"] = axis_candidates(pix,axes,cuda)
-            results.append(entry)
+    for page in doc:
+        entry = dict(page=page.number+1,tables=[],figures=[],captions=[])
+        entry["numeric_row_candidates"]=numeric_rows(page.get_text("words"))
+        # Prefer actual ruling lines over inferred whitespace columns.
+        import inspect
+        params = inspect.signature(pymupdf.table.find_tables).parameters
+        ruled = (page.find_tables(use_layout=False) if "use_layout" in params else page.find_tables()).tables
+        for t in ruled:
+            entry["tables"].append(dict(method="ruled" if ruled else "detected",bbox=list(t.bbox),rows=t.extract(),
+                cells=[[list(c) if c else None for c in row.cells] for row in t.rows]))
+            table = entry["tables"][-1]
+            table["percentage_check"] = percentage_check(table["rows"],page.get_textbox(t.bbox))
+        for item in page.get_image_info():
+            entry["figures"].append(dict(bbox=list(item["bbox"]),kind="raster"))
+        for block in page.get_text("blocks"):
+            if re.match(r"^\s*(?:fig(?:ure)?\.?|table)\s+(?:\d+|[IVX]+)\b",block[4],re.I):
+                entry["captions"].append(dict(bbox=list(block[:4]),quote=block[4]))
+        for rect in page.cluster_drawings():
+            if rect.width>55 and rect.height>40:
+                entry["figures"].append(dict(bbox=list(rect),kind="vector"))
+        if axes:
+            for figure in entry["figures"]:
+                rect = pymupdf.Rect(figure["bbox"]) & page.rect
+                if rect.is_empty:
+                    continue
+                scale = min(2.,1600/max(rect.width,rect.height,1))
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(scale,scale),clip=rect,colorspace=pymupdf.csGRAY)
+                if pix.width and pix.height:
+                    figure["_gray"] = [pix.width, pix.height, base64.b64encode(pix.samples).decode()]
+        results.append(entry)
     return results
 
 

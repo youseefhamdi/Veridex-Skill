@@ -12,7 +12,7 @@ PROMPTS = {
     "artifact": ("artifacts", "Trace this run to its configuration, result and figure. Check that missing inputs are disclosed and that no unobserved output is claimed."),
     "revision": ("replies", "Check the actual revision against the objection. Separate a pending promise from an anchored change."),
 }
-DISPUTABLE = ("citation/", "map/", "clause/", "alternative/", "artifact/", "revision/", "obligation/")
+DISPUTABLE = ("challenge/", "citation/", "map/", "clause/", "alternative/", "artifact/", "revision/", "obligation/")
 
 
 def names(value):

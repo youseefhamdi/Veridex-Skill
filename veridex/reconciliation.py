@@ -66,6 +66,9 @@ def mean_check(raw, spec):
 
 def compare(root, data):
     record = data["record"]
+    ids = [text(item, "run") for item in record.get("artifacts", [])]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Reject duplicate artifact run ID")
     results = {}
     def read(field):
         return load_input(root, data, text(record, field))

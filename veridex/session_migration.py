@@ -185,20 +185,15 @@ def transfer(root, dest, args, legacy_loader):
             audit.pdf_bytes(assets.audit)
         copy_assets(root, staged, assets)
         if legacy:
-            # Retain prior decisions separately from the active workflow.
-            history = {
-                k: log.audit[k]
-                for k in ("proofread", "decision", "host_review", "journal")
-                if k in log.audit
-            }
+            # Preserve source indexing and restrictions. Unknown derived fields
+            # belong in history and cannot satisfy a new review.
+            keep = {"source", "pdf", "pdf_path", "pages", "displays", "textless_pages",
+                    "confidential", "rigorous", "contracts"}
+            history = {k: val for k, val in log.audit.items() if k not in keep}
             history_digest = policy.digest(history)
-            log.audit["legacy_history"] = history
-            log.audit["legacy_history_digest"] = history_digest
-            log.audit.pop("journal", None)
-            log.audit["exports"] = []
-            log.audit.pop("proofread", None)
-            log.audit.pop("decision", None)
-            log.audit.pop("host_review", None)
+            log.audit = {k: val for k, val in log.audit.items() if k in keep}
+            log.audit.update(legacy_history=history, legacy_history_digest=history_digest,
+                             checks={}, visuals={}, spans=[], literature={}, math={}, exports=[])
             log.audit["policy"] = grant
             log.audit["allow_search"] = False
             store.create(staged, permit, grant, log.model_dump(), rows)

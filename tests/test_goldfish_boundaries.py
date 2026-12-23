@@ -108,6 +108,8 @@ def test_inventory_changes_revalidate_retained_notes(pilot):
     (root/"inventory.json").write_text(json.dumps(dict(sources={"A":"appendix.md"},absence=absence)))
     run(f"inventory --record {root}/inventory.json")
     assert "S1" in json.loads(run("resume"))["pending_source_reviews"]
+    assert "S1/N1" not in cli.load_log(root).audit["checks"]
+    verify_pilot_timing(root, run)
     task = json.loads(run("host_plan --budget 0"))["tasks"]["S1/N1"]
     assert task["source_versions"]["A"]["digest"]
 

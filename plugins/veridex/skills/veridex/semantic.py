@@ -5,6 +5,7 @@ A high rank asks for verification. It cannot certify that a criticism is wrong.
 from collections import Counter, defaultdict
 from math import log
 import re
+from heading_rules import bibliography_heading, normalize_tex
 
 TOKEN = re.compile(r"[^\W_]+(?:[.-][^\W_]+)*",re.UNICODE)
 STOP = set("""a an and any are as at authors author article be been being but by can could did do does done
@@ -77,9 +78,9 @@ class Index:
         self.postings=defaultdict(list)
         bibliography=False
         for i,line in enumerate(lines,1):
-            if re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
+            if bibliography_heading(line) or re.fullmatch(r"\s*#*\s*(?:references|bibliography)\s*",line,re.I):
                 bibliography=True
-            if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement\w*)\b",line,re.I):
+            if re.match(r"^\s*#*\s*(?:appendix|appendices|supplement\w*)\b",normalize_tex(line),re.I):
                 bibliography=False
             if bibliography:
                 continue
@@ -227,7 +228,7 @@ def evaluate(documents,limit,model_dir=None,device="cpu",strategy="balanced"):
             raise ValueError("Expected a map of comment identifiers to text")
         if strategy=="paired":
             if not model_dir or len(lines)!=1 or not lines[0].strip():
-                raise ValueError("Paired mode needs a local NLI model and one supplied evidence passage per record")
+                raise ValueError("Paired mode is research-only. The local NLI adapter is disabled and requires one supplied evidence passage per record")
         else:
             index=Index(lines)
         for uid,text in comments.items():

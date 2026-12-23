@@ -150,8 +150,12 @@ def test_private_pilot(session, tmp_path):
     root.rename(tmp_path / "legacy")
     grant = permit(tmp_path, confidential=True, role="assigned", authority="fixture editor", revocation="fixture permit")
     run(
-        f"init {tmp_path}/source.md --pilot --contracts --confidential --assigned --conference icml --permit {grant}"
+        f"init missing.pdf --pilot --contracts --confidential --assigned --conference icml --permit {grant}",
+        "Assigned review blocked",
     )
+    assert not root.exists()
+    grant = permit(tmp_path, confidential=True)
+    run(f"init {tmp_path}/source.md --pilot --contracts --confidential --conference icml --permit {grant}")
     run(
         f"reserve --role specialist --question C1 --output {root}/out.json",
         "not authorized",

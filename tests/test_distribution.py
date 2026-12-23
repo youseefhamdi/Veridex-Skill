@@ -57,3 +57,10 @@ def test_plugin_pack_and_installed_versions(tmp_path):
         result = subprocess.check_output([sys.executable, str(path / "review_cli.py"), "--version"],
                                          cwd=tmp_path, text=True)
         assert result.strip() == f"Veridex {version}"
+
+
+def test_all_archive_checksums():
+    from hashlib import sha256
+    archives = ("veridex-compact.zip", "veridex-plugins.zip", "veridex.zip")
+    expected = [f"{sha256((ROOT / name).read_bytes()).hexdigest()}  {name}" for name in archives]
+    assert (ROOT / "SHA256SUMS").read_text().splitlines() == expected

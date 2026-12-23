@@ -139,11 +139,9 @@ def match_passage(path, passage, audit):
     if digest in (audit.get("source"), audit.get("pdf")):
         raise ValueError("Compare against an external source, not this manuscript")
     if path.suffix.lower() == ".pdf":
-        import pymupdf
-        with pymupdf.open(stream=raw, filetype="pdf") as doc:
-            sections = (p.get_text() for p in doc)
-            positions = [f"page {i}" for i, text in enumerate(sections, 1)
-                         if normalized(passage) in normalized(text)]
+        from pdf_guard import parse
+        positions = [f"page {i}" for i, text in enumerate(parse(raw), 1)
+                     if normalized(passage) in normalized(text)]
     else:
         text = raw.decode("utf-8")
         # Retain the line on which a potentially wrapped quotation starts.
@@ -207,9 +205,8 @@ def receipt(args):
         raise ValueError("The retrieval date precedes the cited version")
     path = args.source_file.resolve()
     if path.suffix.lower() == ".pdf":
-        import pymupdf
-        with pymupdf.open(path) as doc:
-            header = doc[0].get_text()
+        from pdf_guard import parse
+        header = parse(path.read_bytes())[0]
     else:
         header = path.read_text(encoding="utf-8")[:4096]
     if args.arxiv:
@@ -247,7 +244,8 @@ def registry_record(doi, path):
         raise ValueError("Crossref record exceeds 4 MiB")
     payload = json.loads(raw)
     msg = payload.get("message") if isinstance(payload, dict) else None
-    if not isinstance(msg, dict) or str(msg.get("DOI", "")).lower() != doi:
+    from citation_fields import compare_reference
+    if not isinstance(msg, dict) or compare_reference({"doi": doi}, {"DOI": msg.get("DOI")})["doi"] != "matched":
         raise ValueError("Crossref DOI mismatch. Check the record.")
     titles = msg.get("title")
     if not isinstance(titles, list) or not titles or not isinstance(titles[0], str) or not titles[0].strip():
@@ -287,11 +285,14 @@ def record_work(audit, args):
     provenance = (args.doi or args.arxiv, args.version or args.arxiv, args.retrieved)
     if any(v is not None for v in provenance) and not (all(provenance) and all(fields)):
         raise ValueError("Supply --doi, --version and --retrieved (or versioned --arxiv and --retrieved) with a complete local citation")
-    if args.url:
-        if audit.get("confidential") or not audit["allow_search"]:
+    local = bool(audit.get("confidential") and args.source_file and not args.url)
+    if local and (args.crossref or args.crossref_file or args.doi or args.arxiv):
+        raise ValueError("Use a local passage without registry lookup in confidential mode")
+    if args.url or local:
+        if not local and (audit.get("confidential") or not audit["allow_search"]):
             raise ValueError("External search disabled for this session")
         url = urlparse(args.url)
-        if url.scheme not in ("https", "http") or not url.hostname:
+        if not local and (url.scheme not in ("https", "http") or not url.hostname):
             raise ValueError("Use a primary source URL")
         if not (args.query or "").strip() or not (args.passage or "").strip():
             raise ValueError("Provide the retrieval query and a primary-source passage")
@@ -302,6 +303,9 @@ def record_work(audit, args):
             if audit.get("cutoff", cutoff) != cutoff:
                 raise ValueError("Use the same manuscript cutoff across the session")
             row.update(match_passage(args.source_file, args.passage, audit))
+            row["author_match"] = "not_requested"
+            if local:
+                row["source_path"] = str(args.source_file.absolute())
             row.update(published=args.published.isoformat(), cutoff=cutoff,
                        relation=args.relation, standing=args.standing)
             if args.doi or args.arxiv:
@@ -313,6 +317,16 @@ def record_work(audit, args):
                     if title not in normalized(header).casefold():
                         raise ValueError("Crossref title mismatch. Check edition, title and local file.")
                     row["registry"] = record
+                    from citation_fields import compare_reference
+                    published = record.get("published")
+                    parts = published.get("date-parts") if isinstance(published, dict) else None
+                    year = parts[0][0] if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0] else None
+                    row["metadata_checks"] = compare_reference(
+                        dict(doi=row["doi"], year=args.published.year, version=row["version"],
+                             authors=args.authors.split(",") if args.authors else None),
+                        dict(doi=row["doi"], year=year, title=record["title"],
+                             authors=[{"family": name} for name in record["families"]]),
+                    )
                     if args.authors is not None:
                         cited = [author_key(a) for a in args.authors.split(",")]
                         if not all(cited):
@@ -360,7 +374,11 @@ def unresolved_notices(row):
 
 
 def eligible(row):
-    if row.get("author_match", "matched") != "matched":
+    if "conflict" in (row.get("metadata_checks") or {}).values():
+        return False
+    if row.get("cited_families") and row.get("registry", {}).get("families") != row["cited_families"]:
+        return False
+    if row.get("author_match") not in ("matched", "not_requested") or (row.get("cited_families") and row.get("author_match") != "matched"):
         return False
     if (urlparse(row.get("url") or "").hostname in ("arxiv.org","www.arxiv.org","export.arxiv.org")
             and not row.get("arxiv")):
@@ -388,7 +406,7 @@ def literature_issues(claim, rows):
     elif claim.status in ("supported", "invalid"):
         for row in rows:
             if not row.get("superseded"):
-                if row.get("author_match", "matched") != "matched":
+                if row.get("author_match") in ("unavailable", "mismatch"):
                     yield f"Check prior work for {claim.id}: author metadata {row['author_match']}"
                 for notice in unresolved_notices(row):
                     yield f"Check prior work for {claim.id}: {notice['kind']} {notice['doi']}. Inspect the notice or narrow the claim."
@@ -412,6 +430,8 @@ def describe_work(row):
         state += f" · DOI {row['doi']} · {row['version']} · retrieved {row['retrieved']} (reviewer recorded)"
     if row.get("registry"):
         record = row["registry"]
+        if row.get("metadata_checks", {}).get("year") == "conflict":
+            state += " · check differing publication years"
         state += f" · Crossref ({record['origin']}) {record['title']} · {record['checked']}"
     if "author_match" in row:
         state += " · authors " + row["author_match"]
@@ -483,10 +503,15 @@ CAUSAL = re.compile(
     r"(?:prov(?:es?|ed|ing)|establish(?:es|ed|ing)?|demonstrat(?:es?|ed|ing)|confirm(?:s|ed|ing)?)"
     r"\s+(?:(?:a|the)\s+)?causal (?:effect|link|relationship|impact)|"
     r"(?:proves?|establishes?|demonstrates?) causality)\b", re.I)
-NEGATED = re.compile(r"\b(?:not|never|cannot|no|without|neither|unlikely to|fails? to)\s+(?:\w+\s+){0,2}$", re.I)
+NEGATED = re.compile(r"\b(?:no evidence (?:of|for|that)|not|never|cannot|no|without|neither|unlikely to|fails? to)\s+(?:\w+\s+){0,2}$", re.I)
 
 
 def affirmative(pattern, text):
+    if pattern is TREND:
+        from negation import trend_negated
+        from uncertainty import trend_uncertain
+        return [m for m in pattern.finditer(text)
+                if not trend_negated(text[:m.start()]) and not trend_uncertain(text[:m.start()])]
     return [m for m in pattern.finditer(text) if not NEGATED.search(text[:m.start()])]
 
 
@@ -513,6 +538,11 @@ def check_assertions(point, passage, calculation):
     if not sources:
         raise ValueError("Cite the source endpoints for this comparison or mark uncertain")
     source = sources[0]
+    from negation import trend_negated
+    from uncertainty import trend_uncertain
+    prefix = passage[:source.start()]
+    if trend_negated(prefix) or trend_uncertain(prefix):
+        raise ValueError("Negated or uncertain source cannot establish a definite change")
     before, after = endpoints(source)
     if claims and endpoints(claims[0]) != (before, after):
         raise ValueError("Comparison endpoints disagree with cited evidence")

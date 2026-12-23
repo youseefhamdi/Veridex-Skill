@@ -1,4 +1,19 @@
-# Unreleased
+# Veridex 0.1.5 · main
+
+The December 23 update combines the review repairs with the visual evidence work. [Install from main](INSTALL.md) or [verify the three archives](SHA256SUMS). Finish existing reviews with their original installation.
+
+## Review safeguards
+
+- Isolate PDF decoding on Linux with libseccomp. Reject oversized inputs and quarantine suspicious text before creating a session. Use a checked transcription on other systems and disclose missing visual coverage.
+- Block assigned reviews before intake until independently verified permission covers the workflow. Keep author review available. Check private session permissions before reading state.
+- Reopen affected references when sources or supplements change. Recheck draft proofs and protect reserved output paths during recovery.
+
+## Evidence and calculations
+
+- Compare reference fields and distinguish missing data from disagreement. Filter bibliography entries before ranking manuscript evidence.
+- Check directions, negation, uncertainty, percentages and area units. Preserve ambiguity when the passage cannot support a definite conclusion.
+
+## Figures and tables
 
 - Keep repeated figure and table labels distinct on each page. Flag small, edge-touching and near-full-page crops for inspection.
 - Declare required panel reads with `display --expect-panel`. Bind verification to a display and optional panel run with `verify --display-label` and `--display-panel`.

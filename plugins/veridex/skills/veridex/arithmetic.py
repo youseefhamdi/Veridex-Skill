@@ -69,6 +69,15 @@ def problems(text, ratios=(), quotes=()):
     text = compact_units(verified_disputes(text,quotes))
     for line in re.split(r"(?<=[.!?])\s+|[;\n]", text or ""):
         line = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", line)
+        from percent_math import invalid_percent_sums
+        for equation in invalid_percent_sums(line):
+            yield f"invalid percentage equation {equation}"
+        from unit_area import area_verdict
+        area = area_verdict(line.strip().removesuffix("."))
+        if area is not None:
+            if not area:
+                yield f"invalid area equation {line}"
+            continue
         from constraints import conflicts, equations, partial
         yield from conflicts(line)
         spans = []

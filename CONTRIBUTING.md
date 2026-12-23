@@ -4,7 +4,7 @@ For a translation, copy README.md to README.<language>.md, translate the prose a
 
 For a bug report, include your Python version, client, command, expected result and a minimal fictional example. Never post unpublished papers, review logs, access tokens or private correspondence.
 
-For code changes, run the following from the repository root in a Python 3.10+ environment.
+For code changes, run the following from the repository root on Linux with Python 3.10+ and libseccomp for the PDF worker.
 
 ```sh
 python3 -m pip install -r requirements.txt pytest
@@ -13,7 +13,7 @@ python3 examples/check_criticism.py
 python3 package_skill.py
 ```
 
-Include updated ZIPs when the skill changes. Keep veridex/LICENSE identical to LICENSE. Describe which checks you ran and any remaining uncertainty in your pull request.
+Include updated ZIPs and SHA256SUMS when the skill changes. Keep veridex/LICENSE identical to LICENSE. Describe which checks you ran and any remaining uncertainty in your pull request.
 
 ## Plugin distribution
 

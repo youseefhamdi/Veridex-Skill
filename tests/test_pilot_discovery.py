@@ -110,7 +110,7 @@ def test_cutoff_separation():
     row = dict(
         url="https://example.org",
         doi="10.1234/x",
-        sha256="abc",
+        sha256="abc", author_match="matched",
         locations=[1],
         standing="current",
         published="2024-02-01",

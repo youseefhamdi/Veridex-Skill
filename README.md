@@ -8,9 +8,9 @@
 
 In the [sample paper](examples/response-study.md#results), both numbers are right. The same 32 responders make up 41% of the 78 students who completed the assessment and 32% of all 100 enrolled. The review should ask the authors to name the group.
 
-Veridex helps authors and authorized reviewers trace claims through **PDF, LaTeX and Markdown** manuscripts. Your agent reads the argument and challenges its own objections. Local Python tools check quotations, repeat calculations and record open questions.
+Veridex helps authors trace claims through **PDF, LaTeX and Markdown** manuscripts. Your agent reads the argument and challenges its own objections. Local Python tools check quotations, repeat calculations and record open questions.
 
-**[Install](#install)** · [Try the sample](#try-it-on-the-public-sample) · [Watch both videos](https://youseefhamdi.github.io/Veridex-Skill/watch.html) · [Explore the results](#benchmark-results) · [Download v0.1.4](https://github.com/youseefhamdi/Veridex-Skill/releases/tag/v0.1.4)
+**[Install](#install)** · [Try the sample](#try-it-on-the-public-sample) · [Watch both videos](https://youseefhamdi.github.io/Veridex-Skill/watch.html) · [Explore the results](#benchmark-results) · [Download 0.1.5](INSTALL.md#local-plugin-pack)
 
 [![Animated sample review. Follow 32 responders through two calculations and check a reported p-value.](docs/veridex-cinema.gif)](https://youseefhamdi.github.io/Veridex-Skill/watch.html#review)
 
@@ -22,6 +22,8 @@ Veridex helps authors and authorized reviewers trace claims through **PDF, LaTeX
 <a name="install"></a>
 
 ## Quick install
+
+**[0.1.5 on main](CHANGELOG.md)** checks citations, numerical claims and [versioned visual evidence](veridex/EVIDENCE.md#visual-evidence). PDF input requires Linux and libseccomp. Other platforms can use checked text. Assigned reviews are disabled. [Archive checksums](SHA256SUMS)
 
 Install the dependencies in the Python 3.10+ environment your assistant uses. The command-line examples below require a repository checkout.
 
@@ -175,7 +177,7 @@ The pilot stores checkpoints in a protected local database and exports revision-
 
 The [optional SQLite pilot](veridex/PILOT.md) records the venue, track, cycle and paper type. When an appendix changes the population, the pilot reopens relevant comparisons. Use private POSIX storage for the pilot. Confidential sessions disable delegation and external search.
 
-For full contract reviews, run `proofread --output` and `proofread --reply` after the decision and before export. Follow the [host checkpoints](veridex/HOST.md#full-review-checkpoints). Finish active sessions with the installation that created them. If a plugin manager shows legacy 3.0.0, select [v0.1.4](CHANGELOG.md) explicitly for new reviews.
+For full contract reviews, run `proofread --output` and `proofread --reply` after the decision and before export. Follow the [host checkpoints](veridex/HOST.md#full-review-checkpoints). Finish active sessions with the installation that created them. If a plugin manager shows legacy 3.0.0, select [v0.1.5](CHANGELOG.md) explicitly for new reviews.
 
 ## Benchmark results
 

@@ -1,5 +1,6 @@
 """Offline candidate generation. Nothing here is a scientific verdict."""
 import re
+from heading_rules import bibliography_heading, normalize_tex
 from triage import role, calibration
 from precision import abstract_score, body_claim
 from discourse_weights import THRESHOLD
@@ -112,8 +113,8 @@ def scan(log, lines, *, reference=True, abstract=False):
     order = {i:j for j,i in enumerate(i for i,line in enumerate(cleaned,1) if line.strip())}
     bibliography = False
     for i, line in enumerate(cleaned, 1):
-        header = re.sub(r"^\s*(?:#+\s*|\\(?:section|chapter)\*?\{)", "", line).strip(" }\t")
-        if BIB.fullmatch(header):
+        header = re.sub(r"^\s*(?:#+\s*|\\(?:section|chapter)\*?\{)", "", normalize_tex(line)).strip(" }\t")
+        if bibliography_heading(line) or BIB.fullmatch(header):
             bibliography = True
             continue
         if APPENDIX.match(header) or header == r"\appendix":

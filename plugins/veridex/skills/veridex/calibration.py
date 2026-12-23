@@ -100,6 +100,7 @@ def benchmark(data, calibration=None, threshold=.5, backend="sqlite", baseline=N
     if cloud_report:
         report["score_definition"]="maximum uncalibrated part error score"
         claims = json.loads(cloud_report.read_text(encoding="utf-8"))["claims"]
+        claims = [r for r in claims if "suggestion" in r]
         labels = {key:y for key,_,y in test}
         alerts = [(int(r["suggestion"] == "contradicted"),labels[source_id(r["paper"]),r["uid"]])
                   for r in claims if "suggestion" in r]

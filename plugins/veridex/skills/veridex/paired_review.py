@@ -167,8 +167,10 @@ def adjust(p,curve):
         x,y=point["upper"],point["probability"]
         if not 0<=x<=1 or not 0<=y<=1:
             raise ValueError("Invalid calibration curve")
-        if 0<x<1 and (x-.5)*(y-.5)>0:
-            knots.append((x,y))
+        # A neutral forecast must stay neutral. Project cross-midpoint
+        # observations to abstention instead of dropping the measured knot.
+        if 0 < x < 1 and x != .5:
+            knots.append((x, min(y, .5) if x < .5 else max(y, .5)))
     knots.sort()
     for (x,a),(z,b) in zip(knots,knots[1:]):
         if x<p<=z:

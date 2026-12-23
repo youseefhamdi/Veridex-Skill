@@ -14,6 +14,9 @@ def canonical(text):
 
 
 def regular_past(v):
+    irregular = {"have": "had", "find": "found", "show": "showed", "see": "saw", "do": "did", "give": "gave", "run": "ran"}
+    if v in irregular:
+        return irregular[v]
     if v.endswith("e"):
         return v+"d"
     if re.search("[^aeiou]y$",v):
@@ -22,6 +25,7 @@ def regular_past(v):
 
 
 def negatives(s):
+    s = re.sub(r"\b(does|do|did|is|are|was|were|has|have|had)n['’]t\b", r"\1 not", s)
     m=re.fullmatch(r"(.+?) did not ([a-z]+)( .*)?",s)
     if m:
         return m[1]+" "+regular_past(m[2])+(m[3] or "")
@@ -29,7 +33,9 @@ def negatives(s):
     if m:
         verb=m[3]
         if m[2]=="does":
-            if re.search("[^aeiou]y$",verb):
+            if verb == "have":
+                verb = "has"
+            elif re.search("[^aeiou]y$",verb):
                 verb=verb[:-1]+"ies"
             else:
                 verb+="es" if verb.endswith(("ch","sh","s","x","z","o")) else "s"

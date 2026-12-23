@@ -54,13 +54,13 @@ Resolve all missing contracts and display roles before importing a plan. For eac
 
 ## Intake record
 
-Before reading, ask which actions the host and venue permit. Stop for an unknown or incompatible policy. Use the following structure only for an authorized full assignment. Supply the actual check date and retention rule in a separate, protected file with no names or excerpts.
+Before reading, ask which actions the host and venue permit. Stop for an unknown or incompatible policy. Assigned reviews are blocked in this release. This example is for authorized author self-review. Supply the actual check date and retention rule in a separate, protected file with no names or excerpts.
 
 ```json
-{"role":"assigned","host_authorized":true,"actions":["review"],"checked":"2026-12-17","retention":"delete-after-review"}
+{"role":"author","host_authorized":true,"actions":["review"],"checked":"2026-12-17","retention":"delete-after-review"}
 ```
 
-For an assignment add `--assigned --policy permissions.json` to confidential contract intake. For author reviews an optional policy uses role `author`. Retention values are `session`, `delete-after-review` or `institutional`. Only public author policies can additionally permit `search` or `upload`. These declarations restrict CLI actions. External consent and the relevant action flags are still required. The host must enforce retention. Run `retention` for counts of local files, links, crops, recognized plan and answer packets, superseded directories and matching sibling backups. Packet counts cover JSON objects up to 32 MiB with a plan key and tasks or answers. Other files remain in the overall file count. It cannot inventory other copies or remove files. Store sessions on owner-only storage. The CLI probes permissions before reading input. Use regular private files without hard links or symlinks for the manuscript and paired PDF.
+For author reviews an optional policy uses role `author`. Retention values are `session`, `delete-after-review` or `institutional`. Only public author policies can additionally permit `search` or `upload`. These declarations restrict CLI actions. External consent and the relevant action flags are still required. The host must enforce retention. Run `retention` for counts of local files, links, crops, recognized plan and answer packets, superseded directories and matching sibling backups. Packet counts cover JSON objects up to 32 MiB with a plan key and tasks or answers. Other files remain in the overall file count. It cannot inventory other copies or remove files. Store sessions on owner-only storage. The CLI probes permissions before reading input. Use regular private files without hard links or symlinks for the manuscript and paired PDF.
 
 ## Full review checkpoints
 

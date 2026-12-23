@@ -26,7 +26,7 @@ def test_new_appendix(pilot):
     )
     path.write_text(json.dumps(data))
     run(f"inventory --record {path}")
-    assert list(cli.load_log(root).audit["checks"]) == ["S1/N1"]
+    assert not cli.load_log(root).audit["checks"]
     verify_pilot_timing(root, run)
     data["sources"]["A"] = "appendix.md"
     supplement = root / "appendix.md"
@@ -34,8 +34,8 @@ def test_new_appendix(pilot):
     path.write_text(json.dumps(data))
     run(f"inventory --record {path}")
     log = cli.load_log(root)
-    assert "decision" not in log.audit and "S1/N1" in log.audit["checks"]
-    assert log.audit["reopened"] == ["W1"] and "W1/C1" not in log.audit["checks"]
+    assert "decision" not in log.audit and "S1/N1" not in log.audit["checks"]
+    assert log.audit["reopened"] == ["S1", "W1"] and "W1/C1" not in log.audit["checks"]
     supplement.write_text("Changed")
     with pytest.raises(ValueError, match="changed"):
         review_scope.tasks(log, root)

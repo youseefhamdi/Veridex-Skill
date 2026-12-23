@@ -15,30 +15,29 @@ EDIT = re.compile(r"\b(?:WER|CER|word error rate|character error rate)\b(?:\s+(?
 
 def pdf_layout(data, lines):
     """Bind only verbatim lines, in stream order. Never guess offsets after layout conversion."""
-    import pymupdf
+    from pdf_guard import parse
     layout = {}
     pos = offset = 0
-    with pymupdf.open(stream=data, filetype="pdf") as doc:
-        for page in doc:
-            for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]:
-                for line in block.get("lines", []):
-                    text = "".join(span["text"] for span in line["spans"])
-                    for part in text.splitlines():
-                        if not part.strip():
-                            continue
-                        while pos < len(lines) and not lines[pos].strip():
-                            pos += 1
-                        if pos == len(lines) or not lines[pos].startswith(part, offset):
-                            return {}
-                        partial = bool(offset)
-                        offset += len(part)
-                        if offset < len(lines[pos]):
-                            continue
-                        offset = 0
+    for number, blocks in enumerate(parse(data, "layout"), 1):
+        for block in blocks:
+            for line in block.get("lines", []):
+                text = "".join(span["text"] for span in line["spans"])
+                for part in text.splitlines():
+                    if not part.strip():
+                        continue
+                    while pos < len(lines) and not lines[pos].strip():
                         pos += 1
-                        if partial:
-                            continue
-                        layout[pos] = (page.number + 1, block["number"], list(line["bbox"]))
+                    if pos == len(lines) or not lines[pos].startswith(part, offset):
+                        return {}
+                    partial = bool(offset)
+                    offset += len(part)
+                    if offset < len(lines[pos]):
+                        continue
+                    offset = 0
+                    pos += 1
+                    if partial:
+                        continue
+                    layout[pos] = (number, block["number"], list(line["bbox"]))
     return layout if not any(t.strip() for t in lines[pos:]) else {}
 
 

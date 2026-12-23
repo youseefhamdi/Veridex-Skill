@@ -129,6 +129,13 @@ def _decision(m, text):
     return ("supported" if consistent else "contradicted"), f"Compare reported p with alpha={alpha:g}."
 
 
+def _sentence(text, match):
+    boundaries = r"(?<=[.!?])\s+|[;\n]"
+    before = re.split(boundaries, text[:match.start()])[-1]
+    after = re.split(boundaries, text[match.end():], maxsplit=1)[0]
+    return before + match.group() + after
+
+
 def checks(text):
     """Return explicit consistency checks, with ambiguous reports left unresolved."""
     rows = []
@@ -138,7 +145,7 @@ def checks(text):
             if _reported(m) is None:
                 verdict, reason = "contradicted", "A p-value must be between zero and one."
             else:
-                verdict, reason = verify(m, text)
+                verdict, reason = verify(m, _sentence(text, m))
             rows.append(dict(kind=kind, quote=m.group(), verdict=verdict, reason=reason))
     # Bare p can denote a physical quantity or model parameter.
     for m in re.finditer(_P.replace(r"\bp", r"\bp[- ]value"), text, re.I):
@@ -147,7 +154,7 @@ def checks(text):
                              reason="A p-value must be between zero and one."))
     for m in _SHARE.finditer(text):
         a, b = int(m[1]), int(m[2])
-        if not b or re.search(r"\b(?:weighted|adjusted|standardized)\b", text, re.I):
+        if not b or re.search(r"\b(?:weighted|adjusted|standardized)\b", _sentence(text, m), re.I):
             verdict, reason = "insufficient", "Verify the denominator or weighting."
         else:
             expected = a*100/b
@@ -183,7 +190,10 @@ def replication_scope(inputs):
         return "unverified"
     if not all(isinstance(value,str) and value.strip() for value in (measured,target)):
         raise ValueError("Supply both measured_unit and inference_unit")
-    return "different units" if measured.strip()!=target.strip() else "same declared unit"
+    def canonical(value):
+        from unit_notation import canonical_unit
+        return canonical_unit(" ".join(value.split()))
+    return "different units" if canonical(measured)!=canonical(target) else "same declared unit"
 
 
 def stratified_counts(groups, lines, quoted_span):

@@ -54,11 +54,8 @@ def prepare(root, text, pdf=None, allow_search=False, *, pdf_data=None, page_tex
 
 
 def extract_pages(data):
-    import pymupdf
-    with pymupdf.open(stream=data, filetype="pdf") as doc:
-        if doc.needs_pass or not len(doc):
-            raise ValueError("Provide a readable PDF with at least one page")
-        return [page.get_text() for page in doc]
+    from pdf_guard import parse
+    return parse(data)
 
 
 def pdf_bytes(audit):
@@ -114,13 +111,11 @@ def image(log, root, page):
         if not stamp.is_file() or digest(path.read_bytes()) != stamp.read_text():
             raise ValueError(f"Page {page} changed. Reinitialize.")
         return path
-    import pymupdf
+    import base64
+    from pdf_guard import parse
     folder = path.parent
     folder.mkdir(exist_ok=True)
-    with pymupdf.open(stream=data, filetype="pdf") as doc:
-        sheet = doc[int(page)-1]
-        scale = min(2.5, 3200 / max(sheet.rect.width, sheet.rect.height))
-        pixels = sheet.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False).tobytes("png")
+    pixels = base64.b64decode(parse(data, "render", int(page)), validate=True)
     trim_cache(log, root, keep=1)
     stamp.write_text(digest(pixels))
     path.write_bytes(pixels)
@@ -190,6 +185,14 @@ def withdraw(log, name):
         return {new: value for key, value in table.items() if (new := remap(key)) is not None}
 
     # All survivors retain the same item and reference. Never transfer a stale binding.
+    from point_refs import affected_task
+    changed = {name, *rename}
+    for key in list(state.get("question_revisions", {})):
+        if affected_task(key, changed):
+            del state["question_revisions"][key]
+    for opinion in state.get("specialists", {}).values():
+        if affected_task(opinion["question"], changed):
+            opinion["superseded"] = True
     state["checks"] = updated(state["checks"])
     if "inventory" in state:
         state["inventory"]["absence"]=updated(state["inventory"]["absence"])
@@ -578,7 +581,7 @@ def report(log, root, include_evidence):
         for w in work:
             if w.get("superseded"):
                 continue
-            lines.append(f"- {key} · {w.get('url') or 'External verification unavailable'} · {research.describe_work(w)} · {w['comparison']}")
+            lines.append(f"- {key} · {w.get('url') or ('Local source' if w.get('sha256') else 'External verification unavailable')} · {research.describe_work(w)} · {w['comparison']}")
     for claim, checks in audit.get("science", {}).items():
         for name, row in checks.items():
             lines.append(f"- {claim}/{name} · {row['status']} · {row['finding']}")
@@ -834,10 +837,10 @@ def run(log, root, args):
                               blockers=len(issues(log, root)))
         if log._session:
             import review_scope
-            counts["blockers"] += int(not review_scope.verified(log) or "export" not in log._permit["actions"])
+            counts["blockers"] += int(not review_scope.verified(log, root) or "export" not in log._permit["actions"])
         elif audit.get("contracts"):
             import review_scope
-            counts["proof_complete"] = review_scope.verified(log)
+            counts["proof_complete"] = review_scope.verified(log, root)
             counts["blockers"] += int(not counts["proof_complete"])
         if cmd == "ready" and log._session:
             from pilot_cli import progress
@@ -881,6 +884,12 @@ def run(log, root, args):
             print(name, refs(item), issue_ids(log)[name], "" if audit.get("confidential") else item.text)
         print(f"{len(lines)} lines, {len(audit['pages'])} PDF pages")
         errors = issues(log, root)
+        if log._session or audit.get("contracts"):
+            import review_scope
+            if not review_scope.verified(log, root):
+                errors.append("Proofread the current revision before export")
+            if log._session and "export" not in log._permit["actions"]:
+                errors.append("Export permission required")
         print("\n".join(errors) or "Ready for export")
         return False
     if cmd == "locate":
@@ -990,6 +999,8 @@ def run(log, root, args):
         if not log.get_claim(args.claim):
             raise ValueError("Unknown claim")
         if cmd == "literature":
+            if audit.get("confidential") and args.source_file:
+                session_policy.check_file(root, args.source_file)
             research.record_work(audit, args)
         else:
             from decimal import Decimal, DecimalException

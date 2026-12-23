@@ -28,16 +28,15 @@ def plan(log, root, budget):
             continue
         data = (root / source["file"]).read_bytes()
         if source["file"].endswith(".pdf"):
-            import pymupdf
-
-            with pymupdf.open(stream=data, filetype="pdf") as pdf:
-                for page in range(1, len(pdf) + 1):
-                    tasks[f"page/{name}/{page}"] = dict(
-                        source=name,
-                        digest=source["digest"],
-                        page=page,
-                        instruction="Inspect the original supplement page and reconcile it with main-paper claims and figures.",
-                    )
+            from pdf_guard import parse
+            pdf = parse(data)
+            for page in range(1, len(pdf) + 1):
+                tasks[f"page/{name}/{page}"] = dict(
+                    source=name,
+                    digest=source["digest"],
+                    page=page,
+                    instruction="Inspect the original supplement page and reconcile it with main-paper claims and figures.",
+                )
         else:
             for start, block in reading_units(data.decode("utf-8").splitlines()):
                 tasks[f"supplement/{name}/{start}"] = dict(
@@ -160,19 +159,18 @@ def reconcile(log, root, task, row):
             raise ValueError("Unknown supplement")
         src = sources[name]
         if src["file"].endswith(".pdf"):
-            import pymupdf
-
-            with pymupdf.open(root / src["file"]) as pdf:
-                page = resolution.get("page")
-                if (
-                    type(page) is not int
-                    or not 1 <= page <= len(pdf)
-                    or not all(
-                        isinstance(resolution.get(k), str) and resolution[k].strip()
-                        for k in ("region", "observation")
-                    )
-                ):
-                    raise ValueError("Cite a supplement page, region and observation")
+            from pdf_guard import parse
+            pdf = parse((root / src["file"]).read_bytes())
+            page = resolution.get("page")
+            if (
+                type(page) is not int
+                or not 1 <= page <= len(pdf)
+                or not all(
+                    isinstance(resolution.get(k), str) and resolution[k].strip()
+                    for k in ("region", "observation")
+                )
+            ):
+                raise ValueError("Cite a supplement page, region and observation")
         else:
             assess_sources(
                 root,

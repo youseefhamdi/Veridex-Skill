@@ -3,6 +3,7 @@ from decimal import Decimal
 from unit_checks import SYMBOL, CONTINUATION, scaled, UNITS as SI_UNITS
 from numeric_evidence import scan, locate, coverage, table_rate, wilson
 import re
+from heading_rules import normalize_tex
 from semantic import CUT, Index, infer
 from stat_verify import checks, interval_relation
 from propositions import canonical, negatives, quantified, arithmetic
@@ -162,6 +163,7 @@ def facts(lines):
 
 def audit(lines, layout=None):
     """Scan all section lines. A conflict cannot identify the incorrect side."""
+    lines = [normalize_tex(line) for line in lines]
     for row in scan(lines, layout):
         yield row
         yield from wilson(row, lines, layout)
@@ -277,7 +279,7 @@ def resolve(claim,lines,known,rates=()):
                 y=measure(t)
                 if y and x[1]==y[1] and DIRECTION.sub("*",x[0])==DIRECTION.sub("*",y[0]):
                     dx,dy=DIRECTION.findall(x[0]),DIRECTION.findall(y[0])
-                    if len(dx)==len(dy)==1 and {dx[0],dy[0]} in ({"increased","decreased"},{"rose","fell"},{"higher","lower"},{"greater","smaller"}):
+                    if len(dx)==len(dy)==1 and {dx[0],dy[0]} in ({"increased","decreased"},{"increase","decrease"},{"rose","fell"},{"higher","lower"},{"greater","smaller"}):
                         edge("direction","contradicted",[i],"Opposite directions for the same measured outcome.")
                 if y and x[:2]==y[:2] and x[0]!="@":
                     verdict = "supported" if x[2]==y[2] else (

@@ -4,7 +4,9 @@
 
 # Revisión de artículos científicos con agentes de IA
 
-> La versión 0.1.4 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
+> La versión 0.1.5 incluye un modo opcional para revisar según la revista o conferencia, rastrear evidencias y reanudar sesiones. [Guía](veridex/PILOT.md) · [Resultados y límites](docs/validation.md)
+
+La actualización comprueba referencias y cálculos y registra las versiones de las figuras. Para leer PDF se requiere Linux con libseccomp. En otras plataformas se admite texto verificado. Las revisiones asignadas están desactivadas. [0.1.5](INSTALL.md#local-plugin-pack) · [SHA256SUMS](SHA256SUMS)
 
 Entrega a **Veridex** un PDF, un proyecto LaTeX o un borrador en Markdown. Tu asistente rastrea una afirmación desde el resumen hasta los datos, repite los cálculos y busca pruebas que puedan refutar su propia crítica.
 

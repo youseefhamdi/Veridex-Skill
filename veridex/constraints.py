@@ -151,6 +151,9 @@ def grounded(statement,quotes,*,located=False):
     from arithmetic import verified_disputes
     quotes = list(quotes)
     line = normalize(verified_disputes(statement, quotes))
+    from percent_math import invalid_percent_sums
+    if invalid_percent_sums(line):
+        return False
     derived = {m.start("r") for _,_,_,m,x in parsed(line) if x is not None and matches(x,m["r"])}
     checked = list(equations(line))
     if any(not ok for _,ok in checked):

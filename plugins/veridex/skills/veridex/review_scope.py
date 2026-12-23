@@ -99,19 +99,10 @@ def replace(log, root, path):
         for key in set(previous.get("absence", {})) | set(data["absence"])
         if previous.get("absence", {}).get(key) != data["absence"].get(key)
     }
-    recheck = []
     for key, point in audit.points(log):
-        if dependencies(previous, key) == dependencies(data, key):
-            continue
-        if (
-            key.startswith("S")
-            and data["absence"]
-            and all(ref.startswith("N") for ref in audit.refs(point))
-        ):
-            recheck.append(key)
-        else:
+        if dependencies(previous, key) != dependencies(data, key):
             affected.add(key)
-    log.audit["inventory_rechecks"] = sorted(set(recheck) - affected)
+    log.audit["inventory_rechecks"] = sorted(affected)
     log.audit["reopened"] = sorted(affected)
     for key in list(log.audit["checks"]):
         if key.split("/")[0] in affected:
@@ -189,6 +180,30 @@ def draft(log, root, formatter, evidence, origins=None):
     options = {} if origins is None else {"origins": origins}
     text = formatter(log, include_evidence=evidence, **options)
     text += audit.report(log, root, evidence)
+    host = log.audit.get("host_review", {}).get("answers", {})
+    resolutions = host.get("synthesis", {}).get("resolutions", {})
+    for uid, opinion in sorted(log.audit.get("specialists", {}).items()):
+        if opinion.get("superseded") or opinion.get("generation") != log.audit.get("generation", 0):
+            continue
+        answer = opinion["answer"]
+        outcome = resolutions.get(uid, {}).get("outcome", "unresolved")
+        text += f"\nSpecialist {opinion['question']} · {answer['status']} · {outcome}\n"
+        if evidence:
+            text += answer["finding"] + "\n"
+            resolution = resolutions.get(uid)
+            if resolution:
+                text += f"{resolution['reason']} · {resolution['impact']}\n"
+    for task, row in sorted(host.items()):
+        for name, item in sorted(row.get("supplements", {}).items()):
+            text += f"\nSupplement {name} · {task} · {item['outcome']}\n"
+            if evidence:
+                text += item["reason"] + "\n"
+                if item.get("resolution"):
+                    text += item["resolution"] + "\n"
+        if task != "synthesis" and row.get("status") in ("unsupported", "uncertain"):
+            text += f"\nHost {task} · {row['status']}\n"
+            if evidence:
+                text += row.get("finding", "") + "\n"
     if not log._session:
         return text
     policy = log._permit
@@ -221,7 +236,7 @@ def check_report(log, root, args, formatter, save_legacy=None):
     origins = []
     body = draft(log, root, formatter, evidence, origins)
     plan.update(
-        draft=body, include_evidence=evidence, publication_revision=log._session[1] + 2 if log._session else None
+        draft=body, include_evidence=evidence, publication_revision=log._session[1] + 1 if log._session else None
     )
     plan["sources"] = dict(
         paper=log.audit["source"],
@@ -365,19 +380,29 @@ def check_report(log, root, args, formatter, save_legacy=None):
     return {"checked": len(checks)}
 
 
-def verified(log):
+def verified(log, root=None):
     import audit
 
     proof = log.audit.get("proofread", {})
-    return bool(
+    valid = bool(
         log.audit.get("decision")
         and proof.get("dependencies")
         and proof.get("draft_digest")
         and (not log._session or (isinstance(proof.get("publication_revision"), int)
-             and log._session[1] in (proof["publication_revision"], proof["publication_revision"] - 1)))
+             and log._session[1] == proof["publication_revision"]))
         and proof.get("binding") == audit.fingerprint(log.audit["decision"])
         and proof.get("sentences") == audit.fingerprint(statements(log))
     )
+    if not valid or root is None:
+        return valid
+    from review_cli import format_review
+    if type(proof.get("evidence")) is not bool:
+        return False
+    try:
+        body = draft(log, root, format_review, proof["evidence"])
+    except ValueError:
+        return False
+    return sha256(body.encode()).hexdigest() == proof["draft_digest"]
 
 
 def clause_map(log, plan):
@@ -502,20 +527,19 @@ def assess_sources(root, task, row):
         if outcome == "contradicts" and row["status"] == "supported":
             raise ValueError("Reconcile the contradictory supplement before support")
         if path.suffix == ".pdf":
-            import pymupdf
-
-            with pymupdf.open(stream=data, filetype="pdf") as pdf:
-                page = item.get("page")
-                if type(page) is not int or not 1 <= page <= len(pdf):
-                    raise ValueError("Identify a supplement page")
-                if "region" in item:
-                    if not all(
-                        isinstance(item.get(k), str) and item[k].strip()
-                        for k in ("region", "observation")
-                    ):
-                        raise ValueError("Identify a visible region and observation")
-                    continue
-                lines = pdf[page - 1].get_text().splitlines()
+            from pdf_guard import parse
+            pdf = parse(data)
+            page = item.get("page")
+            if type(page) is not int or not 1 <= page <= len(pdf):
+                raise ValueError("Identify a supplement page")
+            if "region" in item:
+                if not all(
+                    isinstance(item.get(k), str) and item[k].strip()
+                    for k in ("region", "observation")
+                ):
+                    raise ValueError("Identify a visible region and observation")
+                continue
+            lines = pdf[page - 1].splitlines()
         else:
             lines = data.decode("utf-8").splitlines()
         line, quote = item.get("line"), item.get("quote")

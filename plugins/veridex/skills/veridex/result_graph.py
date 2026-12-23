@@ -75,7 +75,11 @@ def number(t):
 
 def witness(lines,ids,expression,claim):
     """Identify a unique source binding for a rate or a same-statistic arm contrast."""
-    s=expression.replace(" ","").replace("−","-")
+    def ungroup(value):
+        return re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", value)
+    lines = [ungroup(line) for line in lines]
+    claim = ungroup(claim)
+    s=ungroup(expression).replace(" ","").replace("−","-")
     ratio,delta=RATIO.fullmatch(s),DELTA.fullmatch(s)
     bound=re.fullmatch(rf"({NUM})(>=|<=|>|<|==|=)({NUM})",s)
     if not (ratio or delta or bound):
@@ -96,7 +100,10 @@ def witness(lines,ids,expression,claim):
             v=VALUE.match(lines[i-1].strip())
             if not v or not re.fullmatch(NUM,v[2]):
                 continue
-            unit=v[1].casefold().strip()
+            from unit_notation import canonical_unit
+            unit=canonical_unit(v[1])
+            if unit.casefold() in {"participants", "patients", "subjects", "percent", "percentage points"}:
+                unit = unit.casefold()
             stat=lines[arm["stat"][0]-1].casefold().strip()
             rows.append((number(v[2]),unit,stat,i,arm))
         for a,u,k,i,arm in rows:

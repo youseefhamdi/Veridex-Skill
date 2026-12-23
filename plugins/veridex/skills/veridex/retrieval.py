@@ -1,5 +1,6 @@
 """Paper-local retrieval. Retrieval scores never establish truth."""
 import re
+from heading_rules import bibliography_heading, normalize_tex
 from collections import Counter, defaultdict
 from math import log, isfinite
 from scientific import execute
@@ -67,7 +68,6 @@ class Graph:
     def __init__(self, lines, encoder=None, native=None):
         self.native = native
         self.lines = lines
-        self.index = Search(lines)
         self.cache = {}
         self.fuzzy = {}
         self.edges = defaultdict(dict)
@@ -84,9 +84,9 @@ class Graph:
         mentions = []
         targets = defaultdict(list)
         for i, line in enumerate(lines,1):
-            if BIB.match(line):
+            if bibliography_heading(line) or BIB.match(line):
                 bibliography = True
-            if re.match(r"^\s*#*\s*(appendix|supplement)",line,re.I):
+            if re.match(r"^\s*#*\s*(appendix|supplement)",normalize_tex(line),re.I):
                 bibliography = False
             if bibliography:
                 m = re.match(r"^\s*(?:\[(\d+)\]|(\d+)\.)\s+",line)
@@ -110,6 +110,8 @@ class Graph:
             self.bags[i] = bag
             for w in bag:
                 self.postings[w].append(i)
+        # Keep physical line numbers but exclude bibliography terms before ranking.
+        self.index = Search([line if i in self.bags else "" for i, line in enumerate(lines, 1)])
         for ref, ids in self.references.items():
             for i in ids:
                 for target in targets[ref][:4]:

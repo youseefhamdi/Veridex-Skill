@@ -8,6 +8,7 @@ import os
 import sqlite3
 import tempfile
 import uuid
+from datetime import date
 from contextvars import ContextVar
 
 import session_policy
@@ -58,12 +59,17 @@ def request(root, args):
         or not pilot(root)
     ):
         raise ValueError("Supply a pilot mutation ID and expected revision together")
-    info, _ = policy.authorize(root)
+    info, grant = policy.authorize(root)
     fields = {}
     for name, value in vars(args).items():
+        if isinstance(value, date):
+            value = value.isoformat()
         if isinstance(value, Path):
-            session_policy.check_file(root, value)
-            value = [value.name, sha256(value.read_bytes()).hexdigest()]
+            if name == "source_file" and not grant["confidential"]:
+                session_policy.check_source(value)
+            else:
+                session_policy.check_file(root, value)
+            value = [str(value.absolute()), sha256(value.read_bytes()).hexdigest()]
         fields[name] = value
     op = (uid, policy.digest([info["id"], fields]), rev)
     with connection(root) as db:
@@ -86,7 +92,7 @@ def pilot(root):
 def connection(root, write=False, create=False, operation="review", version=VERSION):
     info, grant = policy.authorize(root, operation)
     path = root / DB
-    session_policy.check_file(root, path, new=create)
+    session_policy.check_file(root, path, new=create, internal=True)
     for suffix in ("-journal", "-wal", "-shm"):
         side = root / (DB + suffix)
         if side.exists() or side.is_symlink():
@@ -271,7 +277,17 @@ def _publish(root, log, filename, text, fd):
         return f"<!-- Veridex revision {revision} -->\n" + text
 
     if row[0] != stamped(rev):
-        commit(root, log, report=stamped(rev + 1))
+        proof = log.audit.get("proofread")
+        if proof:
+            if proof.get("publication_revision") != rev:
+                raise ValueError("Proofread the current revision before publication")
+            proof["publication_revision"] = rev + 1
+        try:
+            commit(root, log, report=stamped(rev + 1))
+        except Exception:
+            if proof:
+                proof["publication_revision"] = rev
+            raise
     text = stamped(log._session[1])
     rev = log._session[1]
     name = f"{filename[:-3]}.r{rev}.md"

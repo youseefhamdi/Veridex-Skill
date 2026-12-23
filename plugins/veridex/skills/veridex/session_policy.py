@@ -33,6 +33,8 @@ def intake(args):
             raise ValueError
     except (KeyError, TypeError, ValueError, OSError):
         raise ValueError("Policy is incomplete or does not authorize this review mode") from None
+    from assigned_policy import enforce
+    enforce(record)
     return record
 
 
@@ -47,7 +49,11 @@ def check_source(path):
         raise ValueError("Use a regular, unlinked private source file")
 
 
-def check_file(root, path, *, new=False):
+def check_file(root, path, *, new=False, internal=False):
+    if new and not internal and (path.name.startswith(".") or path.name.casefold() in {
+        "review_log.json", "paper.md", "steps.md", "steps.jsonl", "review.sqlite3", "review.sqlite3-wal", "review.sqlite3-shm", "review.sqlite3-journal"
+    }):
+        raise ValueError("Reserved session filename")
     if (path.is_symlink() or path.resolve().parent != root.resolve()
             or (new and path.exists())
             or (not new and (not path.is_file() or path.stat().st_nlink != 1))):

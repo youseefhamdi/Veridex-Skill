@@ -91,6 +91,8 @@ def declaration(path):
         raise ValueError("Delegation requires fresh-context capability")
     if "blind-review" in caps and "delegate" not in actions:
         raise ValueError("Blind review requires authorized delegation")
+    from assigned_policy import enforce
+    enforce(grant)
     preview(grant)
     return grant
 

@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import io
+from hashlib import sha256
 import re
 import json
 
@@ -20,7 +21,7 @@ if __name__ == "__main__" and sys.argv[1:2] == ["guide"]:
                 raise SystemExit("Choose SKILL, HOST, SCIENCE, DEEP, CLOUD, PILOT or EVIDENCE")
             print(z.read(name+".md").decode())
 else:
-    from review_entry import main
+    from review_entry import main, format_review
     if __name__ == "__main__":
         import os
         os.umask(0o077)
@@ -35,7 +36,7 @@ Set SKILL_DIR to the absolute directory containing this file. **Before reviewing
 
     python "$SKILL_DIR/review_cli.py" guide SKILL HOST CLOUD DEEP
 
-Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Verify the final report with proofread --output and proofread --reply as described in HOST.md. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Follow the assigned-review policy and paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
+Read linked EVIDENCE.md and SCIENCE.md with the same command using `guide EVIDENCE SCIENCE`. The guides and Python source live inside review.zip. Use review_cli.py for all commands. Start with `init paper.pdf --contracts`, add `--confidential` when required, visually inspect every page, bind each numerical operand to a verified quote, verify journal criteria when applicable, complete the host plan and import host answers before the decision. Verify the final report with proofread --output and proofread --reply as described in HOST.md. Run `ready --contracts --public` or `ready --contracts --confidential` before export. Stop before opening assigned manuscripts. PDF processing requires Linux and libseccomp. Follow paired-PDF confirmation instructions in the embedded guides. Disclose incomplete checks and uncertainty.
 """
 
 def archive(files):
@@ -91,6 +92,11 @@ def build():
                "review.zip":archive(files)}
     compact.update(shared)
     (ROOT/"veridex-compact.zip").write_bytes(archive({"veridex/"+k:v for k,v in compact.items()}))
+    archives = ("veridex-compact.zip", "veridex-plugins.zip", "veridex.zip")
+    (ROOT / "SHA256SUMS").write_bytes("".join(
+        f"{sha256((ROOT / name).read_bytes()).hexdigest()}  {name}\n"
+        for name in archives
+    ).encode("ascii"))
     return compact
 
 if __name__ == "__main__":

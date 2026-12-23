@@ -147,7 +147,7 @@ def progress(log, root):
     if complete:
         import review_scope
 
-        if not review_scope.verified(log):
+        if not review_scope.verified(log, root):
             issues.append("Verify report sentences with proofread")
     decision = log.audit.get("decision", {})
     return dict(
@@ -166,7 +166,7 @@ def progress(log, root):
         usage_pending=[
             k
             for k, r in log._queue.items()
-            if r["state"] in ("unknown", "superseded")
+            if r["state"] in ("unknown", "superseded", "cancelled")
             and "usage" not in r
             and "released" in r
         ],
@@ -202,6 +202,8 @@ def progress(log, root):
 
 def run(args, root, legacy_loader, formatter):
     cmd = args.command
+    if cmd != "migrate" and not store.pilot(root):
+        raise ValueError("This operation requires a pilot session. Migrate the legacy session first.")
     if cmd == "suspend":
         import os
 

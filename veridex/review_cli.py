@@ -59,9 +59,8 @@ def load_log(output_dir: str) -> ReviewLog:
     if session_store.pilot(directory):
         return session_store.load(directory)
     marked = (directory / ".confidential").exists()
-    if marked:
-        session_policy.check_permissions(directory)
-        session_policy.check_file(directory, directory / STATE_FILE)
+    session_policy.check_permissions(directory)
+    session_policy.check_file(directory, directory / STATE_FILE)
     path = os.path.join(output_dir, STATE_FILE)
     if not os.path.exists(path):
         print(f"Error: {STATE_FILE} not found in {output_dir}. Run 'init' first.", file=sys.stderr)
@@ -70,6 +69,8 @@ def load_log(output_dir: str) -> ReviewLog:
         raw = f.read()
         log = ReviewLog.model_validate_json(raw)
         log._legacy_digest = audit.digest(raw.encode())
+    from assigned_policy import enforce
+    enforce(log.audit.get("policy") or {})
     if log.audit.get("confidential"):
         if not marked:
             raise ValueError("Restore the missing confidential session marker")
@@ -182,10 +183,9 @@ def split_ops(value: str) -> list:
 
 
 def convert_pdf_to_text(pdf_path: str) -> str:
-    """Read geometrically sorted text without starting a layout model."""
-    import pymupdf
-    with pymupdf.open(pdf_path) as doc:
-        return "\n\n".join(page.get_text(sort=True) for page in doc)
+    """Read geometrically sorted text using the same isolated intake gate."""
+    from pdf_guard import parse
+    return "\n\n".join(parse(Path(pdf_path).read_bytes(), "sorted"))
 
 
 def resolve_tex_inputs(tex_path: str) -> str:
@@ -480,7 +480,11 @@ def cmd_init(args):
     if ext == ".pdf":
         pdf_data = Path(input_path).read_bytes()
         page_texts = audit.extract_pages(pdf_data)
-        text = convert_pdf_to_text(input_path) if args.layout else "\n\n".join(page_texts)
+        if args.layout:
+            from pdf_guard import parse
+            text = "\n\n".join(parse(pdf_data, "sorted"))
+        else:
+            text = "\n\n".join(page_texts)
     elif ext == ".tex":
         if not args.confidential:
             print(f"Resolving \\input/\\include in {input_path}...")
@@ -930,8 +934,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Veridex — scientific peer review and evidence verification"
     )
-    parser.add_argument("--version", action="version", version="Veridex 0.1.4")
     parser.add_argument("--dir", help="Output directory (auto-detected if omitted)")
+    parser.add_argument("--version", action="version", version="Veridex 0.1.5")
     sub = parser.add_subparsers(dest="command", required=True)
 
 
@@ -959,7 +963,7 @@ def main():
     p.add_argument("--pilot",action="store_true")
     p.add_argument("--permit",type=Path)
     p.add_argument("--policy", type=Path, help="Content-free JSON authorization declaration")
-    p.add_argument("--assigned", action="store_true", help="Require an assigned-review authorization record")
+    p.add_argument("--assigned", action="store_true", help="Assigned review is blocked until independent venue clearance")
     p.add_argument("--confidential", action="store_true", help="Block skill uploads, search and demo use. Require a host evidence pass.")
     p.add_argument("--contracts", action="store_true", help="Require an evidence contract per claim and host review")
     p.add_argument("--rigorous", action="store_true", help="Require host verification of the evidence and summary")

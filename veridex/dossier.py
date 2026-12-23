@@ -133,8 +133,12 @@ def read(root, path, lines, audit):
     for row in rows(record,"alternatives"):
         text(row,"explanation")
         text(row,"test")
+    run_ids = set()
     for row in rows(record,"artifacts"):
-        text(row,"run")
+        run = text(row,"run")
+        if run in run_ids:
+            raise ValueError("Reject duplicate artifact run ID")
+        run_ids.add(run)
         text(row,"figure")
         if "file" in row:
             name = text(row,"file")
